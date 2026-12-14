@@ -191,18 +191,23 @@ export function normalise({
     gainDb = round(gainDb + (target - result.integrated), 2);
   }
 
+  // The encodes actually performed: the loop counter that broke on success, or
+  // the whole budget when it ran out. One number, used by the report and by the
+  // messages below, so they cannot disagree.
+  const encodes = pass < passes ? pass + 1 : passes;
+
   const problems = [];
   if (!Number.isFinite(result?.integrated)) problems.push("no loudness could be measured");
   else {
     if (Math.abs(result.integrated - target) > LOUDNESS.tolerance - 0.25)
       problems.push(
         `integrated loudness ${result.integrated.toFixed(2)} LUFS did not reach ` +
-          `${target} LUFS in ${pass} pass(es): give the song's master more compression ` +
+          `${target} LUFS in ${encodes} pass(es): give the song's master more compression ` +
           `(master.gain / master.ceiling), not the normaliser more gain`,
       );
     if (result.truePeak > truePeak)
       problems.push(
-        `true peak ${result.truePeak.toFixed(2)} dBTP is over ${truePeak} dBTP in ${pass} ` +
+        `true peak ${result.truePeak.toFixed(2)} dBTP is over ${truePeak} dBTP in ${encodes} ` +
           `pass(es): the material is too bright to encode at 128 kbps this loud — bring the ` +
           `hats/shakers down or add a low-pass to them`,
       );
@@ -214,8 +219,7 @@ export function normalise({
   return {
     gainDb,
     ceilingDb,
-    // pass is the loop counter that broke: the encodes done is one more.
-    passes: pass + 1,
+    passes: encodes,
     limitedDb: round(Math.max(0, source.truePeak + gainDb - ceilingDb), 2),
     crestDb: round(source.truePeak - source.integrated, 1),
     source,
