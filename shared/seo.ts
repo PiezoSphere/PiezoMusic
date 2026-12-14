@@ -1,0 +1,229 @@
+// SEO output as pure functions: JSON-LD, the sitemap and robots.txt are all
+// strings built from the catalog, so they can be unit-tested without a build and
+// the routes (portal/src/pages/*.ts) stay three lines long.
+//
+// Two rules that are not negotiable here:
+//  - a JSON-LD block is a *data block*, not a script. It is allowed to be inline
+//    under `script-src 'self'` (browsers never execute it and CSP does not apply),
+//    and it must therefore be exactly JSON — tools/budgets.mjs re-parses every one
+//    of them in the built tree.
+//  - every absolute URL is built from one origin (`PUBLIC_SITE_ORIGIN` through
+//    Astro's `site`), never hard-coded, so a check build emits loopback URLs and
+//    the deploy build emits the real domain from the same code.
+import type { Mood } from './tracks.ts';
+import { MOODS } from './tracks.ts';
+
+export const SITE_NAME = 'PochiMusic';
+
+/** The Open Graph card size, in `og:image:width`/`height` and in the renderer
+ *  (shared/og-image.ts). Kept here so a page can advertise the size without
+ *  importing the renderer, which pulls in node:zlib. */
+export const OG_CARD_WIDTH = 1200;
+export const OG_CARD_HEIGHT = 630;
+/** ADR-017: the launch language is English, so every page declares it. */
+export const SITE_LANGUAGE = 'en';
+
+/** Joins an origin and a root-relative path without doubling the slash. */
+export function absoluteUrl(origin: string, path: string): string {
+  const base = origin.replace(/\/+$/, '');
+  const suffix = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${suffix}`;
+}
+
+/** Seconds as an ISO 8601 duration: 120 -> PT2M0S, 65 -> PT1M5S, 3600 -> PT1H0M0S. */
+export function isoDuration(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = total % 60;
+  return `PT${hours > 0 ? `${hours}H` : ''}${minutes}M${rest}S`;
+}
+
+/**
+ * Serialises structured data for an inline `<script type="application/ld+json">`.
+ * `<`, `>` and `&` become JSON escapes, so a title containing `</script>` cannot
+ * end the element — the parser only ever sees JSON.
+ */
+export function ldJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
+
+export interface SiteSchemaOptions {
+  origin: string;
+  description: string;
+}
+
+/** `/` — the site itself, with the client-side search as a SearchAction. The
+ *  target honours `?q=` (portal/src/scripts/search.ts reads it back), so the
+ *  template points at a URL that really does show results. */
+export function websiteSchema({ origin, description }: SiteSchemaOptions): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: absoluteUrl(origin, '/'),
+    description,
+    inLanguage: SITE_LANGUAGE,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${absoluteUrl(origin, '/')}?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export interface CreditSchemaOptions {
+  origin: string;
+  email: string;
+  description: string;
+}
+
+/** `/credits/` — who publishes the site and where to write, plus the site node
+ *  so a crawler can attach the catalog to one entity. */
+export function creditSchema({ origin, email, description }: CreditSchemaOptions): Record<string, unknown>[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: absoluteUrl(origin, '/'),
+      email,
+      description,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: absoluteUrl(origin, '/'),
+      inLanguage: SITE_LANGUAGE,
+    },
+  ];
+}
+
+export interface TrackSchemaOptions {
+  origin: string;
+  slug: string;
+  title: string;
+  mood: Mood;
+  durationSec: number;
+  description: string;
+  datePublished: string;
+  /** Absolute mp3 URL, or undefined for an embed track. */
+  audioUrl?: string;
+  /** The provider's player URL for an embed track. */
+  embedUrl?: string;
+}
+
+/** `/track/<slug>/` — the recording itself, and the trail that leads to it. */
+export function trackSchema(options: TrackSchemaOptions): Record<string, unknown>[] {
+  const { origin, slug, title, mood, durationSec, description, datePublished, audioUrl, embedUrl } = options;
+  const url = absoluteUrl(origin, `/track/${slug}/`);
+  const duration = isoDuration(durationSec);
+  const recording: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicRecording',
+    name: title,
+    url,
+    description,
+    inLanguage: SITE_LANGUAGE,
+    genre: mood,
+    duration,
+    isFamilyFriendly: true,
+    datePublished,
+  };
+  if (audioUrl) {
+    recording.audio = {
+      '@type': 'AudioObject',
+      contentUrl: audioUrl,
+      encodingFormat: 'audio/mpeg',
+      duration,
+    };
+  }
+  if (embedUrl) recording.embedUrl = embedUrl;
+
+  return [recording, breadcrumbSchema({ origin, mood, title, slug })];
+}
+
+export interface BreadcrumbOptions {
+  origin: string;
+  mood: Mood;
+  title: string;
+  slug: string;
+}
+
+/** Home > mood > track, the same order the page itself shows. */
+export function breadcrumbSchema({ origin, mood, title, slug }: BreadcrumbOptions): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE_NAME, item: absoluteUrl(origin, '/') },
+      { '@type': 'ListItem', position: 2, name: `${mood.charAt(0).toUpperCase()}${mood.slice(1)}`, item: absoluteUrl(origin, `/mood/${mood}/`) },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl(origin, `/track/${slug}/`) },
+    ],
+  };
+}
+
+// ---- sitemap ---------------------------------------------------------------
+
+export interface SitemapEntry {
+  loc: string;
+  /** YYYY-MM-DD. The track's `createdOn`: the date the page's content changed. */
+  lastmod?: string;
+}
+
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
+ * The sitemap document. One `<url>` per page, no priorities and no changefreq:
+ * both are ignored by Google and a wrong value is worse than no value.
+ */
+export function sitemapXml(entries: readonly SitemapEntry[]): string {
+  const rows = entries.map((entry) => {
+    const parts = [`    <loc>${xmlEscape(entry.loc)}</loc>`];
+    if (entry.lastmod) parts.push(`    <lastmod>${xmlEscape(entry.lastmod)}</lastmod>`);
+    return `  <url>\n${parts.join('\n')}\n  </url>`;
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...rows,
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
+/** Every page the site publishes, in a stable order. Mood pages exist for all
+ *  eight moods (SPEC §6), tracks carry their own `createdOn`, and the trust pages
+ *  are listed because they are the pages a rights-holder may need to find. */
+export function sitemapEntries(
+  origin: string,
+  tracks: readonly { slug: string; createdOn: string }[],
+): SitemapEntry[] {
+  const entries: SitemapEntry[] = [{ loc: absoluteUrl(origin, '/') }];
+  for (const mood of MOODS) entries.push({ loc: absoluteUrl(origin, `/mood/${mood}/`) });
+  for (const track of [...tracks].sort((a, b) => a.slug.localeCompare(b.slug))) {
+    entries.push({ loc: absoluteUrl(origin, `/track/${track.slug}/`), lastmod: track.createdOn });
+  }
+  for (const page of ['/credits/', '/privacy/', '/takedown/']) entries.push({ loc: absoluteUrl(origin, page) });
+  return entries;
+}
+
+/** robots.txt: everything public, one sitemap. Nothing here is private, so there
+ *  is no `Disallow` line to get wrong later. */
+export function robotsTxt(origin: string): string {
+  return ['User-agent: *', 'Allow: /', '', `Sitemap: ${absoluteUrl(origin, '/sitemap.xml')}`, ''].join('\n');
+}

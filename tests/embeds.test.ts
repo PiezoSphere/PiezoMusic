@@ -10,7 +10,7 @@ import {
   readTracks,
   todayUtcString,
 } from '../tools/embeds.mjs';
-import { NOTICE_OUTPUT, NOTICE_SOURCE, NOTICE_URL, emitNotices } from '../tools/notices.mjs';
+import { NOTICE_OUTPUT, NOTICE_SOURCE, NOTICE_URL, emitAllNotices, emitNotices } from '../tools/notices.mjs';
 import { ADS_ALLOWED } from '../shared/tracks.ts';
 
 const TODAY = '2026-12-14';
@@ -166,9 +166,34 @@ describe('the Walzer notices copy', () => {
   });
 
   it('is the path /credits links, so the link cannot rot', () => {
+    // The page imports the constant instead of repeating the path, so the two
+    // cannot drift; the literal is asserted here so a rename is a deliberate act.
     const source = readFileSync('portal/src/pages/credits.astro', 'utf8');
     expect(NOTICE_URL).toBe('/notices/walzer-THIRD_PARTY_NOTICES.txt');
-    expect(source).toContain(`'${NOTICE_URL}'`);
+    expect(source).toContain("from '../../../tools/notices.mjs'");
+    expect(source).toContain('NOTICE_URL');
+  });
+
+  it("serves Walzer's own MIT licence too, from this site", () => {
+    // SPEC §8/§7: a legal text the site relies on has to be readable here, not
+    // behind a github.com URL that can move.
+    const copied = emitAllNotices().map((file) => file.url);
+    expect(copied).toContain('/notices/walzer-LICENSE.txt');
+    expect(readFileSync('portal/public/notices/walzer-LICENSE.txt', 'utf8')).toMatch(/MIT License/);
+    expect(readFileSync('portal/src/pages/credits.astro', 'utf8')).toContain('LICENSE_URL');
+  });
+
+  it('links no github.com address as the only source of a licence', () => {
+    for (const page of ['portal/dist/credits/index.html']) {
+      if (!existsSync(page)) continue;
+      const html = readFileSync(page, 'utf8');
+      // The vendored notices may mention upstream URLs; what must not happen is a
+      // legal document being reachable only through one.
+      expect(html).toContain('/notices/walzer-THIRD_PARTY_NOTICES.txt');
+      expect(html).toContain('/notices/walzer-LICENSE.txt');
+      expect(html).toContain('/fonts/OFL-Inter.txt');
+      expect(html).toContain('/fonts/OFL-ArchivoBlack.txt');
+    }
   });
 });
 

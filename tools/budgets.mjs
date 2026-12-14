@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { cacheControlFor, htmlPaths, parseHeaderBlocks } from './headers.mjs';
 
 const KB = 1024;
 
@@ -46,7 +47,12 @@ const ARTIFACTS = [
   [`${DIST}/fonts`, 'self-hosted fonts'],
   [`${DIST}/scripts/theme-boot.js`, 'theme boot script (node tools/boot.mjs)'],
   [`${DIST}/notices/walzer-THIRD_PARTY_NOTICES.txt`, 'Walzer notices (node tools/notices.mjs)'],
+  [`${DIST}/notices/walzer-LICENSE.txt`, 'Walzer MIT licence (node tools/notices.mjs)'],
   [`${DIST}/search.json`, 'client-side search index (/search.json)'],
+  [`${DIST}/_headers`, 'shipped CSP and cache policy (node tools/headers.mjs)'],
+  [`${DIST}/robots.txt`, 'crawler policy (/robots.txt)'],
+  [`${DIST}/sitemap.xml`, 'sitemap (/sitemap.xml)'],
+  [`${DIST}/og/site.png`, 'Open Graph card (/og/site.png)'],
   [`${DIST}/credits/index.html`, 'trust page /credits'],
   [`${DIST}/takedown/index.html`, 'trust page /takedown'],
   [`${DIST}/privacy/index.html`, 'trust page /privacy'],
@@ -127,16 +133,53 @@ export function referencedScripts(html) {
 /**
  * Inline-style and inline-script sinks in a built document. Empty means the page
  * is CSP-clean: external CSS, external JS, no style attributes.
- */export function inlineViolations(html) {
+ *
+ * One inline form is allowed: `<script type="application/ld+json">`. It is a data
+ * block, not a script - browsers never execute it, so `script-src 'self'` does not
+ * apply and no CSP violation is reported (the exemption Google relies on for
+ * structured data). It is allowed only when the body parses as JSON: a "data
+ * block" that is not JSON is a script in disguise.
+ */
+export function inlineViolations(html) {
   const problems = [];
   if (/<style[\s>]/i.test(html)) problems.push('inline <style> element');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const attrs = match[1] ?? '';
     const body = (match[2] ?? '').trim();
-    if (!/\bsrc\s*=/.test(attrs) && body !== '') problems.push('inline <script> with body');
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    if (/\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs)) {
+      try {
+        JSON.parse(body);
+      } catch {
+        problems.push('inline ld+json that is not JSON');
+      }
+      continue;
+    }
+    if (body !== '') problems.push('inline <script> with body');
   }
   if (/\sstyle\s*=\s*["']/i.test(html)) problems.push('style="" attribute');
   return problems;
+}
+
+/** Canonical hrefs in a document: exactly one is the contract. */
+export function canonicalHrefs(html) {
+  return [...html.matchAll(/<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["']/gi)].map((match) => match[1]);
+}
+
+/** `og:title` values in a document: exactly one is the contract. */
+export function ogTitles(html) {
+  return [...html.matchAll(/<meta\b[^>]*\bproperty=["']og:title["'][^>]*\bcontent=["']([^"']*)["']/gi)].map((match) => match[1]);
+}
+
+/** `<loc>` values of a sitemap, as request paths, in document order. */
+export function sitemapPaths(xml) {
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => {
+    try {
+      return new URL(match[1]).pathname;
+    } catch {
+      return match[1];
+    }
+  });
 }
 
 /**
@@ -190,6 +233,44 @@ export function audit(root = '.', report = () => {}) {
     const html = readFileSync(page, 'utf8');
     for (const href of internalLinks(html)) {
       if (!resolves(root, href)) fail(`FAIL dead link in ${page.slice(join(root, DIST).length + 1)}: ${href} has no built file`);
+    }
+  }
+
+  // ---- head metadata and the shipped transport policy ----------------------
+  // The SEO contract is one canonical and one og:title per document, and a
+  // sitemap that lists every page the build produced exactly once. Like the dead
+  // link walk above, these are cheap greps with expensive failure modes.
+  const headersText = existsSync(join(root, DIST, '_headers')) ? readFileSync(join(root, DIST, '_headers'), 'utf8') : '';
+  const headerBlocks = parseHeaderBlocks(headersText);
+  if (headersText && !headerBlocks.some((block) => block.headers['content-security-policy'])) {
+    fail('FAIL _headers has no Content-Security-Policy block — the shipped policy is missing');
+  }
+  const pageFiles = pages.map((page) => page.slice(join(root, DIST).length + 1).split('\\').join('/'));
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    const name = page.slice(join(root, DIST).length + 1);
+    if (canonicalHrefs(html).length !== 1) fail(`FAIL ${name} has ${canonicalHrefs(html).length} canonical link(s), expected exactly 1`);
+    if (ogTitles(html).length !== 1) fail(`FAIL ${name} has ${ogTitles(html).length} og:title tag(s), expected exactly 1`);
+  }
+  for (const path of htmlPaths(pageFiles)) {
+    if (!headersText) break;
+    if (cacheControlFor(path, headerBlocks) === null) {
+      fail(`FAIL ${path} has no Cache-Control rule in _headers — add its route family to tools/headers.mjs`);
+    }
+  }
+  const sitemapFile = join(root, DIST, 'sitemap.xml');
+  if (existsSync(sitemapFile)) {
+    const listed = sitemapPaths(readFileSync(sitemapFile, 'utf8'));
+    const seen = new Set();
+    for (const path of listed) {
+      if (seen.has(path)) fail(`FAIL sitemap lists ${path} more than once`);
+      seen.add(path);
+    }
+    // 404.html is served but must not be indexed, so it is the one page the
+    // sitemap is allowed to omit.
+    for (const path of htmlPaths(pageFiles)) {
+      if (path === '/404.html') continue;
+      if (!seen.has(path)) fail(`FAIL sitemap is missing ${path}`);
     }
   }
 

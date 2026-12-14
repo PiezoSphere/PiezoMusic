@@ -1,38 +1,88 @@
 ---
-// Takedown (SPEC §8): the promise is 48 hours, so the page states it and gives
-// one address. Placeholder contact until the owner names a domain (ADR-008).
+// Takedown (SPEC §8). The promise is 48 hours, so the page states it, says exactly
+// what to send, and says what happens to the file while a report is being looked
+// at. The address comes from PUBLIC_CONTACT_EMAIL (tools/config.mjs), whose default
+// is a reserved .example address: the build prints a WARNING and Docs/TODO.md
+// carries the launch item, so this page cannot quietly ship a dead address.
 import Base from '../layouts/Base.astro';
+import { contactEmailFromEnv } from '../../../tools/config.mjs';
 
-const description = 'How to report a track on PochiMusic. Reports are answered and content is removed within 48 hours.';
+const { email: contactEmail, placeholder } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_EMAIL);
+const description = 'How to report a track on PochiMusic, what to include, and the 48-hour promise. Reports are answered and content is removed within 48 hours.';
 ---
 
 <Base title="Takedown — PochiMusic" description={description} canonical="/takedown/">
   <div class="page-head">
     <p class="eyebrow">Rights</p>
     <h1 class="display display-2">Takedown</h1>
-    <p class="lede">If a track here is yours and should not be, tell us and it comes down within 48 hours.</p>
+    <p class="lede">
+      If a track here is yours and should not be, tell us and it comes down within 48 hours. No form, no account, no
+      argument first.
+    </p>
   </div>
 
   <div class="prose">
-    <h2>What to send</h2>
-    <p>Write to <a href="mailto:takedown@pochimusic.example">takedown@pochimusic.example</a> with:</p>
-    <ul>
-      <li>the track title, or the page address from the track page;</li>
-      <li>what you own in it, and how you can be reached;</li>
-      <li>anything that helps confirm it, such as the original release or registration.</li>
-    </ul>
-
-    <h2>What happens next</h2>
+    <h2>Where to write</h2>
     <p>
-      The track is unpublished first and questions come later, so nothing stays up while we talk. You get an answer
-      either way, and the audio file is deleted from the media bucket as well, not just hidden.
+      Send one email to <a href={`mailto:${contactEmail}`}>{contactEmail}</a>. It reaches the person who runs the site,
+      not a queue.
     </p>
+    {
+      placeholder && (
+        <p class="hint">
+          This build still carries the placeholder address, so reports sent to it go nowhere. The launching build sets the
+          real one, and the deploy guide in the repository says where.
+        </p>
+      )
+    }
+
+    <h2>What to send</h2>
+    <p>Three things are enough, even if the message is short:</p>
+    <ul>
+      <li>
+        the track's page address — <code>/track/&lt;slug&gt;/</code> — which is also the track title, so a link is the
+        clearest form;
+      </li>
+      <li>your relationship to the work: you wrote it, you own the recording, or you act for whoever does;</li>
+      <li>
+        a good-faith statement that you believe the use here is not authorised, plus a way to reach you. Anything that
+        helps confirm it, such as the original release or a registration, saves a round trip.
+      </li>
+    </ul>
+    <p>
+      No legal form is required and nothing needs to be notarised. If the email is incomplete we will ask one specific
+      question rather than close the report.
+    </p>
+
+    <h2>What happens, and when</h2>
+    <ul>
+      <li>
+        <strong>Within 48 hours of the email</strong>, the track page is unpublished: the URL stops resolving and the
+        track disappears from the home page, mood pages, search index and sitemap.
+      </li>
+      <li>
+        <strong>While it is reviewed</strong>, the audio file is removed from the public media bucket as well, so the
+        mp3 URL stops working even for someone who kept the direct link. Nothing is "hidden but playable".
+      </li>
+      <li>
+        You get an answer either way — removed, or why it stays — and a restoration is possible if a report turns out to
+        be mistaken, from the same commit history the removal came from.
+      </li>
+    </ul>
 
     <h2>Where the music comes from</h2>
     <p>
-      Two sources are allowed: generated tracks whose sounds are CC0, MIT, Unlicense or the generator's own, and
-      embeds from providers whose terms permit playback next to ads. Ripped and uploaded commercial recordings are not
-      allowed, and neither are non-commercial Creative Commons tracks.
+      Every track is AI-composed with the generator listed on <a href="/credits/">credits</a>, from sample sources that
+      are CC0, MIT or Unlicense. Ripped or uploaded commercial recordings are not allowed here and non-commercial
+      Creative Commons tracks are not allowed either, because this site carries advertising. If a track's origin does not
+      match that, it is a mistake on our side rather than a disagreement about the rules.
+    </p>
+
+    <h2>If a provider's player is the problem</h2>
+    <p>
+      An embedded track plays inside the provider's own player only after a Play tap, so the audio is served by that
+      provider and not by this site. Write anyway: the embed is removed from this site within 48 hours, and the provider
+      has its own reporting route for the upload itself.
     </p>
   </div>
 </Base>

@@ -96,3 +96,16 @@ export function clock(seconds: number): string {
   const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+/**
+ * The `q` a page was opened with, or ''. `/?q=rain` is what the site's own
+ * SearchAction template (shared/seo.ts) points at, so the parameter has to be
+ * honoured or the structured data would promise a URL that shows nothing.
+ */
+export function queryFromSearch(search: string): string {
+  try {
+    return (new URLSearchParams(search).get('q') ?? '').slice(0, 80).trim();
+  } catch {
+    return '';
+  }
+}

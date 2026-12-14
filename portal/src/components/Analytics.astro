@@ -1,0 +1,13 @@
+---
+// The analytics loader, in a component of its own for one reason: Astro's script
+// bundling is positional, and a <script> written inside an expression in a parent
+// template is not a supported shape (it silently re-numbered the parent's other
+// script tags — the player bundle ended up emitted but never referenced).
+//
+// Here the script is the only one in its component, so its index is stable, and
+// whether the tag exists is decided by whether this component renders at all:
+// PUBLIC_GA_ID unset means no <script> in the document, no request, no gtag.js.
+---
+<script>
+  import '../scripts/analytics.ts';
+</script>

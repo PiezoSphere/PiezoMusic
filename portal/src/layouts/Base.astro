@@ -4,6 +4,9 @@
 // script before paint, and the one persistent <audio> element (ADR-009).
 import { ClientRouter } from 'astro:transitions';
 import MiniPlayer from '../components/MiniPlayer.astro';
+import Analytics from '../components/Analytics.astro';
+import { gaIdFromEnv } from '../../../tools/config.mjs';
+import { OG_CARD_HEIGHT, OG_CARD_WIDTH, absoluteUrl, ldJson } from '../../../shared/seo.ts';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/components.css';
@@ -12,30 +15,62 @@ interface Props {
   title: string;
   description: string;
   canonical: string;
+  /** Open Graph object type: `website` unless a page is an audio page. */
+  ogType?: string;
+  /** Root-relative OG card (portal/src/pages/og/[name].png.ts). */
+  image?: string;
+  /** Describes the card for anyone who cannot see it. */
+  imageAlt?: string;
+  /** JSON-LD for this page; rendered as one inline data block. */
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description, canonical } = Astro.props;
+const {
+  title,
+  description,
+  canonical,
+  ogType = 'website',
+  image = '/og/site.png',
+  imageAlt = 'The PochiMusic sleeve: a record on a mood-coloured card',
+  structuredData,
+} = Astro.props;
 // `site` comes from portal/astro.config.mjs (PUBLIC_SITE_ORIGIN with a loopback
 // default), so canonical URLs never hard-code a host.
 const site = Astro.site ?? new URL('http://localhost:4321');
 const url = new URL(canonical, site).href;
+const imageUrl = absoluteUrl(site.origin, image);
+// Analytics is off unless PUBLIC_GA_ID is a real GA4 id. Off means: no script
+// tag, no data attribute, no gtag.js, and a CSP without any Google host
+// (tools/headers.mjs builds that policy from the same value).
+const gaId = gaIdFromEnv(process.env.PUBLIC_GA_ID);
 const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-analytics={gaId ?? undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="PochiMusic" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:locale" content="en" />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(OG_CARD_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_CARD_HEIGHT)} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <!-- summary_large_image: the card is 1200x630, and `summary` would crop it
+         to a square thumbnail in every client that respects the hint. -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
     <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#17130F" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -45,6 +80,11 @@ const year = new Date().getFullYear();
          first paint, and a module script (deferred) would paint light first.
          External file, not inline: script-src 'self' has no 'unsafe-inline'. -->
     <script is:inline src="/scripts/theme-boot.js"></script>
+    <!-- Structured data is a data block, not a script: browsers never execute
+         `application/ld+json`, so script-src 'self' does not apply to it and no
+         CSP violation is reported. It must be exactly JSON - the budget gate
+         re-parses every one of these in the built tree. -->
+    {structuredData && <script type="application/ld+json" is:inline set:html={ldJson(structuredData)} />}
     <ClientRouter />
   </head>
   <body>
@@ -106,5 +146,10 @@ const year = new Date().getFullYear();
       import '../scripts/theme.ts';
       import '../scripts/player.ts';
     </script>
+    <!-- The analytics loader exists in this HTML only when PUBLIC_GA_ID is a real
+         GA4 id: the component carries the script tag, so when it is not rendered
+         there is no tag at all. It fetches nothing on load; gtag.js is injected on
+         the first real Play tap (portal/src/scripts/analytics.ts, SPEC §9). -->
+    {gaId && <Analytics />}
   </body>
 </html>

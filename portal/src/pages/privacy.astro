@@ -1,52 +1,131 @@
 ---
-// Privacy (SPEC §5): the data story is short because there is no account, no
-// analytics and no ad script in v1. One localStorage key, named and described.
+// Privacy (SPEC §5). The data story is short, and every line of it has to stay
+// true of the build that ships it, so the analytics section is chosen at build
+// time from the same value that decides whether the loader exists at all
+// (tools/config.mjs). One localStorage key, named and described, and the exact
+// list of what analytics would measure.
 import Base from '../layouts/Base.astro';
+import { contactEmailFromEnv, gaIdFromEnv } from '../../../tools/config.mjs';
 
-const description = 'What PochiMusic stores: one browser preference for light or dark, and nothing else. No accounts, no analytics.';
+const { email: contactEmail } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_EMAIL);
+// True only in a build where PUBLIC_GA_ID is a real GA4 id, i.e. a build that
+// ships the loader behind the first Play tap.
+const analyticsOn = gaIdFromEnv(process.env.PUBLIC_GA_ID) !== null;
+const description = analyticsOn
+  ? 'What PochiMusic stores: one browser preference, and page-view analytics that starts only after you press Play. No accounts, no ad cookies.'
+  : 'What PochiMusic stores: one browser preference, and nothing else. No accounts, no analytics in this build, no ad scripts.';
 ---
 
 <Base title="Privacy — PochiMusic" description={description} canonical="/privacy/">
   <div class="page-head">
     <p class="eyebrow">Plain words</p>
     <h1 class="display display-2">Privacy</h1>
-    <p class="lede">There is no account, no analytics and no ad script. One preference is stored, in your browser.</p>
+    <p class="lede">
+      No account, no login, no profile. One preference is stored in your browser, and the audio you play stays between
+      you, your browser and the media host.
+    </p>
   </div>
 
   <div class="prose">
-    <h2>What is stored</h2>
+    <h2>What is stored on your device</h2>
     <p>
-      A single browser entry, <code>pm</code>, holds the theme you picked (light or dark) so the next page opens the same
-      way. Nothing else is written, and clearing site data removes it.
+      One entry in your browser's local storage, under the key <code>pm</code>. It holds two things and nothing else:
+      the theme you picked (light or dark), so the next page opens the same way, and — if you ever set it — a flag
+      saying no to analytics. It is not a cookie, it is sent to no one, and clearing site data for this site removes it
+      in one step (in every browser: settings, then the entry for this site, then clear).
+    </p>
+    <p>
+      Since the whole record is one small object, it can also be cleared or edited by hand from your browser's developer
+      console: <code>localStorage.removeItem('pm')</code> resets everything.
     </p>
 
-    <h2>What is requested</h2>
-    <p>
-      Pages and fonts come from this site. Audio comes from a media origin when you tap Play; it is not requested before
-      that, because the player starts with <code>preload="none"</code>.
-    </p>
-
-    <h2>What is not here</h2>
+    <h2>What is requested while you browse</h2>
     <ul>
-      <li>No accounts, no logins, no uploads.</li>
-      <li>No analytics, no tracking pixels, no fingerprinting.</li>
-      <li>No third-party scripts before your first Play tap.</li>
-      <li>No ad network in v1, so no ad cookies either.</li>
+      <li>Pages, styles, scripts and fonts come from this site.</li>
+      <li>
+        The search index (<code>/search.json</code>) is fetched only after you focus or type into the search field, not
+        on page load.
+      </li>
+      <li>
+        Audio comes from a media origin when you tap Play. The player starts with nothing preloaded, so no audio byte is
+        requested before that tap.
+      </li>
+      <li>
+        An embedded track's player is created only after you tap Play, and it loads from the provider named on its
+        track page.
+      </li>
     </ul>
+
+    {
+      analyticsOn ? (
+        <>
+          <h2>Analytics</h2>
+          <p>
+            This build measures page views with Google Analytics 4. Nothing is loaded or sent when a page opens: no
+            analytics script, no preconnect, no cookie. The analytics script is injected only after your first Play tap
+            on a track, and from then on each page you open in this visit is counted once.
+          </p>
+          <p>What is measured, exactly:</p>
+          <ul>
+            <li>the page you opened, as its address;</li>
+            <li>the fact that a page was viewed, and when.</li>
+          </ul>
+          <p>
+            What is not measured: no name, no email, no account id, no track title or listening history, no device
+            fingerprint, no advertising identifier, and no data sold or shared for advertising. Google receives the
+            request, so Google's own policy applies to it:{' '}
+            <a href="https://policies.google.com/privacy" rel="nofollow noopener" target="_blank">
+              policies.google.com/privacy
+            </a>
+            .
+          </p>
+          <p>To opt out, any one of these is enough:</p>
+          <ul>
+            <li>
+              turn on Do Not Track in your browser: the analytics script is never injected when the browser sends that
+              flag, so nothing is requested at all;
+            </li>
+            <li>
+              block <code>googletagmanager.com</code> with an extension or a content blocker;
+            </li>
+            <li>
+              set the stored opt-out flag once:{' '}
+              <code>{"localStorage.setItem('pm', JSON.stringify({ v: 1, analytics: false }))"}</code>.
+            </li>
+          </ul>
+        </>
+      ) : (
+        <>
+          <h2>Analytics</h2>
+          <p>
+            This build has no analytics. There is no measurement script in it at all — not delayed, not disabled, just
+            absent — so there is nothing to count and nothing to opt out of.
+          </p>
+        </>
+      )
+    }
+
+    <h2>When advertising arrives</h2>
+    <p>
+      There is no ad network on the site in this build. One banner slot is reserved per page (its height is fixed, so it
+      can never shift the page), and it stays empty and off until there is real traffic. When an ad network is switched
+      on, this page will name the network and say what it stores — and the ad script will follow the same rule as
+      everything else here: loaded only after you tap Play, never before.
+    </p>
 
     <h2>Server logs</h2>
     <p>
-      The site is hosted on a CDN that keeps the usual request logs (address, time, file) for security and for counting
-      traffic. Those logs are the host's, not a profile of what you listen to.
+      There is no application server: the site is static files on a CDN. That host keeps the usual request logs
+      (address, time, path) for security and for counting traffic, and the audio host keeps the same for the mp3
+      requests. Those logs belong to the host, are not joined to anything you do here, and are not shared with anyone
+      else.
     </p>
 
-    <h2>When ads arrive</h2>
+    <h2>What you can ask for</h2>
     <p>
-      Ads are planned, one reserved slot per page, loaded only after a Play tap. When that changes, this page will name
-      the network and what it stores before anything is switched on.
+      There is no account to delete and no profile to export, because none exists. If you believe something on this site
+      identifies you, or you want a track removed, write to <a href={`mailto:${contactEmail}`}>{contactEmail}</a>; the
+      answer arrives within 48 hours and the <a href="/takedown/">takedown page</a> says what to include.
     </p>
-
-    <h2>Questions</h2>
-    <p>Write to <a href="mailto:privacy@pochimusic.example">privacy@pochimusic.example</a>.</p>
   </div>
 </Base>

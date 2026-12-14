@@ -22,6 +22,7 @@ import {
   type Mood,
 } from '../../../shared/tracks.ts';
 import { coverDataUrl } from '../../../shared/cover.ts';
+import { websiteSchema } from '../../../shared/seo.ts';
 import providersFile from '../../../content/providers.json';
 
 const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
@@ -50,9 +51,12 @@ const populated = moodsWithTracks(tracks);
 
 const total = tracks.length;
 const description = `${total} free tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.`;
+// The `origin` for structured data is the same PUBLIC_SITE_ORIGIN the canonical
+// tag uses, never a hard-coded host.
+const structuredData = websiteSchema({ origin: (Astro.site ?? new URL('http://localhost:4321')).origin, description });
 ---
 
-<Base title="PochiMusic — free music by mood" description={description} canonical="/">
+<Base title="PochiMusic — free music by mood" description={description} canonical="/" structuredData={structuredData}>
   <div class="page-head">
     <p class="eyebrow">Mood first</p>
     <h1 class="display display-2">Music to put on.</h1>
