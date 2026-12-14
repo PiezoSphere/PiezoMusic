@@ -1,19 +1,30 @@
 ---
-// Reserved ad slot (SPEC §10, ADR-007). One slot per page, below the related
-// rail, fixed reserved height so nothing shifts when it fills. Built and OFF in
-// v1: no ad script is loaded, and the slot renders nothing at all unless
-// PUBLIC_AD_SLOT=on. Nothing third-party is requested before the first Play tap
-// while it is off.
+// Reserved ad slot (SPEC §10, ADR-007). One per page, below the content it
+// belongs to, fixed reserved height so nothing shifts when a network fills it.
+//
+// `PUBLIC_AD_SLOT`:
+//   - unset / `placeholder`: the reserved box is rendered with its "Ad" chip and
+//     a note, so the space ads will take is visible in every preview. No
+//     third-party request is made - it is markup, not an ad.
+//   - `on`: same box without the "reserved" note, for the network script that
+//     will replace its contents (that script is the next step and is not here).
+//   - `off`: nothing is rendered at all.
+//
+// Nothing third-party is requested before the first Play tap in any mode; the
+// slot itself never makes a request (SPEC §9).
 interface Props {
   variant?: 'banner';
 }
 
 const { variant = 'banner' } = Astro.props;
-const enabled = (process.env.PUBLIC_AD_SLOT ?? '').trim() === 'on';
+const mode = (process.env.PUBLIC_AD_SLOT ?? '').trim().toLowerCase();
+const enabled = mode !== 'off';
+const reserved = mode !== 'on';
 ---
 
 {enabled && (
-  <aside class="ad-slot" data-ad-slot={variant} aria-label="Advertisement">
+  <aside class="ad-slot" data-ad-slot={variant} data-ad-reserved={reserved ? 'true' : undefined} aria-label="Advertisement">
     <span class="ad-label">Ad</span>
+    {reserved && <span class="ad-note">Reserved space for advertising</span>}
   </aside>
 )}

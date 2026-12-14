@@ -11,6 +11,7 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import MoodChip from '../../components/MoodChip.astro';
 import SleeveCard from '../../components/SleeveCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
 import {
   MOODS,
   MOOD_LABELS,
@@ -134,4 +135,7 @@ const description = empty
       </ul>
     )
   }
+
+  <!-- One banner slot per page (SPEC §10): below the grid, never above the fold. -->
+  <AdSlot />
 </Base>

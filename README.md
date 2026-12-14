@@ -93,7 +93,7 @@ the build if it does not.
 | --- | --- | --- |
 | `PUBLIC_SITE_ORIGIN` | `http://localhost:4321` | `site` in `portal/astro.config.mjs`, canonical URLs |
 | `PUBLIC_AUDIO_ORIGIN` | `http://localhost:4321/audio` | mp3 URLs on pages (production: the R2 origin) |
-| `PUBLIC_AD_SLOT` | off | `on` renders the reserved ad slot; no ad script exists in v1 |
+| `PUBLIC_AD_SLOT` | `placeholder` | `placeholder` renders the reserved ad box with its "Ad" chip (markup only, no request); `on` renders the slot for a network script; `off` renders nothing |
 
 The track JSON files record the local audio origin
 (`http://localhost:4321/audio/<slug>.mp3`) and every page rebuilds the origin
@@ -155,7 +155,7 @@ provides. When the mp3s exist they are served at `/audio/<slug>.mp3` locally
 
 ## Stubbed or deferred
 
-- **Ads** are built but off: `AdSlot` renders nothing unless `PUBLIC_AD_SLOT=on`,
+- **Ads** are a reserved placeholder by default: `AdSlot` renders the fixed-height box with its "Ad" chip on home, mood and track pages and makes no request; `PUBLIC_AD_SLOT=off` hides it and `on` is the slot a network script will fill,
   and there is no ad script at all in v1.
 - **Embeds** have the mechanism (schema, ledger, facade, gate) but no track uses
   them, because no provider has been cleared for an ad-supported page yet: every

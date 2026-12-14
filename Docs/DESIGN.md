@@ -86,7 +86,7 @@ Rules that travel with it:
 - Mini-player (sticky, bottom, 64px): sleeve thumbnail, title, Play/Pause, Next, a thick `--sun` progress bar on its top edge, over a `--track-bg` groove so the unfilled part is still visible at >= 3:1. Tap the body to open the full screen.
 - Now-playing screen: sleeve on the left, a larger vinyl disc overlapping its right edge (the disc is 62% of the stage, inset 4% from the stage edge, with the sleeve 53%; 66–69% of the disc face stays visible and the whole label clears the sleeve). While playing, the disc turns at 33⅓ rpm — one turn in 4 s (`--disc-spin`), transform only, `linear`, so the off-centre mark can be seen moving. Paused: still, and the angle is kept. Below: title, mood chip, scrubber, Play/Pause, Previous, Next, Fullscreen. "Related songs" rail underneath.
 - Equalizer: four bars on the playing card and in the mini-player, animated with transform only, static when paused or when reduced motion is on.
-- Ad slot: a quiet bordered rectangle labelled with a small "Ad" chip, fixed reserved height, only below the related rail, never above the fold.
+- Ad slot: a quiet dashed bordered rectangle labelled with a small "Ad" chip and (while reserved) a muted note, fixed reserved height, one per page below the content it belongs to - the rails on home, the grid on a mood page, the related rail on a track page - and never above the fold.
 - Embed facade: the sleeve with a Play button; the iframe loads only after the tap.
 - Search results: the rail area is replaced by a plain list of rows (title, then mood and duration), one link per track. Arrow keys highlight a row with the sun fill, `Enter` opens it, `Esc` returns to the rails. No new visual language: same chips, same ink, same flat fills.
 

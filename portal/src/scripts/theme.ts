@@ -2,12 +2,21 @@
 // on every navigation (ClientRouter) and a per-element listener would be bound
 // to a node that no longer exists. The preference is written through store.ts so
 // the next page's boot script paints the same theme.
-import { setThemePref } from './store.ts';
+import { getThemePref, setThemePref } from './store.ts';
 
 type Theme = 'light' | 'dark';
 
 function current(): Theme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+/**
+ * What the theme *should* be right now: the reader's stored choice, or the OS
+ * preference when they have not chosen. theme-boot.ts resolves the same thing
+ * before first paint, so a hard load and a soft navigation agree.
+ */
+export function resolvedTheme(): Theme {
+  return getThemePref() ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 }
 
 /** Keeps the accessible name honest: the label says what the tap does. */
@@ -50,7 +59,21 @@ export function initTheme(): void {
 
 initTheme();
 
-// ClientRouter: the new page's header is fresh DOM, so re-sync the labels.
+// ClientRouter replaces <html>'s attributes with the incoming document's, and the
+// incoming document was rendered without data-theme (the boot script only runs on
+// a hard load). So a dark reader's theme was dropped on every soft navigation:
+// the page went light while localStorage still said dark, and a reload brought
+// it back. Stamp the attribute onto the document that is about to be swapped in,
+// which is early enough that nothing is painted light first.
+document.addEventListener('astro:before-swap', (event) => {
+  const swapped = (event as Event & { newDocument?: Document }).newDocument;
+  if (swapped?.documentElement) swapped.documentElement.dataset.theme = resolvedTheme();
+});
+
+// Re-applying here as well covers the paths before-swap does not see (a
+// back/forward cache restore, an older browser without the event), and re-syncs
+// the header's labels and glyph against the fresh DOM.
 document.addEventListener('astro:page-load', () => {
+  document.documentElement.dataset.theme = resolvedTheme();
   initTheme();
 });

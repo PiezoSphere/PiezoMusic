@@ -13,6 +13,7 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import MoodChip from '../components/MoodChip.astro';
 import MoodRail from '../components/MoodRail.astro';
+import AdSlot from '../components/AdSlot.astro';
 import {
   MOODS,
   audioOriginFromEnv,
@@ -127,6 +128,9 @@ const structuredData = websiteSchema({ origin: (Astro.site ?? new URL('http://lo
       {rails.length === 0 && <p class="empty">No songs yet. Check back soon.</p>}
     </div>
   </div>
+
+  <!-- One banner slot per page (SPEC §10): below the rails, never above the fold. -->
+  <AdSlot />
 
   <script>
     import '../scripts/search.ts';

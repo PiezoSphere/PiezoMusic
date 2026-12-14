@@ -42,6 +42,7 @@ Format: Status / Decision / Why / Revisit if.
 ## ADR-007: Ads, one slot, after first tap, off until traffic
 - Status: Accepted
 - Why: Ad scripts are the biggest threat to Lighthouse >= 90; networks usually want content and traffic first. Reserved slot height prevents layout shift.
+- Note (updated): the *slot* is now visible by default as a reserved placeholder (`PUBLIC_AD_SLOT=placeholder`), because a layout with no visible ad position is a layout nobody can plan for. It is markup only - no network script, no request, nothing above the fold - so the Lighthouse and no-third-party-before-Play rules are untouched. `PUBLIC_AD_SLOT=on` is the switch a network script will be attached to; `off` hides the box.
 - Revisit if: the owner already has an approved ad account.
 
 ## ADR-008: Custom domain allowed outside the $1/month budget

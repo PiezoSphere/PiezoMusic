@@ -71,7 +71,7 @@ To confirm in the M1 spike: how to call Walzer's render script from this repo (v
 - Embeds are click-to-load facades. Audio is `preload="none"` until tapped.
 
 ## 10. Ads
-One banner slot per page, height reserved (no layout shift), loaded after first Play tap, no interstitials, no autoplay video. Slot is built but OFF in v1 until there is real traffic.
+One banner slot per page, height reserved (no layout shift), loaded after first Play tap, no interstitials, no autoplay video. The reserved slot renders as a labelled placeholder box by default (`PUBLIC_AD_SLOT=placeholder`; `on` hands the box to a network script, `off` hides it) and makes no request of its own: no third-party script exists in v1, and nothing is fetched before the first Play tap.
 
 ## 11. Player
 One persistent audio element, Media Session (lock-screen controls), fullscreen via Fullscreen API with a CSS full-viewport fallback on iPhone Safari, related songs precomputed at build time from mood + language + tags.

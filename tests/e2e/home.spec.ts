@@ -110,6 +110,89 @@ test.describe('home', () => {
     expect(await html.getAttribute('data-theme')).toBe(after);
   });
 
+  test('the theme survives a soft navigation, not only a reload', async ({ page }) => {
+    // The reported bug: ClientRouter replaces <html>'s attributes with the
+    // incoming document's, and that document was rendered without data-theme
+    // (theme-boot.ts only runs on a hard load). A dark reader's page went light
+    // on every link tap while localStorage still said dark - and a reload put it
+    // back, which is why the reload test above never caught it.
+    await page.goto('/');
+    const html = page.locator('html');
+    const before = await html.getAttribute('data-theme');
+    await page.locator('[data-theme-toggle]').click();
+    const chosen = await html.getAttribute('data-theme');
+    expect(chosen).not.toBe(before);
+
+    // A real in-app link: the mood chip / rail-all is a ClientRouter navigation.
+    await page.locator('a.rail-all').first().click();
+    await expect(page).toHaveURL(/\/mood\/[a-z]+\/$/);
+    // The attribute is stamped on the incoming document before the swap, so the
+    // page is not painted light first and then corrected.
+    expect(await html.getAttribute('data-theme')).toBe(chosen);
+    await expect(page.locator('[data-theme-toggle]')).toHaveAttribute(
+      'aria-label',
+      chosen === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+    );
+
+    // The body actually renders in that theme, not just the attribute.
+    const dark = chosen === 'dark';
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(bg, bg).toBe(dark ? 'rgb(23, 19, 15)' : 'rgb(255, 244, 230)');
+
+    // And one more hop, to a track page, keeps it too.
+    await page.locator('.grid a.sleeve-link').first().click();
+    await expect(page).toHaveURL(/\/track\/[a-z0-9-]+\/$/);
+    expect(await html.getAttribute('data-theme')).toBe(chosen);
+  });
+
+  test('the theme follows the OS preference when the reader has not chosen', async ({ browser }) => {
+    // No stored record: theme-boot.ts resolves prefers-color-scheme, and the
+    // same rule has to hold after a soft navigation.
+    const context = await browser.newContext({ colorScheme: 'dark' });
+    const page = await context.newPage();
+    await page.goto('/');
+    expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
+    await page.locator('a.rail-all').first().click();
+    await expect(page).toHaveURL(/\/mood\/[a-z]+\/$/);
+    expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
+    await context.close();
+  });
+
+  test('a reserved ad slot sits below the content on every page that carries one', async ({ page }) => {
+    // SPEC §10: one banner slot per page, height reserved, never above the fold.
+    // It was invisible everywhere because AdSlot only rendered with
+    // PUBLIC_AD_SLOT=on; the reserved space now shows by default (no third-party
+    // request - it is markup, not an ad).
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (!request.url().startsWith(BASE_URL)) requests.push(request.url());
+    });
+
+    await page.goto('/');
+    const slots = page.locator('[data-ad-slot]');
+    await expect(slots).toHaveCount(1);
+    const slot = slots.first();
+    await expect(slot).toHaveAttribute('aria-label', 'Advertisement');
+    await expect(slot).toContainText('Ad');
+    // Below the rails, not above the fold: its top edge is past the first rail.
+    const metrics = await page.evaluate(() => {
+      const ad = document.querySelector('[data-ad-slot]')?.getBoundingClientRect();
+      const firstRail = document.querySelector('.rail-grid .rail')?.getBoundingClientRect();
+      return { adTop: ad?.top ?? 0, railBottom: firstRail?.bottom ?? 0, height: ad?.height ?? 0 };
+    });
+    expect(metrics.adTop).toBeGreaterThan(metrics.railBottom);
+    // Reserved height, so a fill cannot shift the layout.
+    expect(metrics.height).toBeGreaterThanOrEqual(100);
+
+    for (const path of ['/mood/happy/', `/track/${catalog()[0]?.slug ?? 'rain-on-the-coromandel'}/`]) {
+      await page.goto(path);
+      await expect(page.locator('[data-ad-slot]')).toHaveCount(1);
+    }
+
+    // Nothing third-party was requested while rendering a placeholder.
+    expect(requests).toEqual([]);
+  });
+
   test('the sleeve count equals the catalog', async ({ page }) => {
     await page.goto('/');
     // One card per track: the rails are derived from the collection, so a track
