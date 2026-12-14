@@ -35,6 +35,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: '22', cache: npm }
       - run: npm ci --ignore-scripts
+      # `npm test` is where the music pipeline is gated (the loudness master and
+      # the tail-fold wrap are the only two things in this repo that shell out to
+      # ffmpeg), and the runner image does not reliably ship it: without this the
+      # loudness suite skips itself and a skipped gate looks exactly like a pass.
+      - run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       # --- static gates ------------------------------------------------------
       - run: npm run typecheck

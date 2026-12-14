@@ -74,16 +74,16 @@ export function stepsFor(slug) {
       args: ['tools/music/catalog.mjs', slug],
     },
     {
-      id: 'names',
-      why: 'IDENTITY GATE (npm run check:names): ids, slugs and titles stay unique across the catalog',
-      command: 'npm',
-      args: ['run', '--silent', 'check:names'],
-    },
-    {
       id: 'catalog-write',
       why: 'CATALOG WRITE: apply that diff to content/tracks/<slug>.json, keeping the hand-written fields',
       command: 'node',
       args: ['tools/music/catalog.mjs', slug, '--write'],
+    },
+    {
+      id: 'names',
+      why: 'IDENTITY GATE (npm run check:names): ids, slugs and titles stay unique across the catalog',
+      command: 'npm',
+      args: ['run', '--silent', 'check:names'],
     },
   ];
 }
@@ -195,15 +195,21 @@ function main(argv) {
     const result = spawnSync(step.command, step.args, { cwd: ROOT, stdio: 'inherit', shell: false });
     if (result.error) return fail(`${label} could not start: ${result.error.message}`);
     if (result.status !== 0) {
-      // The identity gate runs before the write precisely so a duplicate id or
-      // title cannot leave a half-catalogued track behind; if the write itself
-      // failed, remove whatever it managed to create.
+      // The identity gate runs last because it is the only way to see the file
+      // just written, which means a duplicate id or title surfaces after the
+      // catalog has changed: undo that here rather than leave the tree dirty and
+      // the re-run blocked by the precondition above.
       const json = join(TRACKS, `${slug}.json`);
-      const wrote = step.id === 'catalog-write' && existsSync(json);
-      if (wrote) rmSync(json, { force: true });
+      let rolledBack = false;
+      if (step.id === 'catalog-write' || step.id === 'names') {
+        if (existsSync(json)) {
+          rmSync(json, { force: true });
+          rolledBack = true;
+        }
+      }
       return fail(
         `${label} exited ${result.status}. Read the gate's own message above; nothing after it ran, and ` +
-          `content/tracks/${slug}.json was ${wrote ? 'removed (the write itself failed part-way)' : 'not touched'}.`,
+          `content/tracks/${slug}.json was ${rolledBack ? 'removed (rolled back)' : 'not touched'}.`,
       );
     }
   }

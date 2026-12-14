@@ -16,6 +16,15 @@ import { writeWav } from "../lib/wav.mjs";
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const haveFfmpeg = spawnSync(FFMPEG, ["-version"], { stdio: "ignore" }).status === 0;
 
+// A skipped gate is indistinguishable from a passing one in a CI summary, and
+// this file is the only gate on lib/loudness.mjs at all. In CI, no ffmpeg is a
+// broken environment, not a reason to skip.
+if (!haveFfmpeg && process.env.CI) {
+  throw new Error(
+    "ffmpeg is missing from this CI job, so the loudness gate would skip itself (see .github/workflows/ci.yml)",
+  );
+}
+
 const dir = mkdtempSync(join(tmpdir(), "pm-loudness-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -55,7 +64,7 @@ describe.skipIf(!haveFfmpeg)("normalise", () => {
   it("reaches -14 LUFS and leaves the decoded true peak under the ceiling", () => {
     const wav = wavFile("tone.wav");
     const out = join(dir, "tone.mp3");
-    const result = normalise({ wav, out, passes: 3 });
+    const result = normalise({ wav, out });
     expect(result.ok, result.problems.join("; ")).toBe(true);
 
     const decoded = measure(out);
@@ -66,7 +75,7 @@ describe.skipIf(!haveFfmpeg)("normalise", () => {
   it("never replaces a good mp3 with one it refused", () => {
     const out = join(dir, "published.mp3");
     // A converged master, standing in for the file already shipped.
-    const good = normalise({ wav: wavFile("good.wav"), out, passes: 3 });
+    const good = normalise({ wav: wavFile("good.wav"), out });
     expect(good.ok, good.problems.join("; ")).toBe(true);
     const published = readFileSync(out);
 

@@ -15,14 +15,17 @@ const PLAY = '[data-now-playing] button[data-play]';
 
 test.describe('analytics', () => {
   test('is off in this build: nothing loads, nothing is measured', async ({ page }) => {
-    await page.goto(BASE_URL + '/', { waitUntil: 'load' });
-    const enabled = await page.evaluate(() => Boolean(document.documentElement.dataset.analytics));
-    test.skip(enabled, 'this build has a measurement id; the analytics-on specs below cover it');
-
+    // Attached before the first navigation: a preconnect or a preloaded chunk in
+    // the document would otherwise happen before this test is watching.
     const requests: string[] = [];
     page.on('request', (request) => {
       if (GA_HOSTS.test(request.url())) requests.push(request.url());
     });
+
+    await page.goto(BASE_URL + '/', { waitUntil: 'load' });
+    const enabled = await page.evaluate(() => Boolean(document.documentElement.dataset.analytics));
+    test.skip(enabled, 'this build has a measurement id; the analytics-on specs below cover it');
+
     await page.locator(`[href="/track/${PLAYER_TRACK}/"]`).first().click();
     await page.locator(PLAY).first().click().catch(() => {});
     await page.waitForTimeout(1200);

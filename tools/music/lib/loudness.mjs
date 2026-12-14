@@ -100,7 +100,9 @@ function encode({ wav, out, gainDb, ceilingDb }) {
     "-y", "-loglevel", "error",
     "-i", wav,
     "-af", chain({ gainDb, ceilingDb }),
-    "-c:a", "libmp3lame", "-b:a", "128k",
+    // -f mp3 because the staging name carries no extension; without it ffmpeg
+    // would have to guess the container from the path.
+    "-f", "mp3", "-c:a", "libmp3lame", "-b:a", "128k",
     "-joint_stereo", "1", "-write_xing", "1",
     "-map_metadata", "-1", "-id3v2_version", "0",
     out,
@@ -143,7 +145,9 @@ export function normalise({
   // Every pass encodes to a staging file, and `out` is only replaced once the last pass has
   // met the contract. Encoding straight onto `out` meant a re-render that missed the target
   // destroyed the previously good shipped mp3 and then returned ok:false about the corpse.
-  const staging = `${out}.tmp-${process.pid}.mp3`;
+  // No .mp3 in the staging name on purpose: the publishing step is `for f in
+  // audio-out/*.mp3`, and a leaked staging file must not be uploadable.
+  const staging = `${out}.tmp-${process.pid}.part`;
   const discard = () => rmSync(staging, { force: true });
   const fail = (extra) => {
     discard();
@@ -210,7 +214,8 @@ export function normalise({
   return {
     gainDb,
     ceilingDb,
-    passes: pass,
+    // pass is the loop counter that broke: the encodes done is one more.
+    passes: pass + 1,
     limitedDb: round(Math.max(0, source.truePeak + gainDb - ceilingDb), 2),
     crestDb: round(source.truePeak - source.integrated, 1),
     source,

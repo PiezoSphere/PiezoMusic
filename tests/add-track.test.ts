@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { cataloguedSlugs, slugError, stepsFor } from '../tools/add-track.mjs';
 
 // `npm run add:track -- <slug>` (tools/add-track.mjs). The happy path shells out
@@ -43,13 +43,18 @@ describe('add:track step order', () => {
   const ids = steps.map((step) => step.id);
 
   it('gates before it renders, and checks the render before it writes the catalog', () => {
-    expect(ids).toEqual(['licence', 'render', 'check', 'catalog-diff', 'names', 'catalog-write']);
+    expect(ids).toEqual(['licence', 'render', 'check', 'catalog-diff', 'catalog-write', 'names']);
   });
 
-  it('runs the identity gate before the write, so a duplicate cannot half-catalogue a track', () => {
-    // `names` used to run last: a duplicate title then failed after the file was
-    // already on disk, which left the catalog dirty and the re-run blocked.
-    expect(ids.indexOf('names')).toBeLessThan(ids.indexOf('catalog-write'));
+  it('runs the identity gate after the write, and rolls the file back if it fails', () => {
+    // `names` has to see the new file to gate it, so it runs last - and the CLI
+    // removes content/tracks/<slug>.json when either the write or the gate fails,
+    // which is what keeps a failed run from leaving the catalog dirty (it used to
+    // leave the file behind and block the re-run with its own precondition).
+    expect(ids.indexOf('names')).toBeGreaterThan(ids.indexOf('catalog-write'));
+    const source = readFileSync('tools/add-track.mjs', 'utf8');
+    expect(source).toMatch(/step\.id === 'catalog-write' \|\| step\.id === 'names'/);
+    expect(source).toMatch(/rmSync\(json, \{ force: true \}\)/);
   });
 
   it('calls every music tool with the slug and never invents a flag they do not have', () => {
@@ -63,10 +68,7 @@ describe('add:track step order', () => {
     expect(steps.find((step) => step.id === 'catalog-write')?.args).toContain('--write');
   });
 
-  it('finishes by writing the catalog, which is the only step that changes a tracked file', () => {
-    const last = steps.at(-1);
-    expect(last?.id).toBe('catalog-write');
-    // One mutating step, last: every failure before it leaves the tree clean.
+  it('has exactly one step that changes a tracked file', () => {
     expect(steps.filter((step) => step.args.includes('--write')).map((step) => step.id)).toEqual(['catalog-write']);
   });
 });
