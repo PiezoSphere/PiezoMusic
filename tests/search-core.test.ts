@@ -46,6 +46,68 @@ describe('rank', () => {
     expect(slugs('chill')).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('scores each tier exactly, in an order alphabetical would not produce', () => {
+    // The fixture above cannot prove the tier order: its slugs happen to run
+    // alphabetically in tier order, so collapsing two tiers would still pass.
+    // Here the alphabetical order is the reverse of the tier order, and the
+    // scores are asserted, not just the sequence.
+    const tiers = [
+      doc({ slug: 'z-rainfall', title: 'Rainfall' }),
+      doc({ slug: 'a-afternoon', title: 'Afternoon Rain' }),
+      doc({ slug: 'm-dust', title: 'Dust' , tags: ['rain'] }),
+      doc({ slug: 'b-hush', title: 'Hush', mood: 'rain' }),
+    ];
+    const hits = rank(tiers, 'rain');
+    expect(hits.map((hit) => hit.doc.slug)).toEqual(['z-rainfall', 'a-afternoon', 'm-dust', 'b-hush']);
+    expect(hits.map((hit) => hit.score)).toEqual([4, 3, 2, 1]);
+  });
+
+  it('prefers a field holding the whole query over the same words apart', () => {
+    // `Math.max(phrase, summed)` could never pick the phrase (a phrase hit
+    // implies every term hits that field), so this order used to fall to the
+    // alphabetical tie-break and `On Rain` came first.
+    const phrase = [doc({ slug: 'a-on-rain', title: 'On Rain' }), doc({ slug: 'z-rain-on', title: 'Rain on the Coromandel' })];
+    expect(rank(phrase, 'rain on').map((hit) => hit.doc.slug)).toEqual(['z-rain-on', 'a-on-rain']);
+    expect(rank(phrase, 'rain on')[0]?.score).toBeGreaterThan(rank(phrase, 'rain on')[1]?.score ?? 0);
+  });
+
+  it('says which field matched, so a row can explain itself', () => {
+    const byTitle = rank(docs, 'chill')[0];
+    expect(byTitle?.doc.slug).toBe('a');
+    expect(byTitle?.via).toEqual({ field: 'title', value: 'Chill Morning' });
+
+    // Paper Lanterns carries 'chill' only as a tag, and the row shows no tags:
+    // without `via` the result is unexplained.
+    const byTag = rank(docs, 'chill').find((hit) => hit.doc.slug === 'c');
+    expect(byTag?.via).toEqual({ field: 'tag', value: 'chill' });
+
+    const byMood = rank(docs, 'chill').find((hit) => hit.doc.slug === 'd');
+    expect(byMood?.via).toEqual({ field: 'mood', value: 'chill' });
+  });
+
+  it('never reports a `via` field the document does not actually match on', () => {
+    for (const query of ['chill', 'lofi', 'sleep', 'rain', 'morning', 'cafe']) {
+      for (const hit of rank(docs, query)) {
+        const value = normalize(hit.via.value);
+        const terms = normalize(query).split(' ');
+        const fieldText =
+          hit.via.field === 'title'
+            ? normalize(hit.doc.title)
+            : hit.via.field === 'tag'
+              ? normalize(hit.doc.tags.join(' '))
+              : normalize(hit.doc.mood);
+        expect(fieldText, `${query} -> ${hit.doc.slug} via ${hit.via.field}`).toContain(terms[0] ?? '');
+        expect(value.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('treats a cap of 0 or less as "no cap"', () => {
+    const many = Array.from({ length: 40 }, (_, index) => doc({ slug: `s${index}`, title: `Same ${index}` }));
+    expect(rank(many, 'same', 0)).toHaveLength(40);
+    expect(rank(many, 'same', -1)).toHaveLength(40);
+  });
+
   it('is case and diacritic insensitive', () => {
     expect(slugs('cafe')).toEqual(['e']);
     expect(slugs('CAFÉ')).toEqual(['e']);

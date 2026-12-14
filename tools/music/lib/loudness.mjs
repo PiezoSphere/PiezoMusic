@@ -25,6 +25,7 @@
 // and reports what it had to do. `render.mjs` calls it; `check.mjs` calls `measure` and
 // judges the result.
 import { spawnSync } from "node:child_process";
+import { renameSync, rmSync } from "node:fs";
 
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 
@@ -62,8 +63,17 @@ export function measure(file) {
   const summary = log.slice(log.lastIndexOf("Integrated loudness:"));
   const pick = (pattern) => {
     const match = pattern.exec(summary);
-    if (!match) throw new Error(`could not read the loudness of ${file}: ${run.stderr?.trim()}`);
-    return Number(match[1]);
+    // Silence has no loudness at all: ffmpeg prints the whole per-frame meter and
+    // then a -inf integrated value. Ten kilobytes of meter in an exception message
+    // hides the actual finding, so the last few lines are what gets quoted.
+    if (!match)
+      throw new Error(
+        `could not read the loudness of ${file}: ${String(run.stderr ?? "").trim().split("\n").slice(-4).join(" / ")}`,
+      );
+    const value = Number(match[1]);
+    if (!Number.isFinite(value))
+      throw new Error(`${file} has no measurable loudness (${match[0]}): it is silent or empty`);
+    return value;
   };
   return {
     integrated: pick(/I:\s+(-?[\d.]+) LUFS/),
@@ -130,24 +140,34 @@ export function normalise({
   let result = null;
   let pass = 0;
 
-  for (; pass < passes; pass++) {
-    const run = encode({ wav, out, gainDb, ceilingDb });
-    if (run.status !== 0)
-      return {
-        gainDb,
-        ceilingDb,
-        passes: pass + 1,
-        limitedDb: 0,
-        crestDb: round(source.truePeak - source.integrated, 1),
-        source,
-        integrated: NaN,
-        range: NaN,
-        truePeak: NaN,
-        ok: false,
-        problems: [`ffmpeg exited ${run.status}`, (run.stderr ?? "").trim()],
-      };
+  // Every pass encodes to a staging file, and `out` is only replaced once the last pass has
+  // met the contract. Encoding straight onto `out` meant a re-render that missed the target
+  // destroyed the previously good shipped mp3 and then returned ok:false about the corpse.
+  const staging = `${out}.tmp-${process.pid}.mp3`;
+  const discard = () => rmSync(staging, { force: true });
+  const fail = (extra) => {
+    discard();
+    return {
+      gainDb,
+      ceilingDb,
+      passes: pass + 1,
+      limitedDb: 0,
+      crestDb: round(source.truePeak - source.integrated, 1),
+      source,
+      integrated: NaN,
+      range: NaN,
+      truePeak: NaN,
+      ok: false,
+      ...extra,
+    };
+  };
 
-    result = measure(out);
+  for (; pass < passes; pass++) {
+    const run = encode({ wav, out: staging, gainDb, ceilingDb });
+    if (run.status !== 0)
+      return fail({ problems: [`ffmpeg exited ${run.status}`, (run.stderr ?? "").trim()] });
+
+    result = measure(staging);
     const lufsError = target - result.integrated; // positive: too quiet
     const peakError = result.truePeak - truePeak; // positive: too loud
     if (Math.abs(lufsError) <= 0.08 && peakError <= -clearance * 0.5) break;
@@ -183,6 +203,10 @@ export function normalise({
           `hats/shakers down or add a low-pass to them`,
       );
   }
+  const ok = problems.length === 0;
+  if (!ok) discard();
+  else renameSync(staging, out); // one atomic replace, only for a file that met the contract
+
   return {
     gainDb,
     ceilingDb,
@@ -190,7 +214,7 @@ export function normalise({
     limitedDb: round(Math.max(0, source.truePeak + gainDb - ceilingDb), 2),
     crestDb: round(source.truePeak - source.integrated, 1),
     source,
-    ok: problems.length === 0,
+    ok,
     problems,
     ...result,
   };

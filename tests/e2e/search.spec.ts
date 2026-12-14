@@ -45,13 +45,62 @@ test.describe('search', () => {
     await expect(results.first()).toHaveAttribute('href', '/track/rain-on-the-coromandel/');
     const count = await results.count();
     expect(count).toBeGreaterThan(0);
-    await expect(page.locator(STATUS)).toHaveText(`${count} ${count === 1 ? 'song' : 'songs'}`);
+    // The panel caps the list, so the count line is either the total or
+    // "first N of M": both are honest, a bare N is not.
+    await expect(page.locator(STATUS)).toHaveText(
+      new RegExp(`^(first ${count} of \\d+ songs|${count} songs?)$`),
+    );
     for (let i = 0; i < count; i += 1) {
       const text = ((await results.nth(i).textContent()) ?? '').toLowerCase();
       expect(text, `result ${i} ("${text}") does not contain the query`).toContain('rain');
     }
     // The rails are replaced, not duplicated below the results.
     await expect(page.locator(RAILS)).toBeHidden();
+  });
+
+  test('arrow keys move the highlight, Enter opens the highlighted row, and it wraps', async ({ page }) => {
+    // Untested until now: the highlight was a CSS attribute, so a regression in
+    // the arrow-key path (or in which row Enter opens) shipped green.
+    await page.goto('/');
+    await page.locator(INPUT).fill('chill');
+    const results = page.locator(RESULTS);
+    await expect(results.first()).toBeVisible();
+    const count = await results.count();
+    expect(count, 'the arrow-key test needs at least two rows').toBeGreaterThan(1);
+
+    const input = page.locator(INPUT);
+    const activeIndex = async () => results.evaluateAll((rows) => rows.findIndex((row) => row.dataset.active === 'true'));
+
+    await input.press('ArrowDown');
+    expect(await activeIndex()).toBe(0);
+    // The highlight is a CSS attribute, so the status live region is what a
+    // screen reader hears: it must name the row and the position.
+    await expect(page.locator(STATUS)).toHaveText(/^1 of \d+: .+/);
+
+    await input.press('ArrowDown');
+    expect(await activeIndex()).toBe(1);
+    await input.press('ArrowUp');
+    expect(await activeIndex()).toBe(0);
+    // ArrowUp from the top wraps to the last row.
+    await input.press('ArrowUp');
+    expect(await activeIndex()).toBe(count - 1);
+  });
+
+  test('Enter opens the highlighted row, not the first one', async ({ page }) => {
+    await page.goto('/');
+    await page.locator(INPUT).fill('chill');
+    const results = page.locator(RESULTS);
+    await expect(results.first()).toBeVisible();
+    expect(await results.count()).toBeGreaterThan(1);
+
+    // Down twice: whatever the first row is, the second is what Enter must open.
+    const second = await results.nth(1).getAttribute('href');
+    const first = await results.nth(0).getAttribute('href');
+    expect(second).not.toBe(first);
+    await page.locator(INPUT).press('ArrowDown');
+    await page.locator(INPUT).press('ArrowDown');
+    await page.locator(INPUT).press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${(second ?? '/track/').replace(/\//g, '\\/')}$`));
   });
 
   test('a garbage query shows the no-match copy and a way out', async ({ page }) => {

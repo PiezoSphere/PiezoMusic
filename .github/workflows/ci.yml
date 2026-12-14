@@ -128,11 +128,27 @@ jobs:
 
       # Build BEFORE the suite: playwright starts the webServer before globalSetup
       # runs, so on a clean checkout the server had nothing to serve and the job
-      # died on a 30 s timeout instead of a test failure.
+      # died on a 30 s timeout instead of a test failure. PUBLIC_AUDIO_ORIGIN is
+      # the origin the suite serves from, so globalSetup does not discard this
+      # build and start a second one.
       - run: npm run build
+        env:
+          PUBLIC_AUDIO_ORIGIN: http://127.0.0.1:4381/audio
       # globalSetup still fills in the audio stand-ins (ffmpeg is preinstalled on
       # the runner) the player specs need.
       - run: npm run test:e2e
+
+      # SPEC §9's most consequential rule - no third-party script before the
+      # first Play tap - is a runtime property, so it is asserted against a build
+      # that actually has a measurement id. The suite skips those specs when the
+      # tree has none; this second pass is the one that runs them.
+      - name: Analytics with a measurement id
+        run: |
+          PUBLIC_GA_ID=G-TEST12345 PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381/audio npm run build
+          npx playwright test tests/e2e/analytics.spec.ts
+          # The inverse of the GA-off gate: the loader chunk must exist here, or
+          # the specs above skipped themselves instead of testing anything.
+          node -e "const {readdirSync}=require('node:fs');const f=readdirSync('portal/dist/_astro').filter(n=>/^Analytics\.astro/.test(n));if(!f.length)throw new Error('GA-on build lost its loader chunk');console.log('GA-on loader present:',f.join(', '))"
 
       - name: Upload Playwright report
         if: failure()
@@ -144,7 +160,10 @@ jobs:
           if-no-files-found: warn
 
   deploy:
-    needs: build
+    # Not just build: SPEC §4 says the performance gate "fails the build below
+    # 90", and a deploy that waits only on the static gates would ship the exact
+    # tree that failed Lighthouse or the browser suite.
+    needs: [build, lighthouse, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: production

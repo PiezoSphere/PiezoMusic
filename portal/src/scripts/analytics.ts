@@ -35,6 +35,13 @@ function state(): { started: boolean; hooked: boolean; listening: boolean } {
   return doc.__pmAnalytics;
 }
 
+/** The browser's Do Not Track flag, from whichever spelling it exposes. */
+function doNotTrackFlag(): string | null {
+  const nav = navigator as Navigator & { msDoNotTrack?: string };
+  const legacy = (window as Window & { doNotTrack?: string }).doNotTrack;
+  return navigator.doNotTrack ?? legacy ?? nav.msDoNotTrack ?? null;
+}
+
 /** The measurement id the build wrote, or null (analytics off in this build). */
 function currentId(): string | null {
   return measurementId(document.documentElement.dataset.analytics);
@@ -44,7 +51,10 @@ function currentId(): string | null {
  *  official snippet supplies as its `arguments` object. An array is the same
  *  sequence and is what the queue processing expects for the array form. */
 function gtag(...args: unknown[]): void {
-  win.dataLayer ??= [];
+  // `??=` is not enough: an extension or a consent blocker can set dataLayer to
+  // something that is not an array, and pushing to it would throw inside the
+  // `play` capture handler, taking the config and the page view with it.
+  if (!Array.isArray(win.dataLayer)) win.dataLayer = [];
   win.dataLayer.push(args);
 }
 
@@ -69,10 +79,10 @@ function start(): void {
   if (current.started) return;
   const id = currentId();
   if (!id) return;
-  if (!analyticsAllowed({ doNotTrack: navigator.doNotTrack, stored: readPm().analytics })) return;
+  if (!analyticsAllowed({ doNotTrack: doNotTrackFlag(), stored: readPm().analytics })) return;
 
   current.started = true;
-  win.dataLayer ??= [];
+  if (!Array.isArray(win.dataLayer)) win.dataLayer = [];
 
   const script = doc.createElement('script');
   script.async = true;

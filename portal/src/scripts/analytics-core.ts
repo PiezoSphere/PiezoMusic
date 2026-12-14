@@ -26,23 +26,40 @@ export function measurementId(raw: unknown): string | null {
 /**
  * May this visit be measured? Two independent opt-outs, both honoured before a
  * single byte is fetched:
- *  - the browser's Do Not Track flag (`navigator.doNotTrack === '1'`);
+ *  - the browser's Do Not Track flag, from which of the three exposed spellings
+ *    actually exists (`navigator.doNotTrack` in current browsers,
+ *    `window.doNotTrack` in older Safari, `navigator.msDoNotTrack` in Edge);
  *  - the reader's own switch, `localStorage['pm'].analytics === false`.
  * Absent means "no objection stated", which is not the same as consent to be
  * tracked across sites: nothing here is sent to Google before a Play tap, and
  * nothing personal is sent at any point.
  */
 export function analyticsAllowed({ doNotTrack, stored }: { doNotTrack?: string | null | undefined; stored?: boolean | null | undefined }): boolean {
-  if (doNotTrack === '1') return false;
+  // '1' is the documented value; 'yes' is what some builds of the legacy
+  // spellings send, and treating it as "unset" would ignore an explicit refusal.
+  const flag = typeof doNotTrack === 'string' ? doNotTrack.trim().toLowerCase() : '';
+  if (flag === '1' || flag === 'yes') return false;
   if (stored === false) return false;
   return true;
 }
 
 /** The one property a page view carries. No user id, no title: the URL already
  *  says which page it was, and anything more would be a track title in Google's
- *  database for no measurement benefit. */
+ *  database for no measurement benefit.
+ *
+ * The query string is stripped. `/privacy` promises the page you opened and
+ * nothing else; `?q=my ex's name` typed into the search box is not part of the
+ * page, and it would otherwise sit in an advertising company's database for the
+ * life of the property. Origin + path keeps the site origin Cloudflare serves. */
 export function pageViewEvent(href: string): { page_location: string } {
-  return { page_location: href };
+  try {
+    const url = new URL(href);
+    return { page_location: `${url.origin}${url.pathname}` };
+  } catch {
+    // A relative or malformed href: drop the query and fragment anyway, because a
+    // search term must not travel even when the URL cannot be parsed.
+    return { page_location: href.split(/[?#]/)[0] ?? '' };
+  }
 }
 
 /** gtag.js URL for an id. Only ever built from a validated measurement id. */

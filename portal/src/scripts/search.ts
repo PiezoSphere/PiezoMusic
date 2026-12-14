@@ -9,7 +9,15 @@
 //
 // No innerHTML and no inline script: the shipped CSP is script-src 'self' with
 // no 'unsafe-inline', and every row is built with createElement/textContent.
-import { clock, normalize, queryFromSearch, rank, type SearchDoc, type SearchHit } from './search-core.ts';
+import {
+  SEARCH_CAP,
+  clock,
+  normalize,
+  queryFromSearch,
+  rank,
+  type SearchDoc,
+  type SearchHit,
+} from './search-core.ts';
 
 const INDEX_URL = '/search.json';
 const DEBOUNCE_MS = 80;
@@ -118,13 +126,22 @@ function showRails(part: SearchUi): void {
   setStatus(part, '');
 }
 
-function paintActive(): void {
+function paintActive(part: SearchUi): void {
   rows.forEach((row, index) => {
     if (index === active) row.dataset.active = 'true';
     else delete row.dataset.active;
   });
   const current = rows[active];
-  if (current) current.scrollIntoView({ block: 'nearest' });
+  if (!current) return;
+  // The highlight is a CSS attribute, so a screen reader would hear nothing when
+  // the arrow keys move it. The status line is already a live region, and saying
+  // "3 of 24: Rain on the Coromandel, chill" is both the announcement and the
+  // position a sighted reader infers from the fill. Giving the field
+  // role="combobox" instead would mean faking a listbox whose options are links.
+  const title = current.querySelector('.search-result-title')?.textContent?.trim() ?? '';
+  const meta = current.querySelector('.search-result-meta')?.textContent?.trim() ?? '';
+  setStatus(part, `${active + 1} of ${rows.length}: ${title}${meta ? `, ${meta.split(' · ')[0]?.toLowerCase()}` : ''}`);
+  current.scrollIntoView({ block: 'nearest' });
 }
 
 function row(doc: SearchDoc, via: SearchHit['via']): HTMLLIElement {
@@ -163,6 +180,7 @@ function render(part: SearchUi, query: string): void {
   // Clear first: clearResults resets hits/rows, so ranking must follow it.
   clearResults(part);
   hits = rank(docs, query);
+  const total = hits.length < SEARCH_CAP ? hits.length : rank(docs, query, 0).length;
   active = -1;
 
   part.rails.hidden = true;
@@ -176,7 +194,8 @@ function render(part: SearchUi, query: string): void {
   }
   part.empty.hidden = true;
   for (const hit of hits) part.results.append(row(hit.doc, hit.via));
-  setStatus(part, hits.length === 1 ? '1 song' : `${hits.length} songs`);
+  if (total > hits.length) setStatus(part, `first ${hits.length} of ${total} songs`);
+  else setStatus(part, total === 1 ? '1 song' : `${total} songs`);
 }
 
 function run(part: SearchUi): void {
@@ -239,13 +258,13 @@ function bind(part: SearchUi): void {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       active = active < 0 ? 0 : Math.min(active + 1, rows.length - 1);
-      paintActive();
+      paintActive(part);
       return;
     }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       active = active <= 0 ? rows.length - 1 : active - 1;
-      paintActive();
+      paintActive(part);
     }
   });
 }

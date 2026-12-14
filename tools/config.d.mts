@@ -7,7 +7,11 @@ export declare const PLACEHOLDER_DOMAIN_SUFFIX: string;
 
 export declare function gaIdFromEnv(raw?: string | null): string | null;
 
-export declare function analyticsCspOrigins(measurementId?: string | null): { script: string[]; connect: string[] };
+export declare function analyticsCspOrigins(measurementId?: string | null): {
+  script: string[];
+  connect: string[];
+  img: string[];
+};
 
 export declare function isPlaceholderEmail(email?: string | null): boolean;
 

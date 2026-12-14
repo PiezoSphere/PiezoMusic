@@ -30,8 +30,9 @@ cd vendor/walzer && npm ci     # once per clone: 61 packages, no Rust
 ## The catalog (35 tracks, eight moods)
 
 The five M1 songs plus 30 more, at least four in every mood. `node tools/music/check.mjs
---all` is the source of truth for these numbers; this is the summary of the last full render
-(ffmpeg's `ebur128` for loudness, `aspectralstats` for the centroid).
+--all` is the source of truth for loudness, length, bitrate and peak; the centroid column
+below was measured once, by hand, with the command in "Brightness is a guideline" — it is
+not a gate, and nothing fails if it moves.
 
 | slug | mood | bars @ bpm | length | LUFS | dBTP | centroid |
 |---|---|---|---|---|---|---|
@@ -162,6 +163,22 @@ encoder is the wrong place to look for a clip.
 - Give every track something above 6 kHz — a hat, a shaker, glass, a bell, or a quiet band of
   `white`/`pink` above 6 kHz. A mix whose energy sits under 3 kHz reads as muffled on a phone
   speaker no matter how good it is on headphones, which is what `slow-current` measured.
+
+### Brightness is a guideline, not a gate
+
+`check.mjs` gates what can be judged objectively — duration, 48 kHz stereo, 128 kbps, size,
+peak, clipping, loop seam, and now the −14 LUFS / −1.0 dBTP master. It does not gate
+brightness: a lullaby and a market tune have no shared target, and a threshold here would be a
+taste rule with a build failure attached. To measure a track by hand:
+
+    ffmpeg -hide_banner -nostats -i audio-out/<slug>.mp3 \
+      -af "aspectralstats=measure=centroid,ametadata=mode=print:file=-" -f null - \
+      | grep -o "centroid=[0-9.]*" | cut -d= -f2 \
+      | awk '{s+=$1;n++} END{printf "%.0f Hz\n", s/n}'
+
+The shipped 35 range from 1 509 Hz (`neon-tea-house`) to over 3 kHz; anything under about
+1 400 Hz on this catalog has read as muffled by ear, which is the number `slow-current` failed
+at (1 511 Hz before its air layer).
 - Keep `master.gain` and `master.ceiling` together. The ceiling holds the peaks, the gain
   sets the density; aim the mix at roughly −14 LUFS with a peak near −2 dBFS (a crest of
   11-13 dB) and `lib/loudness.mjs` only has a decibel or two left to do. A sparse mix needs a

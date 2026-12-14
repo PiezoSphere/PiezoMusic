@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CACHE,
@@ -93,7 +93,18 @@ describe('the CSP with analytics on', () => {
   it('adds gtag.js to script-src and the collection hosts to connect-src', () => {
     expect(policy['script-src']).toBe("'self' https://www.googletagmanager.com");
     expect(policy['connect-src']).toBe(
-      "'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com",
+      "'self' https://www.googletagmanager.com https://www.google-analytics.com " +
+        'https://region1.google-analytics.com https://*.analytics.google.com',
+    );
+  });
+
+  it('allows the collection hosts as images, where gtag falls back to a beacon', () => {
+    // gtag4 sends a 1x1 image when sendBeacon/fetch is unavailable, and its
+    // conversion pings are images: a policy that widened script-src but not
+    // img-src drops those hits and logs a violation instead.
+    expect(policy['img-src']).toBe(
+      "'self' data: https://www.google-analytics.com https://region1.google-analytics.com " +
+        'https://*.analytics.google.com https://www.googletagmanager.com',
     );
   });
 
@@ -199,7 +210,12 @@ describe('the generated file', () => {
     expect(cacheControlFor('/_astro/x.js', blocks)).toBe(CACHE.asset);
     expect(CACHE.asset).toContain('immutable');
     expect(cacheControlFor('/credits/', blocks)).toBe(CACHE.html);
-    expect(CACHE.html).toBe('public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400, must-revalidate');
+    // No must-revalidate: it cancels stale-while-revalidate, and serving the
+    // stale copy while it refreshes is the policy meant here.
+    expect(CACHE.html).toBe('public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400');
+    // The search index is not a page: an edge copy a year old would advertise
+    // tracks this deploy does not have, so it revalidates on every request.
+    expect(CACHE.index).toBe('public, max-age=0, must-revalidate');
   });
 
   it('gives fonts a year, the notice texts an hour and the headers file no caching', () => {
@@ -282,6 +298,14 @@ describe('analytics in the built HTML', () => {
       expect(source, page).not.toMatch(/googletagmanager|google-analytics/);
       expect(loaderTags(source), page).toEqual([]);
     }
+    // Every emitted file, not just HTML: Astro hoists the script of any imported
+    // component even when it never renders, so an analytics-off build used to
+    // publish an unreferenced _astro/Analytics.*.js carrying the gtag host. The
+    // privacy page promises the loader is absent, so the whole tree is scanned
+    // and the orphan chunk is deleted at postbuild.
+    for (const file of walk(DIST, ['.html', '.js', '.json', '.css', '.txt', '.xml', '.svg']))
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/googletagmanager|google-analytics/);
+    expect(readdirSync(join(DIST, '_astro')).filter((name) => /^Analytics\.astro/.test(name))).toEqual([]);
     expect(readHeaders()).not.toMatch(/google/i);
   });
 

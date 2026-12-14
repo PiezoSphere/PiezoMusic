@@ -164,6 +164,16 @@ async function main() {
       console.error(`check:lighthouse FAILED: tools/serve.mjs did not answer on ${ORIGIN} (is port ${PORT} in use?)`);
       return 1;
     }
+    // `waitForServer()` is satisfied by *anything* listening on that port, so a
+    // leftover preview server would be measured instead of this build. If our own
+    // server has already exited, the tree being priced is somebody else's.
+    if (serverExited) {
+      console.error(
+        `check:lighthouse FAILED: tools/serve.mjs exited immediately, so ${ORIGIN} is answered by another ` +
+          'process and the scores would describe a tree this run never built',
+      );
+      return 1;
+    }
 
     // lhci ships its own binary; --no-install keeps this off the network.
     const status = spawnSync('npx', ['--no-install', 'lhci', 'autorun'], {

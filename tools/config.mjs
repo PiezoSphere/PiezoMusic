@@ -27,8 +27,15 @@ export const GA_ID_PATTERN = /^G-[A-Z0-9]{4,16}$/;
 export const GA_SCRIPT_ORIGIN = 'https://www.googletagmanager.com';
 
 /** Where GA4 posts the measurement hits (`/g/collect`). `region1` is the EU
- *  endpoint; both are listed so a build is not accidentally EU-broken. */
-export const GA_COLLECT_ORIGINS = Object.freeze(['https://www.google-analytics.com', 'https://region1.google-analytics.com']);
+ *  endpoint; both are listed so a build is not accidentally EU-broken. The
+ *  wildcard is Google's own guidance: a property can be routed to any regional
+ *  subdomain, and a hit to a host the policy does not name is a lost hit plus a
+ *  console violation. */
+export const GA_COLLECT_ORIGINS = Object.freeze([
+  'https://www.google-analytics.com',
+  'https://region1.google-analytics.com',
+  'https://*.analytics.google.com',
+]);
 
 /** RFC 2606 reserved domain: mail to it cannot be delivered, which is what makes
  *  it a safe placeholder instead of a silent black hole on a real domain. */
@@ -51,10 +58,16 @@ export function gaIdFromEnv(raw) {
  */
 export function analyticsCspOrigins(measurementId) {
   const id = gaIdFromEnv(measurementId);
-  if (!id) return { script: [], connect: [] };
+  if (!id) return { script: [], connect: [], img: [] };
   // gtag.js fetches its own configuration from the same host it was loaded
-  // from, so it is a connect target as well as a script target.
-  return { script: [GA_SCRIPT_ORIGIN], connect: [GA_SCRIPT_ORIGIN, ...GA_COLLECT_ORIGINS] };
+  // from, so it is a connect target as well as a script target. The collection
+  // hosts also belong in img-src: when sendBeacon/fetch is unavailable gtag4
+  // falls back to a 1x1 image beacon, and the ad/conversion pings are images.
+  return {
+    script: [GA_SCRIPT_ORIGIN],
+    connect: [GA_SCRIPT_ORIGIN, ...GA_COLLECT_ORIGINS],
+    img: [...GA_COLLECT_ORIGINS, GA_SCRIPT_ORIGIN],
+  };
 }
 
 /** True while the address is the shipped placeholder (or blank). */

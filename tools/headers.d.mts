@@ -9,6 +9,7 @@ export declare const CACHE: {
   asset: string;
   font: string;
   image: string;
+  index: string;
   text: string;
   none: string;
 };
@@ -20,6 +21,8 @@ export declare function audioOriginFromEnv(raw?: string | null): string;
 export declare function embedFrameOrigins(tracks?: readonly Record<string, unknown>[] | null): string[];
 
 export declare function readTracks(root?: string): Record<string, unknown>[];
+
+export declare function stripOrphanAnalytics(distRoot?: string): string[];
 
 export declare function cspDirectives(options?: {
   gaId?: string | null;

@@ -97,14 +97,16 @@ describe('what a page view carries', () => {
 
 describe('the CSP origins follow the same switch', () => {
   it('adds nothing when analytics is off', () => {
-    expect(analyticsCspOrigins(null)).toEqual({ script: [], connect: [] });
-    expect(analyticsCspOrigins('UA-1234')).toEqual({ script: [], connect: [] });
+    expect(analyticsCspOrigins(null)).toEqual({ script: [], connect: [], img: [] });
+    expect(analyticsCspOrigins('UA-1234')).toEqual({ script: [], connect: [], img: [] });
   });
 
   it('adds gtag.js to script and the collection hosts to connect', () => {
     const origins = analyticsCspOrigins('G-ABC123');
     expect(origins.script).toEqual([GA_ORIGIN]);
     expect(origins.connect).toContain('https://www.google-analytics.com');
+    // The image-beacon fallback needs the same hosts in img-src (headers test).
+    expect(origins.img).toContain('https://www.google-analytics.com');
   });
 });
 

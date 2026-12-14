@@ -47,6 +47,12 @@ module.exports = {
       },
     },
     assert: {
+      // Median, spelled out. @lhci/utils defaults to 'optimistic', which takes
+      // Math.max for minScore and Math.min for maxNumericValue: with three runs
+      // the gate then passes if ANY single run clears the bar, so a tree that
+      // regressed to 0.62/0.65/0.97 still reported green while the report
+      // printed the median it never evaluated. Tests pin this field.
+      aggregationMethod: 'median',
       assertions: {
         // Hard gates: a regression here fails `npm run check:lighthouse` and the
         // CI job. SPEC §4 names performance and the a11y floor; best-practices and

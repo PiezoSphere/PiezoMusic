@@ -18,7 +18,7 @@
 //
 // Audio is served from R2 on its own origin, so `media-src` names that origin
 // (PUBLIC_AUDIO_ORIGIN) or the loopback default when the variable is unset.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyticsCspOrigins, gaIdFromEnv } from './config.mjs';
@@ -40,10 +40,14 @@ export const DEFAULT_AUDIO_ORIGIN = 'http://localhost:4321';
  *  `s-maxage` lets the CDN edge keep it for a year, and the revalidate window
  *  means a stale edge copy is served while it refreshes. */
 export const CACHE = Object.freeze({
-  html: 'public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400, must-revalidate',
+  html: 'public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400',
   asset: 'public, max-age=31536000, immutable',
   font: 'public, max-age=31536000, immutable',
   image: 'public, max-age=86400, s-maxage=31536000',
+  // The search index is a build artifact that must match this deploy: an edge
+  // copy up to a year old (the HTML policy) would offer links the catalog no
+  // longer has, so it revalidates instead of going stale.
+  index: 'public, max-age=0, must-revalidate',
   text: 'public, max-age=3600',
   none: 'no-store',
 });
@@ -118,7 +122,11 @@ export function cspDirectives({ gaId = null, audioOrigin = DEFAULT_AUDIO_ORIGIN,
     directive('script-src', ["'self'", ...analytics.script]),
     directive('style-src', ["'self'"]),
     // Covers are generated SVGs carried as data: URLs (no image files exist).
-    directive('img-src', ["'self'", 'data:']),
+    // Analytics hosts appear here too: gtag4 falls back to an image beacon when
+    // sendBeacon/fetch is unavailable, and its conversion pings are images. A
+    // policy that widens script-src but not img-src loses those hits and logs a
+    // violation on the very page it was meant to measure.
+    directive('img-src', ["'self'", 'data:', ...analytics.img]),
     // mp3s come from R2; nothing plays from a third party.
     directive('media-src', ["'self'", audioOrigin]),
     directive('connect-src', ["'self'", ...analytics.connect]),
@@ -267,7 +275,7 @@ export function headersFile({ pages = [], gaId = null, audioOrigin = DEFAULT_AUD
     `  Cache-Control: ${CACHE.text}`,
     '',
     '/search.json',
-    `  Cache-Control: ${CACHE.html}`,
+    `  Cache-Control: ${CACHE.index}`,
     '',
     '/robots.txt',
     `  Cache-Control: ${CACHE.text}`,
@@ -283,6 +291,29 @@ export function headersFile({ pages = [], gaId = null, audioOrigin = DEFAULT_AUD
     '',
   );
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
+}
+
+/**
+ * Deletes the analytics loader's chunk when analytics is off.
+ *
+ * `<Analytics />` is rendered conditionally, but Astro still hoists the script of
+ * any component the page imports, so a GA-off build shipped an orphan
+ * `_astro/Analytics.*.js` - unreferenced, cached immutable, and containing the
+ * googletagmanager host and the whole loader. `/privacy` promises "no measurement
+ * script in it at all - not delayed, not disabled, just absent", so the deployed
+ * tree has to match that sentence. Returns the files removed.
+ */
+export function stripOrphanAnalytics(distRoot = join(ROOT, DIST)) {
+  const astro = join(distRoot, '_astro');
+  if (!existsSync(astro)) return [];
+  const removed = [];
+  for (const name of readdirSync(astro)) {
+    if (!/^Analytics\.astro.*\.js$/.test(name)) continue;
+    const path = join(astro, name);
+    rmSync(path, { force: true });
+    removed.push(relative(distRoot, path).split('\\').join('/'));
+  }
+  return removed;
 }
 
 /** Builds and writes the file. Throws with the missing path when the build has
@@ -304,6 +335,9 @@ export function writeHeaders({ root = ROOT, dist = DIST, env = process.env } = {
   const gaId = gaIdFromEnv(env.PUBLIC_GA_ID);
   const audioOrigin = audioOriginFromEnv(env.PUBLIC_AUDIO_ORIGIN);
   const frameOrigins = embedFrameOrigins(readTracks(root));
+  // An analytics-off build must not carry the loader at all (see
+  // stripOrphanAnalytics): delete it before the tree is priced or uploaded.
+  const removed = gaId ? [] : stripOrphanAnalytics(base);
   const text = headersFile({ pages, gaId, audioOrigin, frameOrigins });
 
   const output = join(root, HEADERS_FILE);
@@ -316,6 +350,7 @@ export function writeHeaders({ root = ROOT, dist = DIST, env = process.env } = {
     gaId,
     audioOrigin,
     frameOrigins,
+    removed,
     csp: csp({ gaId, audioOrigin, frameOrigins }),
   };
 }
@@ -330,6 +365,8 @@ function main() {
         result.frameOrigins.length > 0 ? result.frameOrigins.join(' ') : "'none'"
       }`,
     );
+    if (result.removed.length > 0)
+      console.log(`headers: removed analytics-off orphan chunk(s): ${result.removed.join(', ')}`);
   } catch (error) {
     console.log(`headers FAILED: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

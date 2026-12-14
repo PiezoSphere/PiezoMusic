@@ -58,8 +58,11 @@ describe('lighthouse browser resolution', () => {
 describe('lighthouserc.cjs', () => {
   const config = require('../lighthouserc.cjs') as {
     ci: {
-      collect: { url: string[]; settings: Record<string, unknown> };
-      assert: { assertions: Record<string, [string, Record<string, number>]> };
+      collect: { url: string[]; settings: Record<string, unknown>; numberOfRuns: number };
+      assert: {
+        aggregationMethod?: string;
+        assertions: Record<string, [string, Record<string, number>]>;
+      };
       upload: { target: string; outputDir: string };
     };
   };
@@ -76,6 +79,47 @@ describe('lighthouserc.cjs', () => {
     expect(settings.throttlingMethod).toBe('simulate');
     expect(settings.screenEmulation).toMatchObject({ mobile: true, width: 412, height: 823, deviceScaleFactor: 1.75 });
     expect(settings.throttling).toMatchObject({ cpuSlowdownMultiplier: 4, rttMs: 150 });
+  });
+
+  it('asserts the median of several runs, not the best of them', () => {
+    // @lhci/utils defaults to 'optimistic': minScore then takes Math.max and
+    // maxNumericValue Math.min across runs, so one lucky run out of three passed
+    // a gate that had regressed to 0.62/0.65/0.97. Both fields are pinned here
+    // because either one alone silently restores the old behaviour.
+    expect(config.ci.assert.aggregationMethod).toBe('median');
+    expect(config.ci.collect.numberOfRuns).toBeGreaterThanOrEqual(3);
+  });
+
+  it('fails the gate on a tree that only sometimes clears the bar', async () => {
+    // The real assertion engine, fed three runs whose median is far below the
+    // threshold: if the config ever loses the median, this probe stops failing.
+    const mod = '@lhci/utils/src/assertions.js';
+    const { getAllAssertionResults } = (await import(/* @vite-ignore */ mod)) as {
+      getAllAssertionResults: (
+        assert: unknown,
+        lhrs: unknown[],
+      ) => { passed: boolean; name?: string }[];
+    };
+    type Lhr = { categories: Record<string, { score: number }>; audits: Record<string, { numericValue: number }> };
+    const run = (perf: number, lcp: number, tbt: number): Lhr => ({
+      categories: {
+        performance: { score: perf },
+        accessibility: { score: 1 },
+        'best-practices': { score: 1 },
+        seo: { score: 1 },
+      },
+      audits: {
+        'largest-contentful-paint': { numericValue: lcp },
+        'cumulative-layout-shift': { numericValue: 0 },
+        'total-blocking-time': { numericValue: tbt },
+      },
+    });
+    const results = getAllAssertionResults(
+      { ...config.ci.assert, assertions: config.ci.assert.assertions as never },
+      [run(0.62, 4200, 900), run(0.65, 3800, 780), run(0.97, 900, 40)] as never,
+    );
+    const failed = results.filter((result: { passed: boolean }) => !result.passed);
+    expect(failed.length, 'the median run is 0.65 perf / 3800 ms LCP, so this must fail').toBeGreaterThan(0);
   });
 
   it('keeps the SPEC §4 thresholds and makes the failing metric name itself', () => {

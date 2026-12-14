@@ -19,7 +19,7 @@
 //
 // Exit codes follow the music tools: 0 done, 1 a gate failed, 2 usage error.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACKS, mp3Path, songPath, vendorInstalled } from './music/lib/paths.mjs';
@@ -74,16 +74,16 @@ export function stepsFor(slug) {
       args: ['tools/music/catalog.mjs', slug],
     },
     {
-      id: 'catalog-write',
-      why: 'CATALOG WRITE: apply that diff to content/tracks/<slug>.json, keeping the hand-written fields',
-      command: 'node',
-      args: ['tools/music/catalog.mjs', slug, '--write'],
-    },
-    {
       id: 'names',
       why: 'IDENTITY GATE (npm run check:names): ids, slugs and titles stay unique across the catalog',
       command: 'npm',
       args: ['run', '--silent', 'check:names'],
+    },
+    {
+      id: 'catalog-write',
+      why: 'CATALOG WRITE: apply that diff to content/tracks/<slug>.json, keeping the hand-written fields',
+      command: 'node',
+      args: ['tools/music/catalog.mjs', slug, '--write'],
     },
   ];
 }
@@ -195,9 +195,15 @@ function main(argv) {
     const result = spawnSync(step.command, step.args, { cwd: ROOT, stdio: 'inherit', shell: false });
     if (result.error) return fail(`${label} could not start: ${result.error.message}`);
     if (result.status !== 0) {
+      // The identity gate runs before the write precisely so a duplicate id or
+      // title cannot leave a half-catalogued track behind; if the write itself
+      // failed, remove whatever it managed to create.
+      const json = join(TRACKS, `${slug}.json`);
+      const wrote = step.id === 'catalog-write' && existsSync(json);
+      if (wrote) rmSync(json, { force: true });
       return fail(
         `${label} exited ${result.status}. Read the gate's own message above; nothing after it ran, and ` +
-          `content/tracks/${slug}.json was ${step.id.startsWith('catalog-write') ? 'not written' : 'not touched'}.`,
+          `content/tracks/${slug}.json was ${wrote ? 'removed (the write itself failed part-way)' : 'not touched'}.`,
       );
     }
   }

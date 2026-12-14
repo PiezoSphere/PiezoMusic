@@ -37,8 +37,9 @@ export interface SearchHit {
   via: { field: 'title' | 'tag' | 'mood'; value: string };
 }
 
-/** SPEC §5 caps a result list at 24; the panel replaces the rails, and a rail of
- *  more than two dozen rows is a scroll, not a result. */
+/** The panel replaces the rails, and a list of more than two dozen rows is a
+ *  scroll, not a result. (SPEC §5 does not name a number: this is our own cap,
+ *  and the caller says "24 of 33" when it truncates.) */
 export const SEARCH_CAP = 24;
 
 /**
@@ -67,6 +68,8 @@ const TITLE_PREFIX = 4;
 const TITLE_SUBSTRING = 3;
 const TAG_MATCH = 2;
 const MOOD_MATCH = 1;
+/** Extra weight for a field that contains the whole query, not just its terms. */
+const PHRASE_BONUS = 2;
 
 /** How well one (already normalised) term matches one document. */
 function scoreTerm(doc: SearchDoc, term: string, title: string): number {
@@ -92,12 +95,16 @@ export function rank(docs: readonly SearchDoc[], query: string, cap: number = SE
     // Prefilter first: every term has to appear somewhere in the document.
     if (!terms.every((term) => doc.haystack.includes(term))) continue;
     const title = normalize(doc.title);
-    // A whole-query title match ("rain on") should beat the sum of its terms, so
-    // the phrase is scored too and the better of the two wins.
-    const phrase = scoreTerm(doc, q, title);
+    // A whole-query field match ("rain on") beats the same words scattered across
+    // fields. It has to be additive, not `Math.max(phrase, summed)`: a phrase hit
+    // implies every term hits that same field, so summed >= phrase always held and
+    // the phrase tier was dead weight that could never decide an order.
     let summed = 0;
     for (const term of terms) summed += scoreTerm(doc, term, title);
-    const score = Math.max(phrase, summed);
+    // Only meaningful for a multi-word query: with one term the phrase IS the term,
+    // so the bonus would be a constant and say nothing.
+    const phrase = terms.length > 1 ? scoreTerm(doc, q, title) : 0;
+    const score = summed + (phrase > 0 ? PHRASE_BONUS : 0);
     if (score > 0) hits.push({ doc, score, via: reasonFor(doc, terms, title) });
   }
 
