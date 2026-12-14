@@ -15,7 +15,6 @@ import MoodChip from '../components/MoodChip.astro';
 import MoodRail from '../components/MoodRail.astro';
 import {
   MOODS,
-  MOOD_LABELS,
   audioOriginFromEnv,
   audioSrc,
   moodsWithTracks,
@@ -35,7 +34,13 @@ const tracks = entries
     title: entry.data.title,
     mood: entry.data.mood,
     kind: entry.data.kind,
-    providerName: entry.data.embed ? providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider : undefined,
+    // Narrow on `kind` before reading `embed`: the schema is a discriminated
+    // union, so a walzer track has no embed field at all (and `astro check` now
+    // says so — this line used to read `entry.data.embed` on the union).
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
     durationSec: entry.data.durationSec,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),

@@ -13,7 +13,7 @@ export interface RailTrack {
   audio: string;
   /** A rail can hold both kinds; the card branches on it (ADR-011). */
   kind: TrackKind;
-  providerName?: string;
+  providerName?: string | undefined;
 }
 
 interface Props {

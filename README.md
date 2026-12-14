@@ -21,14 +21,31 @@ npm run serve          # serve the built tree on http://127.0.0.1:4321
 Gates, in the order CI runs them:
 
 ```bash
-npm run typecheck      # tsc --noEmit, strict + noUncheckedIndexedAccess
+npm run typecheck      # tsc --noEmit (strict + noUncheckedIndexedAccess) AND astro check --root portal
 npm run lint           # unsafe-sink + inline-style gate, flat ESLint config
-npm test               # vitest: schema, seeds, cover art, player reducer, search, embeds, budgets
+npm test               # vitest: schema, seeds, cover art, player reducer, search, embeds, budgets, add:track, lighthouse
 npm run check:names    # unique ids/slugs/titles in content/tracks
 npm run check:embeds   # embed provider ledger: known, ads-allowed, checked within 365 days
 npm run build          # static build into portal/dist
 npm run check:budgets  # size + coverage + no-inline + no-dead-link gate on portal/dist
+npm run test:e2e       # Playwright + axe: search, player, mood routes, 404 and /credits, at 390x844 and 360x640
+npm run check:lighthouse  # SPEC §4: mobile Lighthouse on portal/dist (performance >= 0.90 fails the build)
 ```
+
+`npm run typecheck` has two halves because `tsc` only sees TypeScript: the second
+half is `astro check`, which reads `portal/tsconfig.json` (`astro/tsconfigs/strictest`)
+and is the only thing that types a value inside a `.astro` template. Without that
+tsconfig in the project root, `astro check` reports zero diagnostics on any input,
+which looks exactly like a pass.
+
+`npm run test:e2e` needs Chromium (`npx playwright install chromium`) and ffmpeg
+for the audio stand-ins it writes into the gitignored `portal/dist/audio/`; its
+global setup builds `portal/dist` for `127.0.0.1:4381` when the tree is missing or
+was built for another audio origin. `npm run check:lighthouse` finds a Chrome
+(`CHROME_PATH`, a system Chrome, or Playwright's Chromium) and serves
+`portal/dist` with `tools/serve.mjs`; without a browser it fails with one line
+rather than passing quietly, and `SKIP_LIGHTHOUSE=1` is the only way to skip it
+(the skip is printed).
 
 `npm run build` and `npm run dev` both first run `tools/boot.mjs`, which emits
 `portal/public/scripts/theme-boot.js` from
@@ -82,6 +99,21 @@ from `PUBLIC_AUDIO_ORIGIN`, so a production build points at R2 without editing
 content. Malformed values fall back to the local default rather than baking an
 `undefined` into an `<audio src>`.
 
+## Adding a track
+
+The song pipeline lives in the music lane (`songs/`, `tools/music/`, `audio-out/`).
+This lane only orchestrates it, in one command:
+
+```bash
+npm run add:track -- <slug>            # licence → render → check → catalog diff+write → check:names
+npm run add:track -- <slug> --dry-run  # validate the slug and the prerequisites, print the plan, render nothing
+```
+
+It stops at the first failing gate with that gate's own message and a non-zero
+exit, and it prints the steps it does not do for you (listen, review, upload the
+mp3 to R2, commit). It calls `tools/music/{licence,render,check,catalog}.mjs`
+exactly as `tools/music/README.md` documents them and modifies none of them.
+
 ## Layout
 
 ```
@@ -99,10 +131,16 @@ portal/public/fonts/       self-hosted OFL subsets + licence texts
 tools/budgets.mjs          size + coverage + no-inline + dead-link gates (importable)
 tools/embeds.mjs           embed provider gate (importable, unit-tested)
 tools/boot.mjs             emits the render-blocking theme script
+tools/add-track.mjs        one-command track pipeline (calls tools/music/; owns nothing there)
+tools/lighthouse.mjs       SPEC §4 gate: serves portal/dist, finds Chrome, runs lhci
 tools/notices.mjs          copies Walzer's third-party notices into the public tree
+lighthouserc.cjs           Lighthouse thresholds, URLs and the mobile settings
+playwright.config.ts       browser suite config (two phone widths, tools/serve.mjs)
+portal/tsconfig.json       the Astro project's tsconfig: what makes `astro check` check
 tools/names.mjs            catalog identity gate
 tools/serve.mjs            zero-dep static server for preview/e2e
 tests/                     vitest unit tests (plus built-tree checks when portal/dist exists)
+tests/e2e/                 Playwright specs: search, player, mood, pages, a11y
 ```
 
 ## Ownership

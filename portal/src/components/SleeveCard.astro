@@ -31,7 +31,7 @@ interface Props {
   position: number;
   index?: number;
   kind?: TrackKind;
-  providerName?: string;
+  providerName?: string | undefined;
   /** Prepend the mood to the eyebrow. Off inside a mood rail or mood grid. */
   showMood?: boolean;
 }
@@ -39,15 +39,24 @@ interface Props {
 const { slug, title, mood, durationSec, cover, audio, position, index = 0, kind = 'walzer', providerName, showMood = false } = Astro.props;
 const pad = String(position).padStart(2, '0');
 const eyebrow = showMood ? `${MOOD_LABELS[mood]} / ${pad}` : pad;
-const embedLabel = providerName ? `Open ${title} to play on ${providerName}` : `Open ${title}`;
 ---
 
 <!-- The tilt comes from the card's index (adjacent cards lean opposite ways) and
-     the mood from the tint utility, so the plate is the mood's colour. -->
+     the mood from the tint utility, so the plate is the mood's colour.
+
+     Accessible name: the target wraps the art AND the pills, so its visible label
+     is "Play 1:16" ("Pause 1:16" while playing, "Open 1:16" for an embed). A
+     fixed aria-label of just the title, as this card used to have, hides that
+     text from the name — WCAG 2.5.3 "Label in Name", which `npm run test:e2e`
+     fails on (axe label-content-name-mismatch, serious). The title is therefore
+     carried by a visually-hidden span inside the target instead: the name is
+     built from the same words the reader sees, in both states, and the CSS text
+     swap keeps the two in step with no JavaScript. -->
 <li class:list={['sleeve-card', slugTilt(slug, index), `tint-${mood}`]}>
   {
     kind === 'embed' ? (
-      <a class="sleeve-play" href={`/track/${slug}/`} aria-label={embedLabel}>
+      <a class="sleeve-play" href={`/track/${slug}/`}>
+        <span class="visually-hidden">{title}{providerName ? `, plays on ${providerName}` : ''}: </span>
         <img
           class="sleeve-art"
           src={cover}
@@ -76,8 +85,8 @@ const embedLabel = providerName ? `Open ${title} to play on ${providerName}` : `
         data-audio={audio}
         data-duration={durationSec}
         aria-pressed="false"
-        aria-label={`Play ${title}`}
       >
+        <span class="visually-hidden">{title}: </span>
         <img
           class="sleeve-art"
           src={cover}

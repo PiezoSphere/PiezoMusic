@@ -39,11 +39,16 @@ export async function getStaticPaths() {
     durationSec: entry.data.durationSec,
     aiLabel: entry.data.aiLabel,
     kind: entry.data.kind,
-    provider: entry.data.embed?.provider,
-    providerName: entry.data.embed
-      ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
-      : undefined,
-    embedUrl: entry.data.embed?.url,
+    // The schema is a discriminated union (content.config.ts), so the embed
+    // fields only exist when kind === 'embed'. Reading them off the union used to
+    // type-check because .astro files were never checked; `astro check` now
+    // requires the narrowing, and the narrowing is also the honest statement.
+    provider: entry.data.kind === 'embed' ? entry.data.embed.provider : undefined,
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
+    embedUrl: entry.data.kind === 'embed' ? entry.data.embed.url : undefined,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
   }));
@@ -64,9 +69,9 @@ interface TrackView {
   durationSec: number;
   aiLabel: boolean;
   kind: TrackKind;
-  provider?: string;
-  providerName?: string;
-  embedUrl?: string;
+  provider?: string | undefined;
+  providerName?: string | undefined;
+  embedUrl?: string | undefined;
   cover: string;
   audio: string;
 }

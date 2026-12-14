@@ -56,6 +56,72 @@ jobs:
           path: portal/dist
           retention-days: 7
 
+  lighthouse:
+    # SPEC §4: "Mobile Lighthouse >= 90, enforced in CI (fails the build below
+    # 90)". Separate job so a slow, browser-bound gate runs beside e2e rather
+    # than lengthening the static gates, and so its reports survive a failure.
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+      PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --ignore-scripts
+
+      # lhci drives a real Chrome. The runner image ships google-chrome-stable;
+      # `npx playwright install chromium` would also do, and tools/lighthouse.mjs
+      # finds either. CHROME_PATH is deliberately not pinned here, so the gate
+      # proves it can find a browser by itself.
+      - run: npm run build
+      # Serves portal/dist with tools/serve.mjs on 127.0.0.1:4382 and asserts
+      # the budgets in lighthouserc.cjs (performance >= 0.90 and LCP/CLS/TBT are
+      # errors; accessibility >= 0.95 is an error; best-practices and SEO warn).
+      - run: npm run check:lighthouse
+
+      # always(): the report is what a red Lighthouse run has to be debugged
+      # from, and a step that only uploads on success never helps.
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci
+          retention-days: 7
+          if-no-files-found: warn
+
+  e2e:
+    # The browser suite (tests/e2e): search, the player, the mood routes, the 404
+    # and /credits, plus axe. These behaviours had only ever been verified with
+    # throwaway harnesses, so a regression in any of them was invisible here.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22', cache: npm }
+      # --ignore-scripts skips Playwright's browser download, so it is explicit: a
+      # missing browser must fail here with this line, not as a mysterious
+      # timeout inside a test.
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+
+      # globalSetup builds portal/dist for the preview origin when it is missing
+      # and writes the audio stand-ins (ffmpeg is preinstalled on the runner) the
+      # player specs need; ffmpeg is already a prerequisite of the music pipeline.
+      - run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+          if-no-files-found: warn
+
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

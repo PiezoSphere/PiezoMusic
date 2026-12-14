@@ -39,7 +39,12 @@ const tracks = entries
     title: entry.data.title,
     durationSec: entry.data.durationSec,
     kind: entry.data.kind,
-    providerName: entry.data.embed ? providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider : undefined,
+    // Narrow on `kind` first: the schema is a discriminated union, so `embed`
+    // only exists on the embed variant (astro check enforces this now).
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
   }))

@@ -1,0 +1,75 @@
+// Lighthouse CI configuration — the SPEC §4 hard constraint:
+// "Mobile Lighthouse >= 90, enforced in CI (fails the build below 90)".
+//
+// Run it with `npm run check:lighthouse` (tools/lighthouse.mjs). That wrapper
+// serves portal/dist on 127.0.0.1:4382 with tools/serve.mjs, finds a Chrome and
+// exports CHROME_PATH, then runs `lhci autorun` against these URLs. lhci's own
+// static server is not used, so what is measured is the same zero-dependency
+// server the preview and the browser suite use.
+//
+// MOBILE: this is Lighthouse's *default* configuration, not an option.
+// `--preset=mobile` does not exist (`cli-flags.js` accepts only perf, experimental
+// and desktop; the mobile "preset" IS core/config/default-config.js, and desktop
+// overrides it). The mobile settings are therefore pinned explicitly below, so a
+// future Lighthouse version cannot quietly widen the viewport and turn this into
+// a desktop gate that passes for the wrong reason.
+module.exports = {
+  ci: {
+    collect: {
+      // Home, the one long track page, and the mood page with the most sleeves:
+      // the three layouts, and the only ones with a player, a rail and a grid
+      // respectively. Port 4382 keeps this off the dev port and off the e2e port.
+      url: [
+        'http://127.0.0.1:4382/',
+        'http://127.0.0.1:4382/track/rain-on-the-coromandel/',
+        'http://127.0.0.1:4382/mood/chill/',
+      ],
+      // One run per URL: this gate runs on every push, and a performance score is
+      // a range, not a point. The dashboards can ask for more runs with
+      // `--collect.numberOfRuns=3`; the assertion thresholds are what must hold.
+      numberOfRuns: 1,
+      settings: {
+        // The mobile preset, spelled out (Lighthouse 13 default-config values).
+        formFactor: 'mobile',
+        throttlingMethod: 'simulate',
+        screenEmulation: { mobile: true, width: 412, height: 823, deviceScaleFactor: 1.75, disabled: false },
+        throttling: {
+          rttMs: 150,
+          throughputKbps: 1638.4,
+          requestLatencyMs: 562.5,
+          downloadThroughputKbps: 1474.56,
+          uploadThroughputKbps: 675,
+          cpuSlowdownMultiplier: 4,
+        },
+        chromeFlags: '--no-sandbox --disable-dev-shm-usage',
+      },
+    },
+    assert: {
+      assertions: {
+        // Hard gates: a regression here fails `npm run check:lighthouse` and the
+        // CI job. SPEC §4 names performance and the a11y floor; best-practices and
+        // SEO are warnings in the same report, so a drop is visible without
+        // blocking an unrelated change.
+        'categories:performance': ['error', { minScore: 0.9 }],
+        'categories:accessibility': ['error', { minScore: 0.95 }],
+        'categories:best-practices': ['warn', { minScore: 0.9 }],
+        'categories:seo': ['warn', { minScore: 0.9 }],
+        // The category score is a weighted average; a single metric can be well
+        // past its own ceiling while the average still passes. These three say
+        // which metric failed, in milliseconds, so a failure explains itself.
+        // SPEC §9: LCP < 2.5 s, CLS < 0.05; TBT is the main-thread budget behind
+        // the (deprecated) TTI score.
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.05 }],
+        'total-blocking-time': ['error', { maxNumericValue: 200 }],
+      },
+    },
+    upload: {
+      // Local files, never temporary-public-storage: a CI artifact, not a public
+      // link. Writes .lighthouseci/*.report.html and *.report.json (gitignored),
+      // and the CI job uploads that directory whether the gate passed or failed.
+      target: 'filesystem',
+      outputDir: '.lighthouseci',
+    },
+  },
+};
