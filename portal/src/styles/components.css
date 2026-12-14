@@ -1058,6 +1058,17 @@ html[data-playing="false"] .eq-bar {
   text-transform: uppercase;
 }
 
+/* The "suggested" marker on a cross-mood interlude. Empty in the common case,
+   so it costs no space and no dot until the queue actually offers one. */
+.mini-note:empty {
+  display: none;
+}
+
+.mini-note::before {
+  content: '·';
+  margin-right: 6px;
+}
+
 .mini-controls {
   display: flex;
   align-items: center;

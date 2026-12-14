@@ -13,6 +13,7 @@
 // named in ADR-009 is a single-page shell for the player area; nothing here
 // assumes persistence, it only uses it when it happens.
 import { navigate } from 'astro:transitions/client';
+import { buildSessionQueue, stepQueue, type QueueItem, type QueueManifest } from './queue-core.ts';
 import {
   initialPlayerState,
   isPlaying,
@@ -24,7 +25,15 @@ import {
 } from './player-state.ts';
 
 interface PlayerHost extends HTMLAudioElement {
-  __pm?: { state: PlayerState; wired: boolean };
+  __pm?: {
+    state: PlayerState;
+    wired: boolean;
+    /** The /queue.json manifest, fetched once on the first tap. */
+    manifest?: QueueManifest;
+    /** The session order built from the manifest, kept on the element so it
+     *  survives a ClientRouter navigation along with the audio itself. */
+    queue?: QueueItem[];
+  };
 }
 
 const ERROR_COPY = "This song didn't load. Check your connection, then tap Play.";
@@ -133,15 +142,77 @@ function selectOrToggle(selection: TrackSelection & { audio: string }): void {
   play();
 }
 
-function step(direction: 1 | -1): void {
+/**
+ * The queue next/prev walk.
+ *
+ * It used to be "the playables on this page, in DOM order", which on a mood page
+ * meant its five tracks looped forever: the last chill song ended and the first
+ * chill song started again. The order now comes from /queue.json (the whole
+ * playable catalog) through buildSessionQueue, so a mood block ends by moving to
+ * the next mood and every fourth track offers one from another mood. The page's
+ * own cards are still the fallback: if the manifest has not arrived yet, or the
+ * fetch failed, next/prev behaves exactly as before rather than doing nothing.
+ */
+function stepWithPagePlayables(direction: 1 | -1, current: PlayerState): void {
   const items = playables();
   if (!items.length) return;
-  const current = state();
   const index = items.findIndex((item) => item.dataset.slug === current.slug);
   const nextIndex = index === -1 ? (direction === 1 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
   const nextItem = items[nextIndex];
   if (!nextItem) return;
   selectOrToggle(datasetOf(nextItem));
+}
+
+/**
+ * The manifest, fetched once per page visit on the first tap (never on load, so
+ * nothing is paid for before the reader asks to play). A failure is remembered:
+ * a second attempt would only repeat the same wait while Next/Prev sits silent.
+ */
+async function ensureQueue(startSlug: string, rebuild: boolean): Promise<QueueItem[]> {
+  const audio = host();
+  if (!audio) return [];
+  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
+  const slot = audio.__pm;
+  if (!slot.manifest) {
+    try {
+      const response = await fetch('/queue.json');
+      if (!response.ok) throw new Error(`queue.json ${response.status}`);
+      const data = (await response.json()) as QueueManifest & { v?: number };
+      slot.manifest = { moods: data.moods ?? [], tracks: data.tracks ?? [] };
+    } catch {
+      slot.manifest = { moods: [], tracks: [] };
+    }
+  }
+  const manifest = slot.manifest;
+  if (!manifest || manifest.tracks.length === 0) return [];
+  const inQueue = slot.queue?.some((item) => item.slug === startSlug) ?? false;
+  if (rebuild || !slot.queue || !inQueue) slot.queue = buildSessionQueue(manifest, startSlug);
+  return slot.queue ?? [];
+}
+
+async function step(direction: 1 | -1): Promise<void> {
+  const audio = host();
+  if (!audio) return;
+  const current = state();
+  // Resolves from the memoised manifest on every call after the first, and
+  // rebuilds the order when the current track is not in it (a tap from another
+  // mood whose rebuild was still in flight).
+  const queue = await ensureQueue(current.slug, false);
+  if (queue.length === 0) {
+    // No manifest (offline, or a 404): the page's own cards still work.
+    stepWithPagePlayables(direction, current);
+    return;
+  }
+  const next = stepQueue(queue, current.slug, direction);
+  if (!next) return;
+  selectOrToggle({
+    slug: next.slug,
+    title: next.title,
+    mood: next.mood,
+    cover: next.cover,
+    durationSec: next.durationSec,
+    audio: next.audio,
+  });
 }
 
 function toggleFullscreen(): void {
@@ -257,6 +328,14 @@ function render(): void {
   if (miniTitle) miniTitle.textContent = current.title;
   const miniMood = q<HTMLElement>('[data-mini-mood]');
   if (miniMood) miniMood.textContent = current.mood.toUpperCase();
+  // Why is a track from another mood playing? Because the session queue offered
+  // it every fourth track (queue-core.ts). The mood label alone looks like a
+  // mistake; the note says it was deliberate.
+  const miniNote = q<HTMLElement>('[data-mini-note]');
+  if (miniNote) {
+    const item = host()?.__pm?.queue?.find((entry) => entry.slug === current.slug);
+    miniNote.textContent = item?.suggestion ? 'suggested' : '';
+  }
   const miniArt = q<HTMLImageElement>('[data-mini-art]');
   if (miniArt && current.cover && miniArt.getAttribute('src') !== current.cover) miniArt.src = current.cover;
   const miniLink = q<HTMLAnchorElement>('[data-mini-link]');
@@ -354,7 +433,9 @@ function wire(): void {
   audio.addEventListener('waiting', () => dispatch({ type: 'loading' }));
   audio.addEventListener('ended', () => {
     dispatch({ type: 'ended' });
-    step(1);
+    // advancing is async (the manifest may still be loading); nothing awaits it
+    // and a rejection would be an unhandled promise, so it is voided explicitly.
+    void step(1);
   });
   audio.addEventListener('error', () => dispatch({ type: 'error' }));
   audio.addEventListener('timeupdate', () => {
@@ -378,7 +459,12 @@ function wire(): void {
     const playTarget = target.closest<HTMLElement>('[data-play]');
     if (playTarget) {
       event.preventDefault();
-      selectOrToggle(datasetOf(playTarget));
+      const selection = datasetOf(playTarget);
+      // A tap chooses the mood for the session that follows: rebuilding the
+      // queue here is what makes "next" after tapping a focus track play the
+      // rest of focus rather than whatever was playing before.
+      void ensureQueue(selection.slug, true);
+      selectOrToggle(selection);
       return;
     }
     if (target.closest('[data-player-toggle]')) {
@@ -391,11 +477,11 @@ function wire(): void {
       return;
     }
     if (target.closest('[data-player-next]')) {
-      step(1);
+      void step(1);
       return;
     }
     if (target.closest('[data-player-prev]')) {
-      step(-1);
+      void step(-1);
       return;
     }
     if (target.closest('[data-player-fullscreen]')) {
@@ -407,8 +493,8 @@ function wire(): void {
     try {
       navigator.mediaSession.setActionHandler('play', () => play());
       navigator.mediaSession.setActionHandler('pause', () => host()?.pause());
-      navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
-      navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => void step(1));
+      navigator.mediaSession.setActionHandler('previoustrack', () => void step(-1));
     } catch {
       /* not every browser exposes every action; lock-screen control is optional */
     }

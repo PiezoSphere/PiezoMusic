@@ -37,6 +37,12 @@ export const LIMITS = {
    *  generous for the current catalog and starts to hurt at roughly 40 tracks,
    *  which is the point where a field stops earning its bytes. */
   searchIndex: 6 * KB,
+  /** /queue.json, gzip: the session queue manifest (slug, title, mood, cover,
+   *  duration, audio URL per playable track). Fetched on the first tap, never on
+   *  load, so it costs nothing before the reader asks to play - but it is still
+   *  bytes over a phone connection, and a field that does not earn its place
+   *  shows up here. */
+  queueManifest: 6 * KB,
 };
 
 export const DIST = 'portal/dist';
@@ -49,6 +55,7 @@ const ARTIFACTS = [
   [`${DIST}/notices/walzer-THIRD_PARTY_NOTICES.txt`, 'Walzer notices (node tools/notices.mjs)'],
   [`${DIST}/notices/walzer-LICENSE.txt`, 'Walzer MIT licence (node tools/notices.mjs)'],
   [`${DIST}/search.json`, 'client-side search index (/search.json)'],
+  [`${DIST}/queue.json`, 'session queue manifest (/queue.json)'],
   [`${DIST}/_headers`, 'shipped CSP and cache policy (node tools/headers.mjs)'],
   [`${DIST}/robots.txt`, 'crawler policy (/robots.txt)'],
   [`${DIST}/sitemap.xml`, 'sitemap (/sitemap.xml)'],
@@ -311,6 +318,8 @@ export function audit(root = '.', report = () => {}) {
   // ---- search index --------------------------------------------------------
   const searchIndex = join(root, DIST, 'search.json');
   if (existsSync(searchIndex)) check('search index /search.json (gz)', gz(searchIndex), LIMITS.searchIndex);
+  const queueManifest = join(root, DIST, 'queue.json');
+  if (existsSync(queueManifest)) check('queue manifest /queue.json (gz)', gz(queueManifest), LIMITS.queueManifest);
 
   const fontFiles = walk(join(root, DIST, 'fonts'), ['.woff2', '.woff']);
   if (fontFiles.length === 0) fail(`FAIL no fonts in ${DIST}/fonts — expected the self-hosted subsets`);

@@ -29,6 +29,8 @@ Accounts, payments, native apps, public uploads, comments, playlists saved serve
 
 Search is client-side over a prebuilt index: a static `/search.json` (slug, title, mood, tags, duration and a normalised haystack per track — no audio URLs, no cover data), fetched only after the reader first focuses or types into the field. Its gzip size is a budget in `tools/budgets.mjs`. The player persists across navigation (ADR-009).
 
+What plays next is decided by the session queue (ADR-022): `/queue.json` (slug, title, mood, cover, duration, audio per playable track — embed tracks excluded because they cannot autoplay) is fetched on the first Play, never on load, and holds its own gzip budget. The queue plays a mood to its end and then moves to the next mood in canonical order rather than looping the category, and every fourth track it offers one from a different mood, marked "suggested" in the mini-player. Once every playable track has been queued once, the cycle starts again.
+
 ## 6. Data model (one JSON file per track in `content/tracks/`)
 ```
 id, slug, title, titleLocal, mood (one of 8), language, tags[], durationSec,
