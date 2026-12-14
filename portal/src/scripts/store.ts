@@ -1,0 +1,69 @@
+// One validated localStorage record, key `pm` (SPEC: light/dark toggle persists
+// in the browser only). The boot script reads the same record with the same
+// rules before paint; this module is the runtime reader/writer.
+//
+// Every access is wrapped: private mode, quota errors and corrupt data must
+// never break a page. A record whose `v` is not 1 reads back as defaults.
+export interface Pm {
+  v: 1;
+  theme?: 'light' | 'dark';
+}
+
+export const PM_KEY = 'pm';
+
+export const DEFAULT_PM: Pm = { v: 1 };
+
+/** Parses a raw record. Anything unknown is dropped, not guessed at. */
+export function parsePm(raw: string | null): Pm {
+  if (!raw) return { ...DEFAULT_PM };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return { ...DEFAULT_PM };
+    const record = parsed as Record<string, unknown>;
+    if (record.v !== 1) return { ...DEFAULT_PM };
+    const out: Pm = { v: 1 };
+    if (record.theme === 'light' || record.theme === 'dark') out.theme = record.theme;
+    return out;
+  } catch {
+    return { ...DEFAULT_PM };
+  }
+}
+
+function storage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readPm(): Pm {
+  const store = storage();
+  if (!store) return { ...DEFAULT_PM };
+  try {
+    return parsePm(store.getItem(PM_KEY));
+  } catch {
+    return { ...DEFAULT_PM };
+  }
+}
+
+export function writePm(record: Pm): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(PM_KEY, JSON.stringify(record));
+  } catch {
+    /* private mode / quota: the choice is best-effort, the page still works */
+  }
+}
+
+/** Undefined means "no choice yet": the boot script then follows the OS. */
+export function getThemePref(): 'light' | 'dark' | undefined {
+  return readPm().theme;
+}
+
+export function setThemePref(theme: 'light' | 'dark'): void {
+  const record = readPm();
+  record.theme = theme;
+  writePm(record);
+}

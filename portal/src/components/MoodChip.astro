@@ -1,0 +1,24 @@
+---
+// Mood chip (DESIGN §5): a pill that always carries the mood's name next to the
+// mood's colour. Static (track page) or a link (home, mood pages).
+import { MOOD_LABELS, type Mood } from '../../../shared/tracks.ts';
+
+interface Props {
+  mood: Mood;
+  href?: string;
+  current?: boolean;
+}
+
+const { mood, href, current = false } = Astro.props;
+const label = MOOD_LABELS[mood];
+---
+
+{
+  href ? (
+    <a class:list={['chip', `tint-${mood}`]} href={href} aria-current={current ? 'page' : undefined}>
+      {label}
+    </a>
+  ) : (
+    <span class:list={['chip', `tint-${mood}`]}>{label}</span>
+  )
+}

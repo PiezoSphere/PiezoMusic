@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// Size and shape gates for the built portal (SPEC §9, DESIGN §10), enforced in
+// CI. Fails (exit 1) naming the budget that broke; the output format is
+// `ok|FAIL label: value <= limit`.
+//
+// Everything is measured on portal/dist, because the numbers that matter are the
+// bytes a phone downloads. A missing artifact is a hard failure naming the path:
+// a skipped check (or a deleted fonts collection) must never look like a pass.
+//
+// Coverage is part of the gate: every track JSON must have a built page, every
+// mood present in the catalog must have one, and no page may carry inline CSS or
+// inline JS. The shipped CSP is script-src 'self' and style-src 'self' with no
+// 'unsafe-inline', so an inline <style>, an inline <script> or a style="..."
+// attribute would be blocked in production rather than merely discouraged.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const KB = 1024;
+
+/** SPEC §9 / §10 budgets, in bytes. */
+export const LIMITS = {
+  /** Home HTML, gzip. */
+  homeHtml: 30 * KB,
+  /** Scripts the home page loads before any interaction, gzip. */
+  initialJs: 50 * KB,
+  /** Every stylesheet in the build, gzip. */
+  css: 12 * KB,
+  /** Self-hosted fonts, raw (woff2 is already compressed). */
+  fonts: 60 * KB,
+  /** One page plus all CSS, gzip. */
+  pageHtmlCss: 150 * KB,
+};
+
+export const DIST = 'portal/dist';
+const TRACKS = 'content/tracks';
+
+const ARTIFACTS = [
+  [`${DIST}/index.html`, 'home page (npm run build)'],
+  [`${DIST}/fonts`, 'self-hosted fonts'],
+  [`${DIST}/scripts/theme-boot.js`, 'theme boot script (node tools/boot.mjs)'],
+  [`${DIST}/credits/index.html`, 'trust page /credits'],
+  [`${DIST}/takedown/index.html`, 'trust page /takedown'],
+  [`${DIST}/privacy/index.html`, 'trust page /privacy'],
+];
+
+const gz = (file) => gzipSync(readFileSync(file)).length;
+const raw = (file) => statSync(file).size;
+
+/** Recursively lists files under dir, optionally filtered by extension list. */
+export function walk(dir, exts = null, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) walk(path, exts, out);
+    else if (!exts || exts.includes(extname(entry.name))) out.push(path);
+  }
+  return out;
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** The catalog as the build sees it: file name is the slug (SPEC §6). */
+export function catalog(root = '.') {
+  const dir = join(root, TRACKS);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+    .map((name) => {
+      const entry = readJson(join(dir, name)) ?? {};
+      return { slug: name.replace(/\.json$/, ''), mood: typeof entry.mood === 'string' ? entry.mood : '', kind: entry.kind };
+    });
+}
+
+/** Script sources the browser fetches for this document (module + modulepreload). */
+export function referencedScripts(html) {
+  const found = [];
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) found.push(match[1]);
+  for (const match of html.matchAll(/<link\b[^>]*\brel=["']modulepreload["'][^>]*\bhref=["']([^"']+)["']/gi)) found.push(match[1]);
+  return [...new Set(found)];
+}
+
+/**
+ * Inline-style and inline-script sinks in a built document. Empty means the page
+ * is CSP-clean: external CSS, external JS, no style attributes.
+ */
+export function inlineViolations(html) {
+  const problems = [];
+  if (/<style[\s>]/i.test(html)) problems.push('inline <style> element');
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = match[1] ?? '';
+    const body = (match[2] ?? '').trim();
+    if (!/\bsrc\s*=/.test(attrs) && body !== '') problems.push('inline <script> with body');
+  }
+  if (/\sstyle\s*=\s*["']/i.test(html)) problems.push('style="" attribute');
+  return problems;
+}
+
+/**
+ * Structural gates plus the byte budgets. Takes a root so the tests can run the
+ * exact gate against a fixture tree; `report` receives each line so the CLI can
+ * print `ok`/`FAIL` as it goes.
+ * @returns {{failures: string[]}}
+ */
+export function audit(root = '.', report = () => {}) {
+  const failures = [];
+  const ok = (text) => report({ ok: true, text });
+  const fail = (text) => {
+    failures.push(text);
+    report({ ok: false, text });
+  };
+  const has = (path) => existsSync(join(root, path));
+  const check = (label, value, limit) => {
+    const pass = value <= limit;
+    (pass ? ok : fail)(`${pass ? 'ok  ' : 'FAIL'} ${label}: ${value} <= ${limit}`);
+  };
+
+  for (const [path, why] of ARTIFACTS) if (!has(path)) fail(`FAIL missing artifact: ${path} — expected from ${why}`);
+  if (!has(DIST)) return { failures };
+
+  // ---- catalog coverage ----------------------------------------------------
+  const entries = catalog(root);
+  if (entries.length === 0) fail(`FAIL no tracks in ${TRACKS} — an empty catalog must not look like a pass`);
+  for (const entry of entries) {
+    const page = `${DIST}/track/${entry.slug}/index.html`;
+    if (!has(page)) fail(`FAIL missing page: ${page} for track "${entry.slug}"`);
+    if (entry.kind !== 'walzer' && entry.kind !== 'embed') fail(`FAIL track "${entry.slug}" has no valid kind`);
+  }
+  for (const mood of new Set(entries.map((entry) => entry.mood).filter(Boolean))) {
+    const page = `${DIST}/mood/${mood}/index.html`;
+    if (!has(page)) fail(`FAIL missing page: ${page} for mood "${mood}"`);
+  }
+
+  // ---- no inline CSS/JS ----------------------------------------------------
+  const pages = walk(join(root, DIST), ['.html']);
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    for (const problem of inlineViolations(html)) fail(`FAIL inline sink in ${page}: ${problem}`);
+  }
+
+  // ---- design rules that are easier to grep than to review -----------------
+  const cssFiles = [...new Set(walk(join(root, DIST), ['.css']))];
+  for (const file of cssFiles) {
+    const css = readFileSync(file, 'utf8');
+    for (const [label, pattern] of [
+      ['box-shadow', /box-shadow/i],
+      ['gradient', /(linear|radial|conic)-gradient/i],
+      ['filter', /(^|[;{\s])filter\s*:/i],
+    ]) {
+      if (pattern.test(css)) fail(`FAIL ${label} in ${file} — the design system is flat (DESIGN §10)`);
+    }
+  }
+
+  // ---- bytes ---------------------------------------------------------------
+  const home = join(root, DIST, 'index.html');
+  if (existsSync(home)) check('home HTML (gz)', gz(home), LIMITS.homeHtml);
+
+  if (existsSync(home)) {
+    const html = readFileSync(home, 'utf8');
+    let initial = 0;
+    for (const src of referencedScripts(html)) {
+      const file = join(root, DIST, src.replace(/^\//, ''));
+      if (!existsSync(file)) {
+        fail(`FAIL home page references a script that was not built: ${src}`);
+        continue;
+      }
+      initial += gz(file);
+    }
+    check('initial JS (gz)', initial, LIMITS.initialJs);
+  }
+
+  const cssTotal = cssFiles.reduce((sum, file) => sum + gz(file), 0);
+  check(`CSS total (gz), ${cssFiles.length} file(s)`, cssTotal, LIMITS.css);
+
+  const fontFiles = walk(join(root, DIST, 'fonts'), ['.woff2', '.woff']);
+  if (fontFiles.length === 0) fail(`FAIL no fonts in ${DIST}/fonts — expected the self-hosted subsets`);
+  check(`fonts total (raw), ${fontFiles.length} file(s)`, fontFiles.reduce((sum, file) => sum + raw(file), 0), LIMITS.fonts);
+
+  for (const page of pages) {
+    check(`page ${page.slice(join(root, DIST).length + 1)} HTML+CSS (gz)`, gz(page) + cssTotal, LIMITS.pageHtmlCss);
+  }
+
+  return { failures };
+}
+
+// ---- CLI -------------------------------------------------------------------
+function main() {
+  let failed = false;
+  const { failures } = audit('.', ({ ok, text }) => {
+    console.log(text);
+    if (!ok) failed = true;
+  });
+  if (failures.length) {
+    console.log('budgets FAILED (run `npm run build` first; a missing artifact or page is not a passing budget)');
+    process.exit(1);
+  }
+  console.log(failed ? 'budgets FAILED' : 'budgets ok');
+  process.exit(failed ? 1 : 0);
+}
+
+// Imported by tests/budgets.test.ts; only a direct invocation runs the gate.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -1,0 +1,116 @@
+# PochiMusic
+
+A free, no-login, mobile-first music portal: mood rows, sleeve cards, one
+persistent player. Static site, pre-rendered with Astro, deployed to Cloudflare
+Pages.
+
+This tree is the **M0 slice** (SPEC §12): the repository foundation, the design
+system, and the portal shell that plays audio. The music itself — the generator,
+the songs and the rendered mp3s — lives in a parallel lane and is not in this
+part of the tree (see *Ownership*).
+
+## Run it
+
+```bash
+npm ci                 # Node >= 22, npm only
+npm run dev            # http://localhost:4321 (Astro dev, project root = portal/)
+npm run build          # static build into portal/dist
+npm run serve          # serve the built tree on http://127.0.0.1:4321
+```
+
+Gates, in the order CI runs them:
+
+```bash
+npm run typecheck      # tsc --noEmit, strict + noUncheckedIndexedAccess
+npm run lint           # unsafe-sink + inline-style gate, flat ESLint config
+npm test               # vitest: schema, seeds, cover art, player reducer, budgets
+npm run check:names    # unique ids/slugs/titles in content/tracks
+npm run check:budgets  # size + coverage + no-inline gate on portal/dist
+```
+
+`npm run build` and `npm run dev` both first run `tools/boot.mjs`, which emits
+`portal/public/scripts/theme-boot.js` from
+`portal/src/scripts/theme-boot.ts`. The theme has to be set before the first
+paint, which only a classic render-blocking script can do, and the CSP has no
+`'unsafe-inline'`, so it cannot be an inline script and cannot be an Astro module
+either. The copy is verbatim, so the source must stay plain JavaScript; the tool
+parses the emitted file with `node --check` and fails the build if it does not.
+
+## What M0 proves
+
+- The design system renders from tokens that match the ancestor portal exactly,
+  with the music-only mood tints added on top.
+- Tracks are data: five JSON files in `content/tracks/` produce home rails, three
+  mood pages and five track pages with no per-track code.
+- Cover art is generated at build time (seeded SVG data URLs), so there are no
+  image files and no layout shift.
+- One `<audio>` element with `preload="none"`; nothing is requested before a tap.
+  The mini-player appears after the first Play, Media Session metadata is set,
+  and the disc and equalizer only move while audio plays.
+- The shell survives navigation: `ClientRouter` + `transition:persist` keep the
+  audio element (ADR-009 — still unproven on iPhone Safari, see the comment in
+  `portal/src/scripts/player.ts`).
+- Every gate above is real: budgets measure the built tree, the no-inline gate
+  fails on an inline `<style>`/`<script>`/`style=""`, and the catalog coverage
+  gate fails if a track has no page.
+
+## Environment
+
+| Variable | Default | Used for |
+| --- | --- | --- |
+| `PUBLIC_SITE_ORIGIN` | `http://localhost:4321` | `site` in `portal/astro.config.mjs`, canonical URLs |
+| `PUBLIC_AUDIO_ORIGIN` | `http://localhost:4321/audio` | mp3 URLs on pages (production: the R2 origin) |
+| `PUBLIC_AD_SLOT` | off | `on` renders the reserved ad slot; no ad script exists in v1 |
+
+The track JSON files record the local audio origin
+(`http://localhost:4321/audio/<slug>.mp3`) and every page rebuilds the origin
+from `PUBLIC_AUDIO_ORIGIN`, so a production build points at R2 without editing
+content. Malformed values fall back to the local default rather than baking an
+`undefined` into an `<audio src>`.
+
+## Layout
+
+```
+content/tracks/            one JSON per track (SPEC §6); the file name is the slug
+shared/tracks.ts           schema rules + pure helpers (tilt, seeds, durations, related)
+shared/cover.ts            seeded sleeve art (SVG data URL)
+portal/astro.config.mjs    Astro root; static output, external CSS/JS only
+portal/src/components/     SleeveCard, MoodRail, MoodChip, MiniPlayer, NowPlaying, Equalizer, AdSlot
+portal/src/layouts/Base.astro
+portal/src/pages/          index, track/[slug], mood/[slug], credits, takedown, privacy
+portal/src/scripts/        theme-boot (classic), theme, store, player, player-state
+portal/src/styles/         tokens.css, base.css, components.css
+portal/public/fonts/       self-hosted OFL subsets + licence texts
+tools/budgets.mjs          size + coverage + no-inline gates (importable)
+tools/boot.mjs             emits the render-blocking theme script
+tools/names.mjs            catalog identity gate
+tools/serve.mjs            zero-dep static server for preview/e2e
+tests/                     vitest unit tests
+```
+
+## Ownership
+
+This lane owns everything above. A parallel music lane owns `vendor/`, `songs/`,
+`tools/music/` and `audio-out/`: nothing in this tree writes there, and the
+`music:render` script points at `tools/music/render.mjs`, which that lane
+provides. When the mp3s exist they are served at `/audio/<slug>.mp3` locally
+(`portal/public/audio/`) and from the audio origin in production.
+
+## Stubbed or deferred
+
+- **Search** is markup only: a `role="search"` landmark and an input that does
+  nothing. Client-side search lands with the catalog pass (M3).
+- **Ads** are built but off: `AdSlot` renders nothing unless `PUBLIC_AD_SLOT=on`,
+  and there is no ad script at all in v1.
+- **Embeds** are in the schema (`kind: "embed"`) but no track uses them yet, so
+  the click-to-load facade is not built.
+- **`titleLocal`** is optional and no fixture sets it: the launch language (A3)
+  is unresolved, so nothing bakes a language in ahead of that decision.
+- **Mood labels** are English ALL-CAPS for the same reason.
+- **Audio** files: the five fixtures point at `/audio/<slug>.mp3`; those mp3s are
+  produced by the music lane and are absent here on purpose.
+
+## Docs
+
+`Docs/SPEC.md` (what), `Docs/DESIGN.md` (how it looks), `Docs/DECISIONS.md`
+(why), `Docs/DEPLOY.md` (one-time Cloudflare and CI setup).

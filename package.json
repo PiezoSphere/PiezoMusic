@@ -1,0 +1,39 @@
+{
+  "name": "pochimusic",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "node tools/boot.mjs",
+    "dev": "astro dev --root portal",
+    "prebuild": "node tools/boot.mjs",
+    "build": "astro build --root portal",
+    "preview": "astro preview --root portal",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "pretest": "node tools/boot.mjs",
+    "test": "vitest run",
+    "check:budgets": "node tools/budgets.mjs",
+    "check:names": "node tools/names.mjs",
+    "music:render": "node tools/music/render.mjs",
+    "serve": "node tools/serve.mjs portal/dist",
+    "music:licence": "node tools/music/licence.mjs --all",
+    "music:check": "node tools/music/check.mjs --all",
+    "music:vendor": "node tools/music/vendor.mjs",
+    "music:catalog": "node tools/music/catalog.mjs --all",
+    "music:all": "node tools/music/render.mjs --all && node tools/music/check.mjs --all"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "astro": "5.18.2",
+    "astro-eslint-parser": "3.2.0",
+    "eslint": "10.17.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "3.2.7",
+    "wrangler": "4.173.1"
+  }
+}

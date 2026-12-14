@@ -1,0 +1,47 @@
+---
+// A mood rail (DESIGN §5): horizontal scroll, snap, a 12px peek of the next
+// sleeve so scrolling is obvious on a phone. Structure is the numbered eyebrow
+// inside each card, so the rail itself only needs its heading and "All" link.
+import { MOOD_LABELS, type Mood } from '../../../shared/tracks.ts';
+import SleeveCard from './SleeveCard.astro';
+
+export interface RailTrack {
+  slug: string;
+  title: string;
+  durationSec: number;
+  cover: string;
+  audio: string;
+}
+
+interface Props {
+  mood: Mood;
+  tracks: RailTrack[];
+  startIndex?: number;
+}
+
+const { mood, tracks, startIndex = 0 } = Astro.props;
+const headingId = `rail-${mood}`;
+---
+
+<section class="rail" aria-labelledby={headingId}>
+  <div class="rail-head">
+    <h2 class="section-title" id={headingId}>{MOOD_LABELS[mood]}</h2>
+    <a class="rail-all" href={`/mood/${mood}/`}>All {MOOD_LABELS[mood].toLowerCase()} <span aria-hidden="true">→</span></a>
+  </div>
+  <ul class="rail-track">
+    {
+      tracks.map((track, i) => (
+        <SleeveCard
+          slug={track.slug}
+          title={track.title}
+          mood={mood}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          audio={track.audio}
+          position={startIndex + i + 1}
+          index={i}
+        />
+      ))
+    }
+  </ul>
+</section>

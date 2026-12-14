@@ -1,0 +1,52 @@
+---
+// Privacy (SPEC §5): the data story is short because there is no account, no
+// analytics and no ad script in v1. One localStorage key, named and described.
+import Base from '../layouts/Base.astro';
+
+const description = 'What PochiMusic stores: one browser preference for light or dark, and nothing else. No accounts, no analytics.';
+---
+
+<Base title="Privacy — PochiMusic" description={description} canonical="/privacy/">
+  <div class="page-head">
+    <p class="eyebrow">Plain words</p>
+    <h1 class="display display-2">Privacy</h1>
+    <p class="lede">There is no account, no analytics and no ad script. One preference is stored, in your browser.</p>
+  </div>
+
+  <div class="prose">
+    <h2>What is stored</h2>
+    <p>
+      A single browser entry, <code>pm</code>, holds the theme you picked (light or dark) so the next page opens the same
+      way. Nothing else is written, and clearing site data removes it.
+    </p>
+
+    <h2>What is requested</h2>
+    <p>
+      Pages and fonts come from this site. Audio comes from a media origin when you tap Play; it is not requested before
+      that, because the player starts with <code>preload="none"</code>.
+    </p>
+
+    <h2>What is not here</h2>
+    <ul>
+      <li>No accounts, no logins, no uploads.</li>
+      <li>No analytics, no tracking pixels, no fingerprinting.</li>
+      <li>No third-party scripts before your first Play tap.</li>
+      <li>No ad network in v1, so no ad cookies either.</li>
+    </ul>
+
+    <h2>Server logs</h2>
+    <p>
+      The site is hosted on a CDN that keeps the usual request logs (address, time, file) for security and for counting
+      traffic. Those logs are the host's, not a profile of what you listen to.
+    </p>
+
+    <h2>When ads arrive</h2>
+    <p>
+      Ads are planned, one reserved slot per page, loaded only after a Play tap. When that changes, this page will name
+      the network and what it stores before anything is switched on.
+    </p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:privacy@pochimusic.example">privacy@pochimusic.example</a>.</p>
+  </div>
+</Base>

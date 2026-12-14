@@ -1,0 +1,111 @@
+---
+// Track page (SPEC §5): sleeve + disc, title, mood, duration, scrubber,
+// transport, related rail, reserved ad slot. Related tracks are computed at
+// build time from mood + language + tags (SPEC §11) by the pure helper in
+// shared/tracks.ts, so the page is deterministic.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import NowPlaying from '../../components/NowPlaying.astro';
+import SleeveCard from '../../components/SleeveCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import {
+  audioOriginFromEnv,
+  audioSrc,
+  formatDuration,
+  relatedTracks,
+  type Mood,
+} from '../../../../shared/tracks.ts';
+import { coverDataUrl } from '../../../../shared/cover.ts';
+
+export async function getStaticPaths() {
+  const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+  const entries = await getCollection('tracks');
+  const all = entries.map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    titleLocal: entry.data.titleLocal,
+    mood: entry.data.mood,
+    language: entry.data.language,
+    tags: entry.data.tags,
+    durationSec: entry.data.durationSec,
+    aiLabel: entry.data.aiLabel,
+    kind: entry.data.kind,
+    cover: coverDataUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }));
+
+  return all.map((track) => ({
+    params: { slug: track.slug },
+    props: { track, related: relatedTracks(all, track) },
+  }));
+}
+
+interface TrackView {
+  slug: string;
+  title: string;
+  titleLocal?: string;
+  mood: Mood;
+  language: string;
+  tags: string[];
+  durationSec: number;
+  aiLabel: boolean;
+  kind: 'walzer' | 'embed';
+  cover: string;
+  audio: string;
+}
+
+const { track, related } = Astro.props as { track: TrackView; related: TrackView[] };
+
+const canonical = `/track/${track.slug}/`;
+const description = `${track.title}, a ${track.durationSec}-second ${track.mood} track. Free to play, no account, no autoplay.`;
+---
+
+<Base title={`${track.title} — PochiMusic`} description={description} canonical={canonical}>
+  <div class="track-head">
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
+  </div>
+
+  <NowPlaying
+    slug={track.slug}
+    title={track.title}
+    titleLocal={track.titleLocal}
+    mood={track.mood}
+    durationSec={track.durationSec}
+    cover={track.cover}
+    audio={track.audio}
+    aiLabel={track.aiLabel}
+  />
+
+  <p class="hint">
+    {formatDuration(track.durationSec)} · {track.kind === 'walzer' ? 'Instrumental' : 'Embedded'} ·
+    {track.language.toUpperCase()} · tags: {track.tags.join(', ')}
+  </p>
+
+  {
+    related.length > 0 && (
+      <section class="rail" aria-labelledby="related-title">
+        <div class="rail-head">
+          <h2 class="section-title" id="related-title">
+            Related
+          </h2>
+        </div>
+        <ul class="rail-track">
+          {related.map((item, i) => (
+            <SleeveCard
+              slug={item.slug}
+              title={item.title}
+              mood={item.mood}
+              durationSec={item.durationSec}
+              cover={item.cover}
+              audio={item.audio}
+              position={i + 1}
+              index={i}
+            />
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <AdSlot />
+</Base>

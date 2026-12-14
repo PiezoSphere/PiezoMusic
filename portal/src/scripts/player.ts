@@ -1,0 +1,383 @@
+// Player wiring. One <audio> element lives in Base.astro with
+// transition:persist, and every control on every page talks to it through
+// delegated document listeners, because ClientRouter swaps the page body on each
+// navigation and per-node listeners would point at removed nodes.
+//
+// State lives on the audio element itself (not in this module) for the same
+// reason: a re-executed module after a view transition must find what is
+// actually playing. See player-state.ts for the pure transitions.
+//
+// ADR-009 RISK: keeping audio alive across navigations depends on
+// transition:persist surviving the swap on the target browser. It is unproven on
+// iOS Safari, where a failed persist stops playback on navigation. The fallback
+// named in ADR-009 is a single-page shell for the player area; nothing here
+// assumes persistence, it only uses it when it happens.
+import {
+  initialPlayerState,
+  isPlaying,
+  progressPercent,
+  reduce,
+  type PlayerEvent,
+  type PlayerState,
+  type TrackSelection,
+} from './player-state.ts';
+
+interface PlayerHost extends HTMLAudioElement {
+  __pm?: { state: PlayerState; wired: boolean };
+}
+
+const ERROR_COPY = "This song didn't load. Check your connection, then tap Play.";
+
+function host(): PlayerHost | null {
+  return document.querySelector<PlayerHost>('[data-player-audio]');
+}
+
+function state(): PlayerState {
+  const audio = host();
+  if (!audio) return { ...initialPlayerState };
+  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
+  return audio.__pm.state;
+}
+
+function dispatch(event: PlayerEvent): void {
+  const audio = host();
+  if (!audio) return;
+  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
+  audio.__pm.state = reduce(audio.__pm.state, event);
+  render();
+}
+
+function q<T extends Element>(selector: string): T | null {
+  return document.querySelector<T>(selector);
+}
+
+function datasetOf(element: HTMLElement): TrackSelection & { audio: string } {
+  const data = element.dataset;
+  return {
+    slug: data.slug ?? '',
+    title: data.title ?? '',
+    mood: data.mood ?? '',
+    cover: data.cover ?? '',
+    durationSec: Number(data.duration ?? 0),
+    audio: data.audio ?? '',
+  };
+}
+
+/** Every playable on the page, in DOM order: the queue next/prev walks. */
+function playables(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-play]'));
+}
+
+function remember(selection: TrackSelection & { audio: string }): void {
+  const audio = host();
+  if (!audio) return;
+  audio.dataset.slug = selection.slug;
+  audio.dataset.title = selection.title;
+  audio.dataset.mood = selection.mood;
+  audio.dataset.cover = selection.cover;
+  audio.dataset.duration = String(selection.durationSec);
+  audio.dataset.audio = selection.audio;
+}
+
+function updateMediaSession(current: PlayerState): void {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    if (typeof MediaMetadata !== 'undefined') {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: current.title,
+        artist: 'PochiMusic',
+        album: current.mood.toUpperCase(),
+        // A data: URL is what we have (covers are generated, no image files).
+        // Browsers that reject data artwork simply show no artwork.
+        artwork: current.cover ? [{ src: current.cover, sizes: '400x400', type: 'image/svg+xml' }] : [],
+      });
+    }
+  } catch {
+    /* metadata is a nicety: lock-screen text must never break playback */
+  }
+}
+
+function load(selection: TrackSelection & { audio: string }): void {
+  const audio = host();
+  if (!audio) return;
+  remember(selection);
+  dispatch({ type: 'select', track: selection });
+  audio.src = selection.audio;
+  audio.preload = 'none';
+  updateMediaSession(state());
+}
+
+function play(): void {
+  const audio = host();
+  if (!audio || !audio.src) return;
+  const started = audio.play();
+  if (started) {
+    started.catch(() => {
+      // A blocked autoplay is a pause, not a broken file: keep the card tappable.
+      dispatch({ type: 'pause' });
+    });
+  }
+}
+
+function selectOrToggle(selection: TrackSelection & { audio: string }): void {
+  const audio = host();
+  if (!audio) return;
+  const current = state();
+  if (current.slug === selection.slug && audio.src) {
+    if (audio.paused) play();
+    else audio.pause();
+    return;
+  }
+  load(selection);
+  play();
+}
+
+function step(direction: 1 | -1): void {
+  const items = playables();
+  if (!items.length) return;
+  const current = state();
+  const index = items.findIndex((item) => item.dataset.slug === current.slug);
+  const nextIndex = index === -1 ? (direction === 1 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
+  const nextItem = items[nextIndex];
+  if (!nextItem) return;
+  selectOrToggle(datasetOf(nextItem));
+}
+
+function toggleFullscreen(): void {
+  const root = document.documentElement;
+  // The whole now-playing block, not just the art: fullscreen without the
+  // transport would be a room with no door.
+  const stage = q<HTMLElement>('[data-now-playing]') ?? q<HTMLElement>('[data-stage]');
+  const finish = (on: boolean): void => {
+    dispatch({ type: 'fullscreen', on });
+    syncFullscreenButton();
+  };
+  if (document.fullscreenElement) {
+    void document.exitFullscreen().then(() => finish(false)).catch(() => finish(false));
+    return;
+  }
+  if (root.classList.contains('is-fullscreen')) {
+    root.classList.remove('is-fullscreen');
+    finish(false);
+    return;
+  }
+  // Fullscreen API first; the CSS full-viewport class is the iPhone Safari path
+  // (ADR-010) where element fullscreen does not exist.
+  if (stage && typeof stage.requestFullscreen === 'function' && document.fullscreenEnabled) {
+    stage
+      .requestFullscreen()
+      .then(() => finish(true))
+      .catch(() => {
+        root.classList.add('is-fullscreen');
+        finish(true);
+      });
+    return;
+  }
+  root.classList.add('is-fullscreen');
+  finish(true);
+}
+
+function syncFullscreenButton(): void {
+  const on = state().fullscreen;
+  for (const button of document.querySelectorAll<HTMLElement>('[data-player-fullscreen]')) {
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (!button.classList.contains('stage-close')) {
+      button.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
+    }
+  }
+}
+
+let dragging = false;
+
+/** Same output as formatDuration in shared/tracks.ts, on purpose: importing that
+ *  module would pull the whole content validator into the client bundle. */
+function formatClock(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function render(): void {
+  const current = state();
+  const playing = isPlaying(current);
+  document.documentElement.dataset.playing = playing ? 'true' : 'false';
+  document.documentElement.dataset.fullscreen = current.fullscreen ? 'true' : 'false';
+
+  for (const element of playables()) {
+    const isCurrent = current.slug !== '' && element.dataset.slug === current.slug;
+    element.setAttribute('aria-pressed', isCurrent && playing ? 'true' : 'false');
+  }
+
+  const mini = q<HTMLElement>('[data-mini]');
+  if (mini) mini.hidden = !current.miniVisible;
+
+  const miniTitle = q<HTMLElement>('[data-mini-title]');
+  if (miniTitle) miniTitle.textContent = current.title;
+  const miniMood = q<HTMLElement>('[data-mini-mood]');
+  if (miniMood) miniMood.textContent = current.mood.toUpperCase();
+  const miniArt = q<HTMLImageElement>('[data-mini-art]');
+  if (miniArt && current.cover && miniArt.getAttribute('src') !== current.cover) miniArt.src = current.cover;
+  const miniLink = q<HTMLAnchorElement>('[data-mini-link]');
+  if (miniLink && current.slug) miniLink.href = `/track/${current.slug}/`;
+  const miniProgress = q<HTMLProgressElement>('[data-mini-progress]');
+  if (miniProgress) miniProgress.value = progressPercent(current);
+
+  for (const button of document.querySelectorAll<HTMLElement>('[data-player-toggle]')) {
+    button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  }
+
+  // Before anything is selected the page's own markup is the truth: a track page
+  // renders its real duration, and overwriting it with 0:00 would be worse than
+  // leaving the scrubber disabled.
+  if (current.slug) {
+    const scrub = q<HTMLInputElement>('[data-scrub]');
+    if (scrub && !dragging) {
+      scrub.max = String(Math.max(1, Math.round(current.durationSec)));
+      scrub.value = String(Math.round(current.positionSec));
+      scrub.disabled = current.status === 'error';
+    }
+    const currentLabel = q<HTMLElement>('[data-scrub-current]');
+    if (currentLabel) currentLabel.textContent = formatClock(current.positionSec);
+    const totalLabel = q<HTMLElement>('[data-scrub-total]');
+    if (totalLabel) totalLabel.textContent = formatClock(current.durationSec);
+  }
+
+  const status = q<HTMLElement>('[data-player-status]');
+  if (status) {
+    status.textContent = current.status === 'error' ? ERROR_COPY : '';
+  }
+
+  // The disc and the bars answer the Play tap (DESIGN §7): data-playing on <html>
+  // drives both, so no element needs a class of its own.
+  syncFullscreenButton();
+}
+
+function restore(): void {
+  const audio = host();
+  if (!audio) return;
+  const slug = audio.dataset.slug ?? '';
+  if (!slug || !audio.getAttribute('src')) {
+    render();
+    return;
+  }
+  const selection: TrackSelection = {
+    slug,
+    title: audio.dataset.title ?? '',
+    mood: audio.dataset.mood ?? '',
+    cover: audio.dataset.cover ?? '',
+    durationSec: Number(audio.dataset.duration ?? 0),
+  };
+  dispatch({ type: 'select', track: selection });
+  dispatch({ type: 'time', positionSec: audio.currentTime, durationSec: selection.durationSec });
+  dispatch({ type: audio.paused ? 'pause' : 'playing' });
+  updateMediaSession(state());
+}
+
+function wire(): void {
+  const audio = host();
+  if (!audio) return;
+  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
+  if (audio.__pm.wired) {
+    bindPage();
+    restore();
+    return;
+  }
+  audio.__pm.wired = true;
+
+  audio.addEventListener('play', () => dispatch({ type: 'playing' }));
+  audio.addEventListener('pause', () => {
+    if (!audio.ended) dispatch({ type: 'pause' });
+  });
+  audio.addEventListener('waiting', () => dispatch({ type: 'loading' }));
+  audio.addEventListener('ended', () => {
+    dispatch({ type: 'ended' });
+    step(1);
+  });
+  audio.addEventListener('error', () => dispatch({ type: 'error' }));
+  audio.addEventListener('timeupdate', () => {
+    dispatch({ type: 'time', positionSec: audio.currentTime, durationSec: audio.duration });
+  });
+  audio.addEventListener('loadedmetadata', () => {
+    dispatch({ type: 'time', positionSec: audio.currentTime, durationSec: audio.duration });
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    const on = Boolean(document.fullscreenElement);
+    if (!on) document.documentElement.classList.remove('is-fullscreen');
+    dispatch({ type: 'fullscreen', on });
+    syncFullscreenButton();
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    if (!target) return;
+
+    const playTarget = target.closest<HTMLElement>('[data-play]');
+    if (playTarget) {
+      event.preventDefault();
+      selectOrToggle(datasetOf(playTarget));
+      return;
+    }
+    if (target.closest('[data-player-toggle]')) {
+      const current = state();
+      if (!current.slug) return;
+      const media = host();
+      if (!media) return;
+      if (media.paused) play();
+      else media.pause();
+      return;
+    }
+    if (target.closest('[data-player-next]')) {
+      step(1);
+      return;
+    }
+    if (target.closest('[data-player-prev]')) {
+      step(-1);
+      return;
+    }
+    if (target.closest('[data-player-fullscreen]')) {
+      toggleFullscreen();
+    }
+  });
+
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', () => play());
+      navigator.mediaSession.setActionHandler('pause', () => host()?.pause());
+      navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+      navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+    } catch {
+      /* not every browser exposes every action; lock-screen control is optional */
+    }
+  }
+
+  bindPage();
+  restore();
+}
+
+/** Per-page controls: the scrubber only exists on a track page, and its node is
+ *  replaced on every navigation, so it is bound per page-load. */
+function bindPage(): void {
+  const scrub = q<HTMLInputElement>('[data-scrub]');
+  if (!scrub || scrub.dataset.bound === 'true') return;
+  scrub.dataset.bound = 'true';
+  scrub.addEventListener('pointerdown', () => {
+    dragging = true;
+  });
+  const release = (): void => {
+    dragging = false;
+  };
+  scrub.addEventListener('pointerup', release);
+  scrub.addEventListener('pointercancel', release);
+  scrub.addEventListener('input', () => {
+    const media = host();
+    if (!media || !Number.isFinite(media.duration) || media.duration <= 0) return;
+    const seconds = (Number(scrub.value) / Number(scrub.max)) * media.duration;
+    media.currentTime = seconds;
+    dispatch({ type: 'scrub', positionSec: seconds });
+  });
+}
+
+// ClientRouter fires astro:page-load on the first load and after every
+// navigation, so this is the one init path that always runs.
+document.addEventListener('astro:page-load', wire);
+if (document.readyState !== 'loading') wire();

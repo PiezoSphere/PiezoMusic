@@ -1,0 +1,62 @@
+---
+// Sleeve card (DESIGN §5): an album sleeve, not a thumbnail. The art is a
+// generated SVG data URL (shared/cover.ts), the eyebrow is the track's real
+// position in its rail, and there is no ink outline on the card body — only the
+// 3px white edge on the art and the two outlined pills.
+//
+// The art is the Play button (tap a sleeve and it plays) and the text under it
+// links to the track page. Both are real targets >= 44px, so nothing here is a
+// hover-only affordance, and no button sits inside a link.
+import { formatDuration, slugTilt, MOOD_LABELS, type Mood } from '../../../shared/tracks.ts';
+import Equalizer from './Equalizer.astro';
+
+interface Props {
+  slug: string;
+  title: string;
+  mood: Mood;
+  durationSec: number;
+  cover: string;
+  audio: string;
+  position: number;
+  index?: number;
+}
+
+const { slug, title, mood, durationSec, cover, audio, position, index = 0 } = Astro.props;
+const eyebrow = `${MOOD_LABELS[mood]} / ${String(position).padStart(2, '0')}`;
+---
+
+<li class:list={['sleeve-card', slugTilt(slug)]}>
+  <button
+    class="sleeve-play"
+    type="button"
+    data-play
+    data-slug={slug}
+    data-title={title}
+    data-mood={mood}
+    data-cover={cover}
+    data-audio={audio}
+    data-duration={durationSec}
+    aria-pressed="false"
+    aria-label={`Play ${title}`}
+  >
+    <img
+      class="sleeve-art"
+      src={cover}
+      alt=""
+      width="400"
+      height="400"
+      loading={index < 4 ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+    <span class="sleeve-play-pill">
+      <span class="when-paused">Play</span>
+      <span class="when-playing">Pause</span>
+      <Equalizer />
+    </span>
+    <span class="sleeve-meta">{formatDuration(durationSec)}</span>
+  </button>
+  <a class="sleeve-link" href={`/track/${slug}/`}>
+    <span class="eyebrow">{eyebrow}</span>
+    <span class="sleeve-title">{title}</span>
+  </a>
+</li>

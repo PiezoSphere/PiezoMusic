@@ -1,0 +1,44 @@
+---
+// Mini-player (DESIGN §5): sticky bottom bar, 64px, appears once after the first
+// Play tap. It is a view of the player state that player.ts fills in; the markup
+// here is deliberately state-free so nothing has to be patched into the HTML.
+//
+// No inline style: the progress bar is a real <progress>, and the Play/Pause
+// icon swap is CSS keyed on aria-pressed.
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' fill='%23FFF9F0'/%3E%3C/svg%3E";
+---
+
+<aside class="mini-player" data-mini hidden aria-label="Now playing">
+  <progress class="mini-progress" data-mini-progress max="100" value="0" aria-label="Track progress"></progress>
+  <a class="mini-open" data-mini-link href="/">
+    <img class="mini-art" data-mini-art src={PLACEHOLDER} alt="" width="44" height="44" decoding="async" />
+    <span class="mini-text">
+      <span class="mini-title" data-mini-title>Nothing playing</span>
+      <span class="mini-mood">
+        <span data-mini-mood></span>
+      </span>
+    </span>
+  </a>
+  <div class="mini-controls">
+    <button class="mini-btn" type="button" data-player-toggle aria-label="Play" aria-pressed="false">
+      <span class="when-paused" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" focusable="false">
+          <path d="M4 2.5v11l9-5.5z" />
+        </svg>
+      </span>
+      <span class="when-playing" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" focusable="false">
+          <rect x="3" y="2.5" width="4" height="11" rx="1" />
+          <rect x="9" y="2.5" width="4" height="11" rx="1" />
+        </svg>
+      </span>
+    </button>
+    <button class="mini-btn next" type="button" data-player-next aria-label="Next track">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M3 2.5v11l7.5-5.5z" />
+        <rect x="11.5" y="2.5" width="2.5" height="11" rx="1" />
+      </svg>
+    </button>
+  </div>
+</aside>

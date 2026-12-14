@@ -1,0 +1,27 @@
+{
+  "id": "pm-0002",
+  "slug": "paper-kite-morning",
+  "title": "Paper Kite Morning",
+  "mood": "happy",
+  "language": "en",
+  "tags": [
+    "morning",
+    "harp",
+    "melodic"
+  ],
+  "durationSec": 98,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/paper-kite-morning.mp3",
+    "bytes": 1562880,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/paper-kite-morning.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

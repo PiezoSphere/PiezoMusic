@@ -1,0 +1,27 @@
+{
+  "id": "pm-0005",
+  "slug": "sunday-bazaar",
+  "title": "Sunday Bazaar",
+  "mood": "happy",
+  "language": "en",
+  "tags": [
+    "bazaar",
+    "marimba",
+    "bright"
+  ],
+  "durationSec": 76,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/sunday-bazaar.mp3",
+    "bytes": 1219968,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/sunday-bazaar.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

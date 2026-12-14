@@ -1,0 +1,55 @@
+---
+// Credits (SPEC §5): third-party notices. Real copy, not lorem: every item here
+// is something the shipped site actually uses today.
+import Base from '../layouts/Base.astro';
+
+const description = 'Third-party notices for PochiMusic: fonts, music generator, licence checks and cover art.';
+---
+
+<Base title="Credits — PochiMusic" description={description} canonical="/credits/">
+  <div class="page-head">
+    <p class="eyebrow">Notices</p>
+    <h1 class="display display-2">Credits</h1>
+  </div>
+
+  <div class="prose">
+    <h2>Fonts</h2>
+    <p>
+      Both typefaces are self-hosted and served from this site. They are licensed under the SIL Open Font License 1.1,
+      and the licence texts ship next to them.
+    </p>
+    <ul>
+      <li>
+        Archivo Black, by Omnibus-Type, used for display type. Licence:
+        <a href="/fonts/OFL-ArchivoBlack.txt">OFL-ArchivoBlack.txt</a>.
+      </li>
+      <li>
+        Inter, by The Inter Project Authors, used for interface and body type. Licence:
+        <a href="/fonts/OFL-Inter.txt">OFL-Inter.txt</a>.
+      </li>
+    </ul>
+
+    <h2>Music</h2>
+    <p>
+      Tracks marked AI-composed are written as code and rendered offline; no studio recording and no samples are copied
+      from commercial releases. Each track record carries the licence it was checked against and the date of that check,
+      and the track page states whether it is instrumental or an embed.
+    </p>
+    <p>
+      The generator (Walzer) is MIT-licensed and pinned in this repository. Its third-party sound notices will be linked
+      from this page once the vendored copy lands; until then the per-track licence field is the record of what was used.
+    </p>
+
+    <h2>Cover art</h2>
+    <p>
+      Every sleeve is generated at build time from the track's slug and mood colour as an SVG. There are no image files
+      and no stock photography on this site.
+    </p>
+
+    <h2>Corrections</h2>
+    <p>
+      If something here is wrong or unlicensed, use the <a href="/takedown">takedown page</a> and it will be removed
+      within 48 hours.
+    </p>
+  </div>
+</Base>

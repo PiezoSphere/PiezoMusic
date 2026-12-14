@@ -1,0 +1,11 @@
+---
+// Equalizer (DESIGN §5): four bars, transform-only animation, still when paused
+// or when the reader asked for reduced motion. The animation state comes from
+// html[data-playing] and from this card's aria-pressed, never from inline style.
+---
+<span class="eq" aria-hidden="true">
+  <span class="eq-bar"></span>
+  <span class="eq-bar"></span>
+  <span class="eq-bar"></span>
+  <span class="eq-bar"></span>
+</span>

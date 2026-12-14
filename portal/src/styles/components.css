@@ -1,0 +1,926 @@
+/* Components. Flat fills, ink outlines, no depth tricks: the one memorable
+   device is the sleeve + spinning disc. Everything else stays quiet. */
+
+/* ---------- Header ---------- */
+.site-header {
+  padding-top: var(--s3);
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 56px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: var(--border);
+  border-radius: 9px;
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.brand-name {
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.icon-btn.quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* ---------- Buttons ---------- */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 48px;
+  padding: 0 20px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-body);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pill-btn.solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pill-btn.sun {
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.pill-btn.quiet {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--type-meta);
+}
+
+.pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Search (present, inert until M3) ---------- */
+.home-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 48px;
+  margin-top: var(--s4);
+  padding: 0 16px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+}
+
+.search-input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-size: var(--type-body);
+}
+
+.search-input:focus {
+  outline: none;
+}
+
+.home-search:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.search-note {
+  margin: var(--s2) 2px 0;
+  color: var(--muted);
+  font-size: var(--type-label-mini);
+}
+
+/* ---------- Mood chips ---------- */
+.chips {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 16px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chip[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--mood);
+}
+
+/* ---------- Rails (DESIGN §5: horizontal scroll, snap, 12px peek) ---------- */
+.rail {
+  margin-top: var(--s6);
+}
+
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.rail-all {
+  font-size: var(--type-meta);
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.rail-track {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s3);
+  padding: 2px 0 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+}
+
+.rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Sleeve card ---------- */
+.sleeve-card {
+  flex: 0 0 61vw;
+  max-width: 232px;
+  min-width: 176px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  scroll-snap-align: start;
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.tilt-a { --tilt: -1deg; }
+.tilt-b { --tilt: -0.5deg; }
+.tilt-c { --tilt: 0deg; }
+.tilt-d { --tilt: 0.5deg; }
+.tilt-e { --tilt: 1deg; }
+
+/* Tilt straightens and lifts 2px only where a pointer can hover; a touch
+   screen never sees a half-applied state. */
+@media (pointer: fine) {
+  .sleeve-card {
+    transition: transform 120ms ease;
+  }
+
+  .sleeve-card:hover,
+  .sleeve-card:focus-within {
+    transform: rotate(0deg) translateY(-2px);
+  }
+}
+
+/* The art is the Play button: a sleeve you tap. Padding and border are reset so
+   the 3px white edge is the art's own, and the two pills sit on the art. */
+.sleeve-play {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-thumb);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+.sleeve-art {
+  display: block;
+  width: 100%;
+  /* `height: auto` because the img carries width/height attributes; those are
+     presentational hints that would otherwise pin the box to 400px tall. */
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border: 3px solid #fff;
+  border-radius: var(--radius-thumb);
+  background: var(--paper);
+}
+
+.sleeve-play-pill,
+.sleeve-meta {
+  position: absolute;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sleeve-play-pill {
+  left: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sleeve-play[aria-pressed="true"] .sleeve-play-pill {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sleeve-meta {
+  right: 6px;
+  font-size: var(--type-label-mini);
+  font-variant-numeric: tabular-nums;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+/* The whole card is the tap target, so the button's minimum height is met by the
+   art itself; the pill is a label, not the hit area. */
+.sleeve-play:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sleeve-link {
+  display: block;
+  padding: 0 2px 4px;
+  text-decoration: none;
+}
+
+.sleeve-card .eyebrow {
+  display: block;
+  margin: 10px 0 2px;
+}
+
+.sleeve-title {
+  display: block;
+  margin: 0 0 8px;
+  font-size: var(--type-body);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Grid (mood page) ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.grid .sleeve-card {
+  flex: initial;
+  max-width: none;
+  min-width: 0;
+}
+
+/* ---------- Page head ---------- */
+.page-head {
+  padding: var(--s5) 0 var(--s3);
+}
+
+.page-head .lede {
+  margin-top: var(--s2);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--type-meta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---------- Track page: stage ---------- */
+.track-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-top: var(--s3);
+}
+
+.track-title {
+  margin-top: var(--s4);
+  font-family: var(--font-display);
+  font-size: var(--type-display-3);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.track-title-local {
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: var(--type-heading);
+  font-weight: 600;
+}
+
+.track-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+/* The now-playing stage: sleeve in front, disc behind (DESIGN §5). */
+/* Percentages, not pixels: the disc is 52% of the stage and sits on the same
+   centre line as the sleeve, so it keeps its "record half out of the sleeve"
+   relation at every width. The stage itself is capped so it does not become a
+   billboard inside the 1200px wrap. */
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 420px;
+  margin: var(--s4) auto 0;
+  padding: var(--s5) var(--s4);
+  border-radius: var(--radius-stage);
+}
+
+.stage-art {
+  position: relative;
+  z-index: 2;
+  width: 68%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border: 3px solid #fff;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.disc {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 1;
+  width: 52%;
+  aspect-ratio: 1 / 1;
+  margin-top: -26%;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--vinyl);
+  animation: disc-spin 9s linear infinite;
+  animation-play-state: paused;
+}
+
+/* A ring and a label, drawn in the element: no images, no depth effects. */
+.disc::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border: 2px solid var(--vinyl-groove);
+  border-radius: 50%;
+}
+
+.disc::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26%;
+  height: 26%;
+  margin: -13% 0 0 -13%;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+html[data-playing="true"] .disc {
+  animation-play-state: running;
+}
+
+@keyframes disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* iPhone Safari has no element fullscreen: this class gives the same view with
+   the page fixed over the now-playing block (ADR-010). The close button lives
+   inside that block, so the takeover always has a visible way out. */
+html.is-fullscreen [data-now-playing] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  padding: var(--s5) var(--s4) var(--s6);
+  background: var(--paper);
+  overflow-y: auto;
+}
+
+html.is-fullscreen .site-header,
+html.is-fullscreen .site-footer,
+html.is-fullscreen .mini-player {
+  display: none;
+}
+
+html.is-fullscreen .stage {
+  margin-top: 0;
+  max-width: min(92vw, 560px);
+}
+
+.stage-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--type-meta);
+  font-weight: 700;
+}
+
+/* Shown whenever a fullscreen mode is active, whether that is the Fullscreen
+   API (data-fullscreen) or the CSS fallback (is-fullscreen). */
+html[data-fullscreen="true"] .stage-close,
+html.is-fullscreen .stage-close {
+  display: inline-flex;
+}
+
+/* ---------- Transport ---------- */
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.transport .pill-btn {
+  padding: 0 18px;
+}
+
+.transport .icon-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.play-main {
+  min-width: 132px;
+  min-height: 52px;
+  font-size: 17px;
+}
+
+/* ---------- Scrubber ---------- */
+.scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+/* A native range keeps the keyboard and screen-reader behaviour; the track and
+   thumb are restyled so it reads as the design's thick bar (DESIGN §5). No
+   gradient trick: the elapsed side is shown by the thumb position and the sun
+   fill, and WebKit gets the plain track. */
+.scrubber {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.scrubber::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
+}
+
+.scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.scrubber::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
+}
+
+.scrubber::-moz-range-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+}
+
+.scrubber::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.scrubber:disabled {
+  opacity: 0.55;
+}
+
+.scrub-time {
+  min-width: 44px;
+  color: var(--muted);
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.scrub-time:last-child {
+  text-align: right;
+}
+
+/* ---------- Equalizer (transform only, still when paused) ---------- */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+
+.eq-bar {
+  width: 3px;
+  height: 100%;
+  background: currentColor;
+  transform: scaleY(0.4);
+  transform-origin: bottom;
+  animation: eq-bounce 900ms ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.eq-bar:nth-child(2) { animation-delay: 120ms; }
+.eq-bar:nth-child(3) { animation-delay: 240ms; }
+.eq-bar:nth-child(4) { animation-delay: 360ms; }
+
+html[data-playing="true"] .eq-bar {
+  animation-play-state: running;
+}
+
+html[data-playing="false"] .eq-bar {
+  transform: scaleY(0.4);
+}
+
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+
+/* ---------- Mini-player (DESIGN §5: sticky 64px bar) ---------- */
+.mini-player {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 64px;
+  padding: 8px var(--s4) calc(8px + env(safe-area-inset-bottom));
+  border-top: var(--border);
+  background: var(--card);
+  animation: mini-in 160ms ease-out;
+}
+
+.mini-player[hidden] {
+  display: none;
+}
+
+@keyframes mini-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.mini-open {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.mini-art {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.mini-text {
+  min-width: 0;
+}
+
+.mini-title {
+  display: block;
+  overflow: hidden;
+  font-size: var(--type-meta);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-mood {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--type-label-mini);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mini-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.mini-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.mini-btn.next {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* Progress: the mini-player's top edge doubles as the bar (DESIGN §5). A real
+   <progress> is used so the bar needs no inline style (CSP: style-src 'self'). */
+.mini-progress {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: transparent;
+  appearance: none;
+}
+
+.mini-progress::-webkit-progress-bar {
+  background: var(--hairline);
+}
+
+.mini-progress::-webkit-progress-value {
+  background: var(--sun);
+}
+
+.mini-progress::-moz-progress-bar {
+  background: var(--sun);
+}
+
+/* Play/Pause labels and icons swap on this element's aria-pressed, which the
+   player keeps in sync per track. No script writes text or inline styles. */
+[aria-pressed="true"] .when-paused {
+  display: none;
+}
+
+[aria-pressed="false"] .when-playing {
+  display: none;
+}
+
+/* The equalizer only shows on the sleeve that is actually playing. */
+.sleeve-play .eq {
+  display: none;
+}
+
+.sleeve-play[aria-pressed="true"] .eq {
+  display: inline-flex;
+}
+
+.player-status {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: var(--type-meta);
+}
+
+.player-status:empty {
+  display: none;
+}
+
+/* ---------- Ad slot (built, OFF in v1) ---------- */
+.ad-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100px;
+  margin-top: var(--s6);
+  overflow: hidden;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius-card);
+}
+
+.ad-label {
+  padding: 1px 9px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--type-label-mini);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Empty states ---------- */
+.empty {
+  margin-top: var(--s5);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  margin-top: var(--s7);
+  padding: var(--s5) 0 var(--s6);
+  border-top: 2px solid var(--hairline);
+}
+
+.footer-inner {
+  display: grid;
+  gap: var(--s3);
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.footer-tagline {
+  max-width: var(--measure-hint);
+  color: var(--muted);
+  font-size: var(--type-meta);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer-legal {
+  color: var(--muted);
+  font-size: var(--type-label-mini);
+}
+
+/* ---------- Reduced motion: the disc and the bars stay still ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .disc,
+  .eq-bar {
+    animation: none;
+  }
+
+  .mini-player {
+    animation: none;
+  }
+}

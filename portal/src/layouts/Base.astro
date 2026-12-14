@@ -1,0 +1,104 @@
+---
+// Every page: head metadata, external CSS/JS only (the shipped CSP is
+// script-src 'self' and style-src 'self', no 'unsafe-inline'), the theme boot
+// script before paint, and the one persistent <audio> element (ADR-009).
+import { ClientRouter } from 'astro:transitions';
+import MiniPlayer from '../components/MiniPlayer.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/components.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+}
+
+const { title, description, canonical } = Astro.props;
+// `site` comes from portal/astro.config.mjs (PUBLIC_SITE_ORIGIN with a loopback
+// default), so canonical URLs never hard-code a host.
+const site = Astro.site ?? new URL('http://localhost:4321');
+const url = new URL(canonical, site).href;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PochiMusic" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17130F" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/inter-var-subset.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/archivo-black-subset.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Render-blocking on purpose: the theme has to be on <html> before the
+         first paint, and a module script (deferred) would paint light first.
+         External file, not inline: script-src 'self' has no 'unsafe-inline'. -->
+    <script is:inline src="/scripts/theme-boot.js"></script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header wrap">
+      <div class="header-bar">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">♪</span>
+          <span class="brand-name">PochiMusic</span>
+        </a>
+        <div class="header-actions">
+          <button
+            class="icon-btn"
+            type="button"
+            data-theme-toggle
+            aria-label="Switch to dark theme"
+            aria-pressed="false"
+          >
+            <span data-theme-glyph aria-hidden="true">☾</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="wrap page-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer wrap">
+      <div class="footer-inner">
+        <a class="footer-brand" href="/">
+          <span class="brand-mark" aria-hidden="true">♪</span>
+          <span>PochiMusic</span>
+        </a>
+        <p class="footer-tagline">Free music to put on. No account, no download, no autoplay.</p>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/credits">Credits</a>
+          <a href="/takedown">Takedown</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <p class="footer-legal">© {year} PochiMusic. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.</p>
+      </div>
+    </footer>
+
+    <MiniPlayer />
+
+    <!-- One audio element for the whole site. transition:persist keeps it alive
+         across ClientRouter navigations (ADR-009, still unproven on iOS). -->
+    <audio id="pm-audio" data-player-audio transition:persist preload="none"></audio>
+
+    <script>
+      import '../scripts/theme.ts';
+      import '../scripts/player.ts';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,281 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  DEFAULT_AUDIO_ORIGIN,
+  MOODS,
+  MOOD_TINTS,
+  TILT_CLASSES,
+  audioOriginFromEnv,
+  audioSrc,
+  fnv1a,
+  formatDuration,
+  moodIndexOf,
+  relatedTracks,
+  seededRandom,
+  slugTilt,
+  validateTrack,
+} from '../shared/tracks.ts';
+
+/** The valid baseline: every rejection below is one field away from this. */
+function goodTrack(): Record<string, unknown> {
+  return {
+    id: 'pm-0001',
+    slug: 'morning-haze',
+    title: 'Morning Haze',
+    mood: 'chill',
+    language: 'en',
+    tags: ['lofi', 'piano'],
+    durationSec: 168,
+    kind: 'walzer',
+    audio: { url: 'http://localhost:4321/audio/morning-haze.mp3', bytes: 2688000, format: 'mp3' },
+    license: {
+      type: 'CC0-1.0',
+      sourceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      checkedOn: '2025-12-14',
+    },
+    songSource: 'songs/morning-haze.music.js',
+    aiLabel: true,
+    createdOn: '2025-12-14',
+  };
+}
+
+function withField(field: string, value: unknown): Record<string, unknown> {
+  const track = goodTrack();
+  track[field] = value;
+  return track;
+}
+
+function withNested(outer: string, inner: string, value: unknown): Record<string, unknown> {
+  const track = goodTrack();
+  const record = track[outer] as Record<string, unknown>;
+  record[inner] = value;
+  return track;
+}
+
+describe('track schema validation', () => {
+  it('accepts the baseline track', () => {
+    expect(validateTrack(goodTrack(), 'morning-haze')).toEqual([]);
+  });
+
+  it('accepts every committed fixture, with its slug matching the file name', () => {
+    const dir = 'content/tracks';
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith('.json'))
+      .sort();
+    expect(files.length).toBeGreaterThanOrEqual(5);
+    for (const file of files) {
+      const slug = file.replace(/\.json$/, '');
+      const entry: unknown = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      expect(validateTrack(entry, slug), file).toEqual([]);
+    }
+  });
+
+  it('rejects a value that is not an object', () => {
+    for (const value of [null, 42, 'track', [], undefined]) {
+      expect(validateTrack(value).length, String(value)).toBeGreaterThan(0);
+    }
+  });
+
+  // One case per rule, so a regression names the field it lost.
+  const rejects: [string, Record<string, unknown>][] = [
+    ['missing id', withField('id', '')],
+    ['id with an underscore', withField('id', 'pm_0001')],
+    ['id too long', withField('id', `a${'-b'.repeat(40)}`)],
+    ['missing slug', withField('slug', '')],
+    ['slug in upper case', withField('slug', 'Morning-Haze')],
+    ['empty title', withField('title', '   ')],
+    ['title too long', withField('title', 'x'.repeat(81))],
+    ['unknown mood', withField('mood', 'angry')],
+    ['mood not a string', withField('mood', 3)],
+    ['bad language tag', withField('language', 'English')],
+    ['tags not an array', withField('tags', 'lofi')],
+    ['too many tags', withField('tags', ['a', 'b', 'c', 'd', 'e', 'f', 'g'])],
+    ['duplicate tags', withField('tags', ['lofi', 'lofi'])],
+    ['empty tag', withField('tags', ['lofi', '  '])],
+    ['tag too long', withField('tags', ['x'.repeat(25)])],
+    ['zero duration', withField('durationSec', 0)],
+    ['fractional duration', withField('durationSec', 12.5)],
+    ['duration over the cap', withField('durationSec', 3601)],
+    ['duration as a string', withField('durationSec', '168')],
+    ['aiLabel not a boolean', withField('aiLabel', 'yes')],
+    ['createdOn not a date', withField('createdOn', '14-12-2025')],
+    ['unknown kind', withField('kind', 'upload')],
+    ['walzer without audio', withField('audio', undefined)],
+    ['walzer without songSource', withField('songSource', '')],
+    ['walzer songSource for another slug', withField('songSource', 'songs/other.music.js')],
+    ['walzer audio format not mp3', withNested('audio', 'format', 'wav')],
+    ['walzer audio bytes zero', withNested('audio', 'bytes', 0)],
+    ['walzer audio url for another slug', withNested('audio', 'url', 'http://localhost:4321/audio/other.mp3')],
+    ['walzer audio url not http', withNested('audio', 'url', '/audio/morning-haze.mp3')],
+    ['license missing', withField('license', undefined)],
+    ['license sourceUrl not a url', withNested('license', 'sourceUrl', 'creativecommons.org')],
+    ['license checkedOn not a date', withNested('license', 'checkedOn', 'yesterday')],
+    ['embed kind with audio', { ...goodTrack(), kind: 'embed' }],
+  ];
+
+  for (const [label, track] of rejects) {
+    it(`rejects ${label}`, () => {
+      expect(validateTrack(track, 'morning-haze').length, label).toBeGreaterThan(0);
+    });
+  }
+
+  it('rejects a slug that does not match the file name', () => {
+    expect(validateTrack(goodTrack(), 'other-slug').length).toBeGreaterThan(0);
+  });
+
+  it('accepts a well-formed embed track and rejects a half-formed one', () => {
+    const embed: Record<string, unknown> = {
+      ...goodTrack(),
+      kind: 'embed',
+      embed: { provider: 'bandcamp', url: 'https://example.bandcamp.com/track/x' },
+    };
+    delete embed.audio;
+    delete embed.songSource;
+    expect(validateTrack(embed, 'morning-haze')).toEqual([]);
+    expect(validateTrack({ ...embed, embed: { provider: '', url: 'nope' } }, 'morning-haze').length).toBeGreaterThan(0);
+  });
+
+  it('reports the slug it was given, so a build failure names the file', () => {
+    const errors = validateTrack(withField('mood', 'angry'), 'morning-haze');
+    expect(errors[0]?.startsWith('morning-haze: ')).toBe(true);
+  });
+});
+
+describe('deterministic helpers', () => {
+  it('fnv1a matches the published FNV-1a 32-bit vectors', () => {
+    expect(fnv1a('')).toBe(2166136261);
+    expect(fnv1a('a')).toBe(3826002220);
+    expect(fnv1a('foobar')).toBe(0xbf9cf968);
+  });
+
+  it('seededRandom is reproducible and inside [0, 1)', () => {
+    const a = seededRandom(12345);
+    const b = seededRandom(12345);
+    for (let i = 0; i < 100; i++) {
+      const value = a();
+      expect(value).toBe(b());
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThan(1);
+    }
+    expect(seededRandom(1)()).not.toBe(seededRandom(2)());
+  });
+
+  it('slugTilt is stable for a slug and spreads across all five classes', () => {
+    expect(slugTilt('morning-haze')).toBe('tilt-b');
+    expect(slugTilt('paper-lanterns')).toBe('tilt-e');
+    expect(slugTilt('quiet-desk')).toBe('tilt-d');
+    expect(slugTilt('slow-graph-paper')).toBe('tilt-d');
+    expect(slugTilt('bicycle-bell')).toBe('tilt-e');
+
+    const used = new Set<string>();
+    for (let i = 0; i < 200; i++) used.add(slugTilt(`track-${i}`));
+    expect([...used].sort()).toEqual([...TILT_CLASSES].sort());
+  });
+
+  it('moodIndexOf follows the canonical mood order', () => {
+    expect(MOODS.map((mood) => moodIndexOf(mood))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(moodIndexOf('chill')).toBe(0);
+    expect(moodIndexOf('sleep')).toBe(7);
+  });
+
+  it('formatDuration renders m:ss and clamps junk', () => {
+    expect(formatDuration(0)).toBe('0:00');
+    expect(formatDuration(7)).toBe('0:07');
+    expect(formatDuration(59.6)).toBe('1:00');
+    expect(formatDuration(65)).toBe('1:05');
+    expect(formatDuration(180)).toBe('3:00');
+    expect(formatDuration(3600)).toBe('60:00');
+    expect(formatDuration(-4)).toBe('0:00');
+    expect(formatDuration(Number.NaN)).toBe('0:00');
+    expect(formatDuration(Number.POSITIVE_INFINITY)).toBe('0:00');
+  });
+});
+
+describe('audio origins', () => {
+  it('falls back to the local default for missing, blank or unusable values', () => {
+    expect(audioOriginFromEnv(undefined)).toBe(DEFAULT_AUDIO_ORIGIN);
+    expect(audioOriginFromEnv(null)).toBe(DEFAULT_AUDIO_ORIGIN);
+    expect(audioOriginFromEnv('   ')).toBe(DEFAULT_AUDIO_ORIGIN);
+    expect(audioOriginFromEnv('not a url')).toBe(DEFAULT_AUDIO_ORIGIN);
+    expect(audioOriginFromEnv('ftp://cdn.example/audio')).toBe(DEFAULT_AUDIO_ORIGIN);
+  });
+
+  it('keeps a valid origin and strips trailing slashes', () => {
+    expect(audioOriginFromEnv('https://audio.example.com/pm/')).toBe('https://audio.example.com/pm');
+    expect(audioOriginFromEnv(' https://audio.example.com/pm ')).toBe('https://audio.example.com/pm');
+    expect(audioOriginFromEnv(DEFAULT_AUDIO_ORIGIN)).toBe(DEFAULT_AUDIO_ORIGIN);
+  });
+
+  it('audioSrc joins with exactly one slash', () => {
+    expect(audioSrc('https://audio.example.com/pm', 'morning-haze')).toBe('https://audio.example.com/pm/morning-haze.mp3');
+    expect(audioSrc('https://audio.example.com/pm/', 'morning-haze')).toBe('https://audio.example.com/pm/morning-haze.mp3');
+  });
+});
+
+describe('related tracks', () => {
+  const track = (slug: string, mood: string, language: string, tags: string[]) => ({ slug, mood, language, tags });
+
+  it('ranks mood, then language, then shared tags, and never returns itself', () => {
+    const current = track('a', 'chill', 'en', ['lofi', 'piano']);
+    const sameMood = track('b', 'chill', 'xx', []);
+    const sameLanguage = track('c', 'happy', 'en', []);
+    const sharedTags = track('d', 'happy', 'xx', ['lofi', 'piano']);
+    const unrelated = track('e', 'sad', 'xx', []);
+    const ranked = relatedTracks([current, sameMood, sameLanguage, sharedTags, unrelated], current);
+    // b wins on mood (4); c and d tie on 2 (language vs two shared tags) and
+    // break on slug, so the order is reproducible.
+    expect(ranked.map((item) => item.slug)).toEqual(['b', 'c', 'd']);
+    expect(ranked.map((item) => item.slug)).not.toContain('a');
+  });
+
+  it('is stable for equal scores and respects the limit', () => {
+    const current = track('a', 'focus', 'en', []);
+    const peers = [track('z', 'focus', 'xx', []), track('m', 'focus', 'xx', []), track('b', 'focus', 'xx', [])];
+    expect(relatedTracks([current, ...peers], current).map((item) => item.slug)).toEqual(['b', 'm', 'z']);
+    expect(relatedTracks([current, ...peers], current, 2)).toHaveLength(2);
+  });
+
+  it('returns nothing when no other track shares a mood, language or tag', () => {
+    const current = track('a', 'chill', 'en', ['lofi']);
+    expect(relatedTracks([current, track('b', 'sad', 'xx', ['night'])], current)).toEqual([]);
+  });
+});
+
+describe('mood tints', () => {
+  // The CSS is the shipped truth (the chips and covers read it), so the dark
+  // palette is checked where it lives. Light values must also still match
+  // MOOD_TINTS in shared/tracks.ts, or cover art and CSS would disagree.
+  const css = readFileSync('portal/src/styles/tokens.css', 'utf8');
+  const found = [...css.matchAll(/--mood-([a-z]+):\s*(#[0-9A-Fa-f]{6})/g)].map((match) => ({
+    mood: match[1] as string,
+    hex: (match[2] as string).toUpperCase(),
+  }));
+  const light = found.slice(0, MOODS.length);
+  const dark = found.slice(MOODS.length);
+
+  it('declares both palettes for all eight moods', () => {
+    expect(light).toHaveLength(8);
+    expect(dark).toHaveLength(8);
+    expect(light.map((entry) => entry.mood)).toEqual([...MOODS]);
+    expect(dark.map((entry) => entry.mood)).toEqual([...MOODS]);
+  });
+
+  it('light values match the shared mood tints used by the cover art', () => {
+    for (const entry of light) {
+      expect(entry.hex, entry.mood).toBe(MOOD_TINTS[entry.mood as keyof typeof MOOD_TINTS]);
+    }
+  });
+
+  it('dark values stay distinguishable: every pair differ by more than 8 per channel', () => {
+    const channels = (hex: string): number[] => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+    for (let i = 0; i < dark.length; i++) {
+      for (let j = i + 1; j < dark.length; j++) {
+        const a = channels(dark[i]!.hex);
+        const b = channels(dark[j]!.hex);
+        const spread = Math.max(...a.map((value, index) => Math.abs(value - (b[index] ?? 0))));
+        expect(spread, `${dark[i]!.mood} vs ${dark[j]!.mood}`).toBeGreaterThan(8);
+      }
+    }
+  });
+});

@@ -1,0 +1,99 @@
+---
+// Now-playing (DESIGN §5): large sleeve in front, vinyl disc behind it, then
+// title, mood chip, duration, scrubber and transport. The disc only spins while
+// audio is playing (html[data-playing]) and never under reduced motion.
+//
+// The Play button is both a "play this track" element (data-play, so a tap
+// selects it) and the state-driven Play/Pause label; the player keeps
+// aria-pressed in sync, and the CSS swaps the label from that.
+import { formatDuration, type Mood } from '../../../shared/tracks.ts';
+import MoodChip from './MoodChip.astro';
+
+interface Props {
+  slug: string;
+  title: string;
+  titleLocal?: string;
+  mood: Mood;
+  durationSec: number;
+  cover: string;
+  audio: string;
+  aiLabel: boolean;
+}
+
+const { slug, title, titleLocal, mood, durationSec, cover, audio, aiLabel } = Astro.props;
+---
+
+<section aria-labelledby="track-title" data-now-playing>
+  <div class:list={['stage', `tint-${mood}`]} data-stage>
+    <span class="disc" aria-hidden="true"></span>
+    <img class="stage-art" src={cover} alt="" width="400" height="400" decoding="async" />
+    <!-- Fullscreen needs a way out that is inside the fullscreen element:
+         iPhone Safari uses the CSS fallback where the page footer is covered. -->
+    <button class="stage-close" type="button" data-player-fullscreen aria-label="Close fullscreen" aria-pressed="false">
+      <span aria-hidden="true">✕</span> Close
+    </button>
+  </div>
+
+  <h1 class="track-title" id="track-title">{title}</h1>
+  {titleLocal && <p class="track-title-local">{titleLocal}</p>}
+
+  <div class="track-meta">
+    <MoodChip mood={mood} href={`/mood/${mood}/`} />
+    <span class="chip">{formatDuration(durationSec)}</span>
+    {aiLabel && <span class="chip">AI-composed</span>}
+  </div>
+
+  <div class="scrubber-row">
+    <span class="scrub-time" data-scrub-current>0:00</span>
+    <label class="visually-hidden" for="scrub">Seek in {title}</label>
+    <input
+      class="scrubber"
+      id="scrub"
+      type="range"
+      data-scrub
+      min="0"
+      max={durationSec}
+      step="1"
+      value="0"
+      disabled
+    />
+    <span class="scrub-time" data-scrub-total>{formatDuration(durationSec)}</span>
+  </div>
+
+  <div class="transport">
+    <button class="icon-btn quiet" type="button" data-player-prev aria-label="Previous track">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M13 2.5v11L5.5 8z" />
+        <rect x="2" y="2.5" width="2.5" height="11" rx="1" />
+      </svg>
+    </button>
+    <button
+      class="pill-btn sun play-main"
+      type="button"
+      data-play
+      data-slug={slug}
+      data-title={title}
+      data-mood={mood}
+      data-cover={cover}
+      data-audio={audio}
+      data-duration={durationSec}
+      aria-pressed="false"
+    >
+      <span class="when-paused">Play</span>
+      <span class="when-playing">Pause</span>
+    </button>
+    <button class="icon-btn quiet" type="button" data-player-next aria-label="Next track">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M3 2.5v11L10.5 8z" />
+        <rect x="11.5" y="2.5" width="2.5" height="11" rx="1" />
+      </svg>
+    </button>
+    <button class="icon-btn quiet" type="button" data-player-fullscreen aria-label="Fullscreen" aria-pressed="false">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+        <path d="M2 6V2h4M14 10v4h-4M10 2h4v4M6 14H2v-4" />
+      </svg>
+    </button>
+  </div>
+
+  <p class="player-status" data-player-status role="status"></p>
+</section>

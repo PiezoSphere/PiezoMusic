@@ -1,0 +1,75 @@
+---
+// Home (SPEC §5): search box (present, inert until M3), mood chips, then one
+// horizontal rail per mood that has tracks. Rails are derived from the
+// collection, so this page needs no edit when a track is added.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import MoodChip from '../components/MoodChip.astro';
+import MoodRail from '../components/MoodRail.astro';
+import {
+  MOODS,
+  audioOriginFromEnv,
+  audioSrc,
+  formatDuration,
+  type Mood,
+} from '../../../shared/tracks.ts';
+import { coverDataUrl } from '../../../shared/cover.ts';
+
+const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const entries = await getCollection('tracks');
+const tracks = entries
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    mood: entry.data.mood,
+    durationSec: entry.data.durationSec,
+    cover: coverDataUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }))
+  .sort((a, b) => a.slug.localeCompare(b.slug));
+
+// One rail per mood, in the canonical mood order, limited to moods that exist.
+const rails = MOODS.map((mood) => ({ mood, tracks: tracks.filter((track) => track.mood === mood) })).filter(
+  (rail) => rail.tracks.length > 0,
+);
+
+const total = tracks.length;
+const description = `${total} free tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.`;
+---
+
+<Base title="PochiMusic — free music by mood" description={description} canonical="/">
+  <div class="page-head">
+    <p class="eyebrow">Mood first</p>
+    <h1 class="display display-2">Music to put on.</h1>
+    <p class="lede">
+      {total} tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays in this page. Nothing
+      auto-plays.
+    </p>
+  </div>
+
+  <!-- Present but inert until client-side search lands (M3). A form here would
+       navigate to a page that does not exist yet, so it is a search landmark
+       with a note instead. -->
+  <div class="home-search" role="search">
+    <label class="visually-hidden" for="site-search">Search songs</label>
+    <input
+      class="search-input"
+      id="site-search"
+      type="search"
+      name="q"
+      placeholder="Search songs"
+      autocomplete="off"
+      aria-describedby="search-note"
+    />
+  </div>
+  <p class="search-note" id="search-note">Search arrives with the catalog pass. For now, pick a mood.</p>
+
+  <nav class="chips" aria-label="Moods">
+    {MOODS.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} />)}
+  </nav>
+
+  <h2 class="visually-hidden">Tracks by mood</h2>
+  {rails.map((rail) => (
+    <MoodRail mood={rail.mood} tracks={rail.tracks} />
+  ))}
+</Base>

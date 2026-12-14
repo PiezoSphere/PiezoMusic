@@ -1,0 +1,90 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+# Least privilege: checkout only reads. Deploy authenticates with the
+# CLOUDFLARE_API_TOKEN secret, not with GITHUB_TOKEN.
+permissions:
+  contents: read
+
+# One run per branch/PR; superseded PR runs are cancelled, main runs are not
+# (main deploys, and two uploads must not race).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Canonical + audio origins. Both have loopback defaults, so a check build
+    # without repository variables is valid; the deploy build is what needs the
+    # real ones (Docs/DEPLOY.md).
+    env:
+      PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+      PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+    steps:
+      # Actions are pinned to full commit SHAs with the version in a comment; a
+      # moving major tag would let an upstream push run in this repository.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --ignore-scripts
+
+      # --- static gates ------------------------------------------------------
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run check:names
+
+      # --- build -------------------------------------------------------------
+      # prebuild emits the render-blocking theme boot script from its TS source
+      # and fails if the copy is not plain JavaScript.
+      - run: npm run build
+
+      # --- size, coverage and no-inline gates on the built tree --------------
+      - run: npm run check:budgets
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: portal-dist
+          path: portal/dist
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+      PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --ignore-scripts
+
+      # Rebuild in the deploy environment: the artifact above came from a check
+      # build and must not be the thing that ships.
+      - name: Build deploy tree
+        run: npm run build
+
+      # Size-gate the bytes that are actually uploaded.
+      - run: npm run check:budgets
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "no Cloudflare secrets configured - skipping deploy (see Docs/DEPLOY.md)"
+            exit 0
+          fi
+          if [ -z "$PUBLIC_SITE_ORIGIN" ] || [ -z "$PUBLIC_AUDIO_ORIGIN" ]; then
+            echo "PUBLIC_SITE_ORIGIN / PUBLIC_AUDIO_ORIGIN are unset: the deployed tree would point at localhost"
+            exit 1
+          fi
+          npx --no-install wrangler pages deploy portal/dist --project-name pochimusic-portal

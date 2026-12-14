@@ -1,0 +1,72 @@
+---
+// Mood page (SPEC §5): every track of one mood, as a grid. Only moods with
+// tracks exist: a mood page with nothing on it is a dead end.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import MoodChip from '../../components/MoodChip.astro';
+import SleeveCard from '../../components/SleeveCard.astro';
+import {
+  MOODS,
+  MOOD_LABELS,
+  audioOriginFromEnv,
+  audioSrc,
+  type Mood,
+} from '../../../../shared/tracks.ts';
+import { coverDataUrl } from '../../../../shared/cover.ts';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('tracks');
+  const present = new Set(entries.map((entry) => entry.data.mood));
+  return MOODS.filter((mood) => present.has(mood)).map((mood) => ({ params: { slug: mood } }));
+}
+
+const { slug } = Astro.params as { slug: Mood };
+const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const entries = await getCollection('tracks');
+const tracks = entries
+  .filter((entry) => entry.data.mood === slug)
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    durationSec: entry.data.durationSec,
+    cover: coverDataUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }))
+  .sort((a, b) => a.slug.localeCompare(b.slug));
+
+const label = MOOD_LABELS[slug];
+const description = `${tracks.length} free ${label.toLowerCase()} tracks. Tap a sleeve and it plays in this page.`;
+---
+
+<Base title={`${label} music — PochiMusic`} description={description} canonical={`/mood/${slug}/`}>
+  <div class="track-head">
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
+  </div>
+
+  <div class="page-head">
+    <p class="eyebrow">Mood</p>
+    <h1 class="display display-2">{label}</h1>
+    <p class="lede">{tracks.length} tracks. {label} is one of eight moods; pick another any time.</p>
+  </div>
+
+  <nav class="chips" aria-label="Moods">
+    {MOODS.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} current={mood === slug} />)}
+  </nav>
+
+  <ul class="grid">
+    {
+      tracks.map((track, i) => (
+        <SleeveCard
+          slug={track.slug}
+          title={track.title}
+          mood={slug}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          audio={track.audio}
+          position={i + 1}
+          index={i}
+        />
+      ))
+    }
+  </ul>
+</Base>

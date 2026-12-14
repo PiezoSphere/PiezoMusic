@@ -1,0 +1,146 @@
+/* Design tokens.
+   Shared values are the ancestor portal's real values verbatim (Docs/DESIGN.md
+   says the ancestor wins on every shared token: cream paper, sun yellow, ink,
+   radius, border, type family). The music tokens at the bottom are the only
+   additions.
+   No shadows, no gradients, no filters anywhere in this design system. */
+
+@font-face {
+  font-family: "Archivo Black";
+  src: url("/fonts/archivo-black-subset.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-var-subset.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Palette (ancestor, verbatim) */
+  --paper: #FFF4E6;
+  --ink: #221B16;
+  --sun: #FFC84A;
+  --sun-ink: #221B16;
+  --card: #FFF9F0;
+  --muted: #5A4A3A;
+  --hairline: rgba(34, 27, 22, 0.18);
+
+  /* Shape */
+  --radius-card: 20px;
+  --radius-thumb: 14px;
+  --radius-stage: 24px;
+  --radius-pill: 999px;
+  --border: 2px solid var(--ink);
+
+  /* Spacing */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Type */
+  --font-display: "Archivo Black", "Arial Black", system-ui, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Type scale. The display face is 400 only (it has one weight), display-only,
+     and never set below 24px: the smallest display step is the 24px floor. */
+  --type-display-1: clamp(40px, 9vw, 112px);
+  --type-display-2: clamp(32px, 7vw, 64px);
+  --type-display-3: clamp(24px, 4vw, 36px);
+  --type-numeral: clamp(32px, 3.8vw, 48px);
+  --type-heading: 20px;
+  --type-body: 16px;
+  --type-meta: 14px;
+  --type-label: 12px;
+  --type-label-mini: 11px;
+
+  /* Measure in em, never ch: in these faces ch is the advance of "0", so a ch
+     measure silently renders 20-25% longer lines than the number suggests. */
+  --measure-prose: 30em;
+  --measure-hint: 28em;
+
+  /* Focus ring: 3px, offset 2 (DESIGN §9). Ink on paper, sun in the dark. */
+  --focus: #221B16;
+
+  --maxw: 1200px;
+}
+
+[data-theme="dark"] {
+  --paper: #17130F;
+  --ink: #FFF1E0;
+  --card: #1F1A16;
+  --muted: #D8C6AF;
+  --hairline: rgba(255, 241, 224, 0.22);
+  --focus: #FFC84A;
+}
+
+/* ---------------------------------------------------------------------------
+   Music tokens (the only additions; everything above is shared with the
+   ancestor).
+
+   Eight mood tints, one per mood: the mood is this site's colour system, so a
+   tint is used on that mood's cards, chips, now-playing ground and cover art.
+   Light values are DESIGN §2 verbatim.
+
+   Dark values are derived by the ancestor's rule -- 22 % of the tint mixed into
+   the card colour #1F1A16 -- and then nudged, because at a flat 22 % all eight
+   moods collapse into one 13-value grey band (chill #424647, focus #484147,
+   happy #504630, romantic #4F4041, sad #444342, workout #50423A, festive
+   #4E3D34, sleep #42473F): chill/focus and chill/sleep are within 8 per channel
+   of each other and read as the same colour. Nudge rule: scale each mood's tint
+   contribution by k in 0.25 steps, taking the smallest k that puts the mood at
+   least 9 per channel away from every mood already accepted (greedy in the
+   MOODS order):
+     chill k=1 #424647, focus k=1.25 #524B53, happy k=1 #504630,
+     romantic k=1 #4F4041, sad k=1.5 #575759, workout k=1.25 #5D4C43,
+     festive k=1 #4E3D34, sleep k=1.25 #4B534A.
+   tests/tracks.test.ts re-checks that separation, so a later edit cannot
+   quietly collapse two moods again. Text on a mood fill is always --ink
+   (DESIGN §2), which clears 4.5:1 in both themes.
+   --------------------------------------------------------------------------- */
+/* A record is black in both themes: the disc is an object, not a surface, so it
+   does not follow --ink. The groove line is a fixed light tint for the same
+   reason (a --paper groove would vanish on a dark page). */
+:root {
+  --vinyl: #221B16;
+  --vinyl-groove: rgba(255, 244, 230, 0.4);
+  --mood-chill: #BFE0F5;
+  --mood-focus: #D9CCF5;
+  --mood-happy: #FFE08A;
+  --mood-romantic: #F8C8D8;
+  --mood-sad: #C9D4E0;
+  --mood-workout: #FFD0B8;
+  --mood-festive: #F6B8A0;
+  --mood-sleep: #BFE8D2;
+}
+
+[data-theme="dark"] {
+  --mood-chill: #424647;
+  --mood-focus: #524B53;
+  --mood-happy: #504630;
+  --mood-romantic: #4F4041;
+  --mood-sad: #575759;
+  --mood-workout: #5D4C43;
+  --mood-festive: #4E3D34;
+  --mood-sleep: #4B534A;
+}
+
+/* One utility per mood: the chip, the card eyebrow dot and the now-playing
+   ground all set their background through these, so a mood is one class. */
+.tint-chill { background: var(--mood-chill); }
+.tint-focus { background: var(--mood-focus); }
+.tint-happy { background: var(--mood-happy); }
+.tint-romantic { background: var(--mood-romantic); }
+.tint-sad { background: var(--mood-sad); }
+.tint-workout { background: var(--mood-workout); }
+.tint-festive { background: var(--mood-festive); }
+.tint-sleep { background: var(--mood-sleep); }

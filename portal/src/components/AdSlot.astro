@@ -1,0 +1,19 @@
+---
+// Reserved ad slot (SPEC §10, ADR-007). One slot per page, below the related
+// rail, fixed reserved height so nothing shifts when it fills. Built and OFF in
+// v1: no ad script is loaded, and the slot renders nothing at all unless
+// PUBLIC_AD_SLOT=on. Nothing third-party is requested before the first Play tap
+// while it is off.
+interface Props {
+  variant?: 'banner';
+}
+
+const { variant = 'banner' } = Astro.props;
+const enabled = (process.env.PUBLIC_AD_SLOT ?? '').trim() === 'on';
+---
+
+{enabled && (
+  <aside class="ad-slot" data-ad-slot={variant} aria-label="Advertisement">
+    <span class="ad-label">Ad</span>
+  </aside>
+)}

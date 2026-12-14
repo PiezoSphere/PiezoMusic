@@ -1,0 +1,38 @@
+---
+// Takedown (SPEC §8): the promise is 48 hours, so the page states it and gives
+// one address. Placeholder contact until the owner names a domain (ADR-008).
+import Base from '../layouts/Base.astro';
+
+const description = 'How to report a track on PochiMusic. Reports are answered and content is removed within 48 hours.';
+---
+
+<Base title="Takedown — PochiMusic" description={description} canonical="/takedown/">
+  <div class="page-head">
+    <p class="eyebrow">Rights</p>
+    <h1 class="display display-2">Takedown</h1>
+    <p class="lede">If a track here is yours and should not be, tell us and it comes down within 48 hours.</p>
+  </div>
+
+  <div class="prose">
+    <h2>What to send</h2>
+    <p>Write to <a href="mailto:takedown@pochimusic.example">takedown@pochimusic.example</a> with:</p>
+    <ul>
+      <li>the track title, or the page address from the track page;</li>
+      <li>what you own in it, and how you can be reached;</li>
+      <li>anything that helps confirm it, such as the original release or registration.</li>
+    </ul>
+
+    <h2>What happens next</h2>
+    <p>
+      The track is unpublished first and questions come later, so nothing stays up while we talk. You get an answer
+      either way, and the audio file is deleted from the media bucket as well, not just hidden.
+    </p>
+
+    <h2>Where the music comes from</h2>
+    <p>
+      Two sources are allowed: generated tracks whose sounds are CC0, MIT, Unlicense or the generator's own, and
+      embeds from providers whose terms permit playback next to ads. Ripped and uploaded commercial recordings are not
+      allowed, and neither are non-commercial Creative Commons tracks.
+    </p>
+  </div>
+</Base>
