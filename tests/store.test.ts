@@ -25,6 +25,16 @@ describe('the pm record', () => {
     expect(parsePm('{"v":1,"theme":"dark","best":{"x":1}}')).toEqual({ v: 1, theme: 'dark' });
   });
 
+  it('carries the analytics opt-out, and only as a real boolean', () => {
+    expect(parsePm('{"v":1,"analytics":false}')).toEqual({ v: 1, analytics: false });
+    expect(parsePm('{"v":1,"theme":"dark","analytics":true}')).toEqual({ v: 1, theme: 'dark', analytics: true });
+    // strings and numbers are dropped: a record that says "false" in quotes is
+    // corrupt data, not an opt-out.
+    for (const raw of ['{"v":1,"analytics":"false"}', '{"v":1,"analytics":0}', '{"v":1,"analytics":null}']) {
+      expect(parsePm(raw), raw).toEqual({ v: 1 });
+    }
+  });
+
   it('survives corrupt or hostile input', () => {
     for (const raw of [null, '', 'not json', '[]', '"dark"', 'null', '42', '{"v":1,"theme":{}}']) {
       expect(parsePm(raw), String(raw)).toEqual({ v: 1 });

@@ -7,6 +7,9 @@
 export interface Pm {
   v: 1;
   theme?: 'light' | 'dark';
+  /** false = the reader said no to the (already off-by-default) analytics loader.
+   *  Only `false` is meaningful: absent means "no objection stated". */
+  analytics?: boolean;
 }
 
 export const PM_KEY = 'pm';
@@ -23,6 +26,7 @@ export function parsePm(raw: string | null): Pm {
     if (record.v !== 1) return { ...DEFAULT_PM };
     const out: Pm = { v: 1 };
     if (record.theme === 'light' || record.theme === 'dark') out.theme = record.theme;
+    if (typeof record.analytics === 'boolean') out.analytics = record.analytics;
     return out;
   } catch {
     return { ...DEFAULT_PM };

@@ -60,7 +60,12 @@ const description = empty
   : `${tracks.length} free ${label.toLowerCase()} tracks. Tap a sleeve and it plays in this page.`;
 ---
 
-<Base title={`${label} music — PochiMusic`} description={description} canonical={`/mood/${slug}/`}>
+<Base
+  title={`${label} music — PochiMusic`}
+  description={description}
+  canonical={`/mood/${slug}/`}
+  image={`/og/mood-${slug}.png`}
+>
   <div class="track-head">
     <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
   </div>

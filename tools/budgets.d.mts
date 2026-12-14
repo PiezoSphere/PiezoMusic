@@ -18,6 +18,12 @@ export declare function referencedScripts(html: string): string[];
 
 export declare function inlineViolations(html: string): string[];
 
+export declare function canonicalHrefs(html: string): string[];
+
+export declare function ogTitles(html: string): string[];
+
+export declare function sitemapPaths(xml: string): string[];
+
 export declare function internalLinks(html: string): string[];
 
 export declare function resolves(root: string, path: string): boolean;

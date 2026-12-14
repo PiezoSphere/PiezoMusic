@@ -19,10 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     # Canonical + audio origins. Both have loopback defaults, so a check build
     # without repository variables is valid; the deploy build is what needs the
-    # real ones (Docs/DEPLOY.md).
+    # real ones (Docs/DEPLOY.md). PUBLIC_GA_ID is optional and normally empty:
+    # unset means analytics is off (no script tag, no CSP allowance).
+    # PUBLIC_CONTACT_EMAIL is the address the trust pages print; while it is the
+    # placeholder the build prints a WARNING (Docs/TODO.md).
     env:
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
       PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+      PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       # Actions are pinned to full commit SHAs with the version in a comment; a
       # moving major tag would let an upstream push run in this repository.
@@ -42,10 +47,12 @@ jobs:
       # --- build -------------------------------------------------------------
       # prebuild emits the render-blocking theme boot script from its TS source
       # (failing if the copy is not plain JavaScript) and copies Walzer's
-      # THIRD_PARTY_NOTICES.txt into the public tree for /credits to link.
+      # THIRD_PARTY_NOTICES.txt and LICENSE into the public tree so /credits serves
+      # them itself. postbuild writes portal/dist/_headers — the shipped CSP and
+      # cache policy — and `npm run check:budgets` requires it to exist.
       # Build before the unit suite: several gates (dead links, budgets, page
-      # assertions) read portal/dist, and a test that silently skips on a clean
-      # checkout is a test that never runs in CI.
+      # assertions, _headers, sitemap, Open Graph card) read portal/dist, and a
+      # test that silently skips on a clean checkout never runs in CI.
       - run: npm run build
       - run: npm test
 
@@ -133,6 +140,8 @@ jobs:
     env:
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
       PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+      PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

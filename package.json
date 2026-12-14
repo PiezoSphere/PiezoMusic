@@ -11,6 +11,7 @@
     "dev": "astro dev --root portal",
     "prebuild": "node tools/boot.mjs && node tools/notices.mjs",
     "build": "astro build --root portal",
+    "postbuild": "node tools/config.mjs && node tools/headers.mjs",
     "preview": "astro preview --root portal",
     "typecheck": "tsc --noEmit -p tsconfig.json && astro check --root portal",
     "lint": "eslint .",

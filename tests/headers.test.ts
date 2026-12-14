@@ -1,0 +1,302 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  CACHE,
+  HEADERS_FILE,
+  audioOriginFromEnv,
+  cacheControlFor,
+  csp,
+  cspDirectives,
+  embedFrameOrigins,
+  headersFile,
+  htmlPatterns,
+  htmlPaths,
+  parseHeaderBlocks,
+  patternMatches,
+  readTracks,
+} from '../tools/headers.mjs';
+import { canonicalHrefs, inlineViolations, ogTitles, referencedScripts, walk } from '../tools/budgets.mjs';
+import { gaIdFromEnv } from '../tools/config.mjs';
+
+const DIST = 'portal/dist';
+const built = existsSync(join(DIST, 'index.html'));
+const readHeaders = (): string => (existsSync(HEADERS_FILE) ? readFileSync(HEADERS_FILE, 'utf8') : '');
+const pages = built ? walk(DIST, ['.html']).map((page) => page.slice(DIST.length + 1)) : [];
+const firstPage = built ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
+/** The measurement id the build on disk shipped, read from the document it wrote.
+ *  Taking it from `process.env` instead would test the shell, not the build. */
+const builtGaId = built
+  ? (/<html[^>]*data-analytics="([^"]+)"/.exec(firstPage)?.[1] ?? gaIdFromEnv(process.env.PUBLIC_GA_ID))
+  : null;
+/** The audio origin the build shipped: the origin of the first mp3 a card points
+ *  at, which is exactly the origin `media-src` has to allow. */
+const builtAudioOrigin = (() => {
+  const audio = /data-audio="(https?:\/\/[^"]+)"/.exec(firstPage)?.[1];
+  if (!audio) return audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+  try {
+    return new URL(audio).origin;
+  } catch {
+    return audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+  }
+})();
+
+/** Every directive of a policy, as `name -> sources`. */
+function directives(policy: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of policy.split(';')) {
+    const [name, ...sources] = part.trim().split(/\s+/);
+    if (name) out[name] = sources.join(' ');
+  }
+  return out;
+}
+
+describe('the CSP with analytics off (the default build)', () => {
+  const policy = directives(csp({ gaId: null }));
+
+  it('states every directive exactly once, in one header value', () => {
+    const names = cspDirectives({ gaId: null }).map((directive) => directive.split(' ')[0]);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toContain('default-src');
+    expect(names).toContain('frame-ancestors');
+  });
+
+  it('allows this origin only for script, style and connections', () => {
+    expect(policy['default-src']).toBe("'self'");
+    expect(policy['script-src']).toBe("'self'");
+    expect(policy['style-src']).toBe("'self'");
+    expect(policy['connect-src']).toBe("'self'");
+  });
+
+  it('names no Google host anywhere in the policy', () => {
+    // An unset PUBLIC_GA_ID must not widen the policy by one origin: the built
+    // pages request nothing third-party, so the policy says nothing third-party.
+    expect(csp({ gaId: null })).not.toMatch(/google/i);
+  });
+
+  it('allows data: images (the sleeves are data URLs) and no objects, bases or forms', () => {
+    expect(policy['img-src']).toBe("'self' data:");
+    expect(policy['object-src']).toBe("'none'");
+    expect(policy['base-uri']).toBe("'none'");
+    expect(policy['form-action']).toBe("'none'");
+    expect(policy['frame-ancestors']).toBe("'none'");
+  });
+
+  it('blocks every iframe while no embed provider is used', () => {
+    expect(policy['frame-src']).toBe("'none'");
+  });
+});
+
+describe('the CSP with analytics on', () => {
+  const policy = directives(csp({ gaId: 'G-ABC123XYZ' }));
+
+  it('adds gtag.js to script-src and the collection hosts to connect-src', () => {
+    expect(policy['script-src']).toBe("'self' https://www.googletagmanager.com");
+    expect(policy['connect-src']).toBe(
+      "'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com",
+    );
+  });
+
+  it('keeps style-src, frame-src and the rest untouched', () => {
+    expect(policy['style-src']).toBe("'self'");
+    expect(policy['frame-src']).toBe("'none'");
+    expect(policy['object-src']).toBe("'none'");
+  });
+
+  it('stays self-only when the id is not a GA4 id', () => {
+    for (const value of ['', 'UA-1234-1', 'GTM-ABC123', 'G-', 'tracking', 'G-ABC 123']) {
+      expect(csp({ gaId: value }), value).not.toMatch(/google/i);
+    }
+  });
+});
+
+describe('media-src and the audio origin', () => {
+  it('names the origin of PUBLIC_AUDIO_ORIGIN, without the path prefix', () => {
+    const origin = audioOriginFromEnv('https://audio.pochimusic.com/audio');
+    expect(origin).toBe('https://audio.pochimusic.com');
+    expect(directives(csp({ audioOrigin: origin }))['media-src']).toBe("'self' https://audio.pochimusic.com");
+  });
+
+  it('falls back to the loopback origin a build without the variable uses', () => {
+    expect(audioOriginFromEnv(undefined)).toBe('http://localhost:4321');
+    expect(audioOriginFromEnv('')).toBe('http://localhost:4321');
+    expect(audioOriginFromEnv('not a url')).toBe('http://localhost:4321');
+    expect(audioOriginFromEnv('ftp://audio.example.com')).toBe('http://localhost:4321');
+  });
+
+  it('keeps a port, because R2 dev hosts and local servers have one', () => {
+    expect(audioOriginFromEnv('http://127.0.0.1:8787/audio')).toBe('http://127.0.0.1:8787');
+  });
+});
+
+describe('frame-src and the embed ledger', () => {
+  it('lists the origin of every embed URL the catalog actually uses', () => {
+    const origins = embedFrameOrigins([
+      { embed: { url: 'https://bandcamp.com/EmbeddedPlayer/track=1' } },
+      { embed: { url: 'https://bandcamp.com/EmbeddedPlayer/track=2' } },
+      { embed: { url: 'not a url' } },
+      { kind: 'walzer' },
+    ]);
+    expect(origins).toEqual(['https://bandcamp.com']);
+    expect(directives(csp({ frameOrigins: origins }))['frame-src']).toBe('https://bandcamp.com');
+  });
+
+  it('is the catalog, not the ledger: no embed tracks means no iframe at all', () => {
+    expect(embedFrameOrigins([])).toEqual([]);
+    expect(directives(csp({ frameOrigins: [] }))['frame-src']).toBe("'none'");
+  });
+});
+
+describe('cache policy patterns', () => {
+  it('turns a directory index into its URL and leaves a file page alone', () => {
+    expect(htmlPaths(['index.html', 'credits/index.html', 'track/a/index.html', '404.html'])).toEqual([
+      '/',
+      '/404.html',
+      '/credits/',
+      '/track/a/',
+    ]);
+  });
+
+  it('collapses a route family of three or more pages into one wildcard', () => {
+    const patterns = htmlPatterns(['index.html', 'credits/index.html', 'track/a/index.html', 'track/b/index.html', 'track/c/index.html']);
+    expect(patterns).toEqual(['/', '/credits/', '/track/*']);
+    expect(patterns).not.toContain('/track/a/');
+  });
+
+  it('matches one and two page families literally, so a stray route cannot hide', () => {
+    expect(htmlPatterns(['index.html', 'a/index.html', 'b/index.html'])).toEqual(['/', '/a/', '/b/']);
+  });
+
+  it('matches paths the way Cloudflare Pages matches them', () => {
+    expect(patternMatches('/track/*', '/track/a/')).toBe(true);
+    // `*` is zero or more characters, so a wildcard also matches its own prefix.
+    expect(patternMatches('/track/*', '/track/')).toBe(true);
+    expect(patternMatches('/', '/')).toBe(true);
+    expect(patternMatches('/credits/', '/credits')).toBe(false);
+    expect(patternMatches('/a.b', '/axb')).toBe(false);
+  });
+});
+
+describe('the generated file', () => {
+  const text = headersFile({
+    pages: ['index.html', 'credits/index.html', 'track/a/index.html', 'track/b/index.html', 'track/c/index.html'],
+    gaId: null,
+    audioOrigin: 'https://audio.example.com',
+  });
+  const blocks = parseHeaderBlocks(text);
+
+  it('carries the security headers on every path', () => {
+    const global = blocks.find((block) => block.pattern === '/*');
+    expect(global?.headers['x-content-type-options']).toBe('nosniff');
+    expect(global?.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(global?.headers['permissions-policy']).toContain('camera=()');
+    expect(global?.headers['permissions-policy']).toContain('microphone=()');
+    expect(global?.headers['permissions-policy']).toContain('geolocation=()');
+    expect(global?.headers['content-security-policy']).toBe(csp({ audioOrigin: 'https://audio.example.com' }));
+  });
+
+  it('gives hashed assets a year and the HTML a short browser TTL with a long edge TTL', () => {
+    expect(cacheControlFor('/_astro/x.js', blocks)).toBe(CACHE.asset);
+    expect(CACHE.asset).toContain('immutable');
+    expect(cacheControlFor('/credits/', blocks)).toBe(CACHE.html);
+    expect(CACHE.html).toBe('public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400, must-revalidate');
+  });
+
+  it('gives fonts a year, the notice texts an hour and the headers file no caching', () => {
+    expect(cacheControlFor('/fonts/inter-var-subset.woff2', blocks)).toBe(CACHE.font);
+    expect(CACHE.font).toContain('max-age=31536000');
+    expect(cacheControlFor('/notices/walzer-LICENSE.txt', blocks)).toBe(CACHE.text);
+    expect(cacheControlFor('/_headers', blocks)).toBe(CACHE.none);
+  });
+
+  it('covers every page it was given, and nothing it was not', () => {
+    for (const path of ['/', '/credits/', '/track/a/', '/track/b/', '/track/c/']) {
+      expect(cacheControlFor(path, blocks), path).toBe(CACHE.html);
+    }
+    expect(cacheControlFor('/no-such-page/', blocks)).toBeNull();
+  });
+
+  it('parses back into blocks that a host could apply', () => {
+    expect(blocks.length).toBeGreaterThan(5);
+    expect(blocks.every((block) => block.pattern.startsWith('/'))).toBe(true);
+    for (const block of blocks) expect(Object.keys(block.headers).length, block.pattern).toBeGreaterThan(0);
+  });
+});
+
+describe('the shipped tree', () => {
+  it.skipIf(!built)('has a _headers file with a policy for the build that produced it', () => {
+    const text = readHeaders();
+    expect(text).not.toBe('');
+    // The same inputs the build had: a policy that ignores the build's own
+    // PUBLIC_GA_ID would be exactly the drift this file exists to prevent.
+    const expected = csp({
+      gaId: builtGaId,
+      audioOrigin: builtAudioOrigin,
+      frameOrigins: embedFrameOrigins(readTracks()),
+    });
+    expect(text).toContain(`Content-Security-Policy: ${expected}`);
+  });
+
+  it.skipIf(!built)('gives every built page a Cache-Control rule', () => {
+    const blocks = parseHeaderBlocks(readHeaders());
+    for (const path of htmlPaths(pages)) expect(cacheControlFor(path, blocks), path).toBe(CACHE.html);
+  });
+
+  it.skipIf(!built)('keeps every built page free of inline sinks the CSP would block', () => {
+    for (const page of walk(DIST, ['.html'])) {
+      expect(inlineViolations(readFileSync(page, 'utf8')), page).toEqual([]);
+    }
+  });
+
+  it.skipIf(!built)('has one canonical and one og:title on every page', () => {
+    for (const page of walk(DIST, ['.html'])) {
+      const html = readFileSync(page, 'utf8');
+      expect(canonicalHrefs(html), page).toHaveLength(1);
+      expect(ogTitles(html), page).toHaveLength(1);
+    }
+  });
+
+  it.skipIf(!built)('is exactly what the generator produces for this tree', () => {
+    // The file on disk has to be the generator's output, not an edit: if someone
+    // hand-tunes a header the next build would silently drop it, and if the
+    // generator changes without a rebuild the shipped policy is stale.
+    const expected = headersFile({
+      pages,
+      gaId: builtGaId,
+      audioOrigin: builtAudioOrigin,
+      frameOrigins: embedFrameOrigins(readTracks()),
+    });
+    expect(readHeaders()).toBe(expected);
+  });
+});
+
+describe('analytics in the built HTML', () => {
+  const html = built ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
+  const analyticsEnabled = /data-analytics=/.test(html);
+  /** Module scripts whose file name is the analytics loader. */
+  const loaderTags = (source: string): string[] => referencedScripts(source).filter((src) => /Analytics\.astro/.test(src));
+
+  it.skipIf(!built || analyticsEnabled)('with PUBLIC_GA_ID unset: no gtag.js, no loader, no CSP allowance', () => {
+    for (const page of walk(DIST, ['.html'])) {
+      const source = readFileSync(page, 'utf8');
+      expect(source, page).not.toMatch(/googletagmanager|google-analytics/);
+      expect(loaderTags(source), page).toEqual([]);
+    }
+    expect(readHeaders()).not.toMatch(/google/i);
+  });
+
+  it.skipIf(!built || !analyticsEnabled)('with PUBLIC_GA_ID set: one local loader per page and the GA hosts in the policy', () => {
+    // The pair above and below split on whether the build on disk carries a
+    // measurement id, so one of the two always runs and neither can pass by
+    // pretending the other case does not exist.
+    for (const page of walk(DIST, ['.html'])) {
+      const source = readFileSync(page, 'utf8');
+      expect(loaderTags(source), page).toHaveLength(1);
+      // The loader is local: the only third-party origin in the document is the
+      // data attribute's value, never a script src.
+      expect(source).toMatch(/<html[^>]*data-analytics="G-[A-Z0-9]+"/);
+      for (const src of referencedScripts(source)) expect(src.startsWith('/'), src).toBe(true);
+    }
+    expect(readHeaders()).toContain('https://www.googletagmanager.com');
+  });
+});

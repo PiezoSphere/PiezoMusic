@@ -9,7 +9,7 @@
 //
 // No innerHTML and no inline script: the shipped CSP is script-src 'self' with
 // no 'unsafe-inline', and every row is built with createElement/textContent.
-import { clock, normalize, rank, type SearchDoc } from './search-core.ts';
+import { clock, normalize, queryFromSearch, rank, type SearchDoc } from './search-core.ts';
 
 const INDEX_URL = '/search.json';
 const DEBOUNCE_MS = 80;
@@ -273,8 +273,17 @@ function init(): void {
   if (!part) return;
   // A fresh page (or a ClientRouter swap) starts from the server-rendered rails.
   showRails(part);
+  // `/?q=rain` is the target of the site's SearchAction (shared/seo.ts): a page
+  // opened with a query was opened to search, so it searches. This is the only
+  // path that fetches the index without a focus or a keystroke; an ordinary page
+  // load still requests nothing.
+  const initial = queryFromSearch(window.location.search);
   bind(part);
   bindKeys();
+  if (initial && !part.input.value) {
+    part.input.value = initial;
+    run(part);
+  }
 }
 
 // ClientRouter fires astro:page-load on the first load and after every soft

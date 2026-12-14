@@ -23,6 +23,7 @@ import {
   type TrackKind,
 } from '../../../../shared/tracks.ts';
 import { coverDataUrl } from '../../../../shared/cover.ts';
+import { trackSchema } from '../../../../shared/seo.ts';
 import providersFile from '../../../../content/providers.json';
 
 export async function getStaticPaths() {
@@ -38,6 +39,7 @@ export async function getStaticPaths() {
     tags: entry.data.tags,
     durationSec: entry.data.durationSec,
     aiLabel: entry.data.aiLabel,
+    createdOn: entry.data.createdOn,
     kind: entry.data.kind,
     // The schema is a discriminated union (content.config.ts), so the embed
     // fields only exist when kind === 'embed'. Reading them off the union used to
@@ -68,6 +70,7 @@ interface TrackView {
   tags: string[];
   durationSec: number;
   aiLabel: boolean;
+  createdOn: string;
   kind: TrackKind;
   provider?: string | undefined;
   providerName?: string | undefined;
@@ -80,6 +83,19 @@ const { track, related } = Astro.props as { track: TrackView; related: TrackView
 
 const canonical = `/track/${track.slug}/`;
 const description = `${track.title}, a ${track.durationSec}-second ${track.mood} track. Free to play, no account, no autoplay.`;
+// Structured data for the recording and the trail that leads here. The audio URL
+// is the one the page plays, so a search result points at the same file.
+const structuredData = trackSchema({
+  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
+  slug: track.slug,
+  title: track.title,
+  mood: track.mood,
+  durationSec: track.durationSec,
+  description,
+  datePublished: track.createdOn,
+  audioUrl: track.kind === 'walzer' ? track.audio : undefined,
+  embedUrl: track.kind === 'embed' ? track.embedUrl : undefined,
+});
 // One sentence, no CMS field names: the old hint read "2:00 · Instrumental · EN ·
 // tags: lofi, rain, swung" — a third duration, an ALL-CAPS language code, a
 // field label and a bullet list. The duration and mood chips are already on the
@@ -89,7 +105,15 @@ const tagLine = track.tags.length > 0 ? ` Tagged ${sentenceList(track.tags)}.` :
 const hint = `${kindLine}.${tagLine}`;
 ---
 
-<Base title={`${track.title} — PochiMusic`} description={description} canonical={canonical}>
+<Base
+  title={`${track.title} — PochiMusic`}
+  description={description}
+  canonical={canonical}
+  ogType="music.song"
+  image={`/og/track-${track.slug}.png`}
+  imageAlt={`The sleeve for ${track.title}: a record on a ${track.mood} card`}
+  structuredData={structuredData}
+>
   <div class="track-head">
     <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
   </div>
