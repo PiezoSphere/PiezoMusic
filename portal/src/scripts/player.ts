@@ -207,8 +207,15 @@ function render(): void {
     element.setAttribute('aria-pressed', isCurrent && playing ? 'true' : 'false');
   }
 
+  // The mini-player is a shortcut back to the player, not a second copy of it:
+  // on the track page that already shows this track it only covers the
+  // transport it duplicates (it sits 45px into the Play button at 360x640).
   const mini = q<HTMLElement>('[data-mini]');
-  if (mini) mini.hidden = !current.miniVisible;
+  if (mini) {
+    const ownTrack = q<HTMLElement>('[data-now-playing]')?.dataset.slug ?? '';
+    const onOwnTrackPage = ownTrack !== '' && ownTrack === current.slug;
+    mini.hidden = !current.miniVisible || onOwnTrackPage;
+  }
 
   const miniTitle = q<HTMLElement>('[data-mini-title]');
   if (miniTitle) miniTitle.textContent = current.title;
@@ -223,6 +230,10 @@ function render(): void {
 
   for (const button of document.querySelectorAll<HTMLElement>('[data-player-toggle]')) {
     button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    // The icon swap is keyed on aria-pressed, so the attribute is not decoration:
+    // leaving it false showed a Play triangle on a playing track and told a
+    // screen reader the toggle was unpressed while its name said "Pause".
+    button.setAttribute('aria-pressed', playing ? 'true' : 'false');
   }
 
   // Before anything is selected the page's own markup is the truth: a track page
@@ -284,6 +295,17 @@ function wire(): void {
   audio.__pm.wired = true;
 
   audio.addEventListener('play', () => dispatch({ type: 'playing' }));
+  // `waiting` puts the state back to loading while the buffer refills, so
+  // something has to leave loading again or the disc never spins and the
+  // Play/Pause label never flips. `playing` is that event: it fires on the
+  // first audible frame and again after every stall or seek.
+  audio.addEventListener('playing', () => dispatch({ type: 'playing' }));
+  // Some browsers resume a seeked track without a fresh `playing` event when
+  // the data was already buffered; canplay covers that, but only while the
+  // element is actually unpaused (canplay also fires for a paused load).
+  audio.addEventListener('canplay', () => {
+    if (!audio.paused) dispatch({ type: 'playing' });
+  });
   audio.addEventListener('pause', () => {
     if (!audio.ended) dispatch({ type: 'pause' });
   });

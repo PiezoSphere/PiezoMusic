@@ -110,9 +110,30 @@
 /* A record is black in both themes: the disc is an object, not a surface, so it
    does not follow --ink. The groove line is a fixed light tint for the same
    reason (a --paper groove would vanish on a dark page). */
+/* A record is black in both themes: the disc is an object, not a surface, so it
+   does not follow --ink. The groove line is a fixed light tint for the same
+   reason (a --paper groove would vanish on a dark page). --disc-spin is 33 1/3
+   rpm: one turn in 1.8 s is the real speed, 4 s keeps the off-centre mark
+   readable on a still frame without strobing. */
 :root {
   --vinyl: #221B16;
   --vinyl-groove: rgba(255, 244, 230, 0.4);
+  --disc-spin: 4s;
+  /* The record label keeps the LIGHT mood tint in both themes: in dark mode the
+     mood token is a near-black grey (see the note above), and a grey label on a
+     black record is not a label. Same for the dark chip border (S11). */
+  --mood-disc-chill: #BFE0F5;
+  --mood-disc-focus: #D9CCF5;
+  --mood-disc-happy: #FFE08A;
+  --mood-disc-romantic: #F8C8D8;
+  --mood-disc-sad: #C9D4E0;
+  --mood-disc-workout: #FFD0B8;
+  --mood-disc-festive: #F6B8A0;
+  --mood-disc-sleep: #BFE8D2;
+  /* The scrubber track: a UI boundary needs >= 3:1 against the page (WCAG
+     1.4.11). --hairline measured 1.44:1; these two mixes measure 3.73:1 in
+     light and 6.31:1 in dark. */
+  --track-bg: color-mix(in srgb, var(--ink) 55%, var(--paper));
   --mood-chill: #BFE0F5;
   --mood-focus: #D9CCF5;
   --mood-happy: #FFE08A;
@@ -124,6 +145,7 @@
 }
 
 [data-theme="dark"] {
+  --track-bg: color-mix(in srgb, var(--ink) 60%, var(--card));
   --mood-chill: #424647;
   --mood-focus: #524B53;
   --mood-happy: #504630;
@@ -134,13 +156,15 @@
   --mood-sleep: #4B534A;
 }
 
-/* One utility per mood: the chip, the card eyebrow dot and the now-playing
-   ground all set their background through these, so a mood is one class. */
-.tint-chill { background: var(--mood-chill); }
-.tint-focus { background: var(--mood-focus); }
-.tint-happy { background: var(--mood-happy); }
-.tint-romantic { background: var(--mood-romantic); }
-.tint-sad { background: var(--mood-sad); }
-.tint-workout { background: var(--mood-workout); }
-.tint-festive { background: var(--mood-festive); }
-.tint-sleep { background: var(--mood-sleep); }
+/* One utility per mood: the chip, the sleeve card, the now-playing ground and
+   the record label all read the mood from these, so a mood is one class.
+   --mood is the theme's fill, --mood-disc is the light tint that survives both
+   themes (record label, dark chip border). */
+.tint-chill { --mood: var(--mood-chill); --mood-disc: var(--mood-disc-chill); background: var(--mood-chill); }
+.tint-focus { --mood: var(--mood-focus); --mood-disc: var(--mood-disc-focus); background: var(--mood-focus); }
+.tint-happy { --mood: var(--mood-happy); --mood-disc: var(--mood-disc-happy); background: var(--mood-happy); }
+.tint-romantic { --mood: var(--mood-romantic); --mood-disc: var(--mood-disc-romantic); background: var(--mood-romantic); }
+.tint-sad { --mood: var(--mood-sad); --mood-disc: var(--mood-disc-sad); background: var(--mood-sad); }
+.tint-workout { --mood: var(--mood-workout); --mood-disc: var(--mood-disc-workout); background: var(--mood-workout); }
+.tint-festive { --mood: var(--mood-festive); --mood-disc: var(--mood-disc-festive); background: var(--mood-festive); }
+.tint-sleep { --mood: var(--mood-sleep); --mood-disc: var(--mood-disc-sleep); background: var(--mood-sleep); }

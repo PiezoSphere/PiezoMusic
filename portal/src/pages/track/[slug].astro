@@ -17,8 +17,8 @@ import AdSlot from '../../components/AdSlot.astro';
 import {
   audioOriginFromEnv,
   audioSrc,
-  formatDuration,
   relatedTracks,
+  sentenceList,
   type Mood,
   type TrackKind,
 } from '../../../../shared/tracks.ts';
@@ -75,6 +75,13 @@ const { track, related } = Astro.props as { track: TrackView; related: TrackView
 
 const canonical = `/track/${track.slug}/`;
 const description = `${track.title}, a ${track.durationSec}-second ${track.mood} track. Free to play, no account, no autoplay.`;
+// One sentence, no CMS field names: the old hint read "2:00 · Instrumental · EN ·
+// tags: lofi, rain, swung" — a third duration, an ALL-CAPS language code, a
+// field label and a bullet list. The duration and mood chips are already on the
+// page above this line.
+const kindLine = track.kind === 'walzer' ? 'Instrumental' : 'Plays in an embedded player';
+const tagLine = track.tags.length > 0 ? ` Tagged ${sentenceList(track.tags)}.` : '';
+const hint = `${kindLine}.${tagLine}`;
 ---
 
 <Base title={`${track.title} — PochiMusic`} description={description} canonical={canonical}>
@@ -82,37 +89,38 @@ const description = `${track.title}, a ${track.durationSec}-second ${track.mood}
     <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
   </div>
 
-  {
-    track.kind === 'embed' && track.provider && track.embedUrl ? (
-      <EmbedFacade
-        title={track.title}
-        titleLocal={track.titleLocal}
-        mood={track.mood}
-        durationSec={track.durationSec}
-        cover={track.cover}
-        aiLabel={track.aiLabel}
-        provider={track.provider}
-        providerName={track.providerName ?? track.provider}
-        url={track.embedUrl}
-      />
-    ) : (
-      <NowPlaying
-        slug={track.slug}
-        title={track.title}
-        titleLocal={track.titleLocal}
-        mood={track.mood}
-        durationSec={track.durationSec}
-        cover={track.cover}
-        audio={track.audio}
-        aiLabel={track.aiLabel}
-      />
-    )
-  }
+  <!-- The player and its title share one centred column, so the title never
+       left-aligns against a centred stage. -->
+  <div class="track-col">
+    {
+      track.kind === 'embed' && track.provider && track.embedUrl ? (
+        <EmbedFacade
+          title={track.title}
+          titleLocal={track.titleLocal}
+          mood={track.mood}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          aiLabel={track.aiLabel}
+          provider={track.provider}
+          providerName={track.providerName ?? track.provider}
+          url={track.embedUrl}
+        />
+      ) : (
+        <NowPlaying
+          slug={track.slug}
+          title={track.title}
+          titleLocal={track.titleLocal}
+          mood={track.mood}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          audio={track.audio}
+          aiLabel={track.aiLabel}
+        />
+      )
+    }
 
-  <p class="hint">
-    {formatDuration(track.durationSec)} · {track.kind === 'walzer' ? 'Instrumental' : `Embedded (${track.providerName ?? track.provider})`} ·
-    {track.language.toUpperCase()} · tags: {track.tags.join(', ')}
-  </p>
+    <p class="hint">{hint}</p>
+  </div>
 
   {
     related.length > 0 && (
@@ -135,6 +143,7 @@ const description = `${track.title}, a ${track.durationSec}-second ${track.mood}
               index={i}
               kind={item.kind}
               providerName={item.providerName}
+              showMood
             />
           ))}
         </ul>

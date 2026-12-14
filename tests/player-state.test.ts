@@ -62,6 +62,41 @@ describe('player reducer', () => {
     expect(reduce(initialPlayerState, { type: 'scrub', positionSec: 30 })).toEqual(initialPlayerState);
   });
 
+  it('a stall after play returns to playing, not to a frozen loading', () => {
+    // D1 as a reducer property: `waiting` puts the state back to `loading`, so
+    // without a `playing` event the site stays in loading while audio is audible
+    // (isPlaying false -> html[data-playing]="false" -> disc paused, label
+    // "Play" over a playing track). This is the transition player.ts must wire.
+    const stalled = run(initialPlayerState, { type: 'select', track: selection }, { type: 'playing' }, { type: 'loading' });
+    expect(stalled.status).toBe('loading');
+    expect(isPlaying(stalled)).toBe(false);
+
+    const resumed = run(stalled, { type: 'time', positionSec: 12 }, { type: 'playing' });
+    expect(resumed.status).toBe('playing');
+    expect(isPlaying(resumed)).toBe(true);
+    expect(resumed.positionSec).toBe(12);
+    expect(resumed.miniVisible).toBe(true);
+  });
+
+  it('a mid-track seek keeps the position and still reports playing', () => {
+    // A seek dispatches waiting->playing with no new `select`, so the position
+    // must survive the round trip (the transport shows it).
+    const playing = run(initialPlayerState, { type: 'select', track: selection }, { type: 'playing' }, {
+      type: 'time',
+      positionSec: 90,
+    });
+    const seeked = run(playing, { type: 'loading' }, { type: 'scrub', positionSec: 120 }, { type: 'playing' });
+    expect(seeked.status).toBe('playing');
+    expect(seeked.positionSec).toBe(120);
+    expect(seeked.slug).toBe('morning-haze');
+  });
+
+  it('loading is not playing: the spinner state must be left explicitly', () => {
+    const loading = run(initialPlayerState, { type: 'select', track: selection });
+    expect(loading.status).toBe('loading');
+    expect(isPlaying(loading)).toBe(false);
+  });
+
   it('ended parks at the end and stays paused', () => {
     const state = run(
       initialPlayerState,

@@ -236,15 +236,44 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** Five tilt classes, -1° to +1° (DESIGN §4 says ±1.5°; the ancestor's card
- *  device is ±1°, and the ancestor wins on shared shape). */
-export const TILT_CLASSES = ['tilt-a', 'tilt-b', 'tilt-c', 'tilt-d', 'tilt-e'] as const;
-export const TILT_DEGREES = [-1, -0.5, 0, 0.5, 1] as const;
+/** Tilt classes, -1° to +1° (DESIGN §4 says ±1.5°; the ancestor's card device is
+ *  ±1°, and the ancestor wins on shared shape). There is no 0° class: a card on
+ *  0° is a card where the device is invisible, and the old five-class list put 3
+ *  of the 5 catalog cards exactly there. */
+export const TILT_CLASSES = ['tilt-a', 'tilt-b', 'tilt-d', 'tilt-e'] as const;
+export const TILT_DEGREES = [-1, -0.5, 0.5, 1] as const;
 
-/** Deterministic tilt class for a slug: same slug, same class, every build. */
-export function slugTilt(slug: string): (typeof TILT_CLASSES)[number] {
-  const index = fnv1a(`pm-tilt:${slug}`) % TILT_CLASSES.length;
-  return TILT_CLASSES[index] as (typeof TILT_CLASSES)[number];
+/**
+ * Deterministic tilt. A rail or grid knows each card's position, so when `index`
+ * is supplied adjacent cards lean opposite ways (±1°) — the tilt is then a
+ * visible device on every row instead of a hash that can land on 0°. Without an
+ * index, the slug hash picks one of the four classes (never 0°).
+ */
+export function slugTilt(slug: string, index?: number): (typeof TILT_CLASSES)[number] {
+  if (index !== undefined && Number.isInteger(index) && index >= 0) {
+    return index % 2 === 0 ? 'tilt-a' : 'tilt-e';
+  }
+  const hash = fnv1a(`pm-tilt:${slug}`) % TILT_CLASSES.length;
+  return TILT_CLASSES[hash] as (typeof TILT_CLASSES)[number];
+}
+
+/** A mood label as it reads inside a sentence: `CHILL` -> `Chill`. DESIGN §3
+ *  keeps ALL CAPS for chips and eyebrows only. */
+export function moodInProse(label: string): string {
+  const lower = label.toLowerCase();
+  return `${lower.charAt(0).toUpperCase()}${lower.slice(1)}`;
+}
+
+/**
+ * `['lofi', 'rain', 'swung']` -> `lofi, rain and swung`. Used for the track hint,
+ * where a JSON-ish `a, b, c` list reads like a field dump rather than a sentence.
+ * Empty lists give '', one item gives itself, two items give `a and b`.
+ */
+export function sentenceList(items: readonly string[]): string {
+  const words = items.map((item) => item.trim()).filter(Boolean);
+  if (words.length <= 1) return words[0] ?? '';
+  if (words.length === 2) return `${words[0]} and ${words[1]}`;
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 }
 
 export function moodIndexOf(mood: Mood): number {

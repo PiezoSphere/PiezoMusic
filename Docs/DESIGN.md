@@ -1,8 +1,8 @@
 # DESIGN: Music portal
 
-Base: the same visual family as PochiGames (cream paper, yellow accent, heavy bold type, pastel sticker cards, light/dark toggle, ALL-CAPS chips, numbered eyebrow). The music variation changes the objects (sleeves, discs, tape), the colour logic (one pastel per mood) and the signature moment (the spinning disc).
+Base: the same visual family as the ancestor portal (cream paper, sun accent, heavy display type, pastel sticker cards, light/dark toggle, ALL-CAPS chips, numbered eyebrow). The music variation changes the objects (sleeves, discs, tape), the colour logic (one pastel per mood) and the signature moment (the spinning disc).
 
-IMPORTANT: token values below are PROPOSED from the PochiGames look. If PochiGames' DESIGN.md differs, its values win for every shared token (cream, yellow, ink, radius, border, shadow, type family). Only the music-specific tokens are new.
+IMPORTANT — the ancestor is PochiGameNext, and it has already won (ADR-013). The token values in §2–§4 are the ancestor's *shipped* values, not proposals: `portal/src/styles/tokens.css` is the authority and this document restates it. ADR-013 also deleted three rules this document used to carry (a 3px hard drop shadow, a 2px `--ink` outline on card bodies, and a ±1.5° tilt alternating down a row); where the two disagree, the code and the ADR are right and this file is the stale artifact. Only the music-specific tokens (mood tints, `--vinyl`, `--disc-spin`, `--track-bg`) are new.
 
 ## 1. Principles
 1. One memorable thing: the now-playing disc. Everything else stays quiet and consistent.
@@ -11,42 +11,80 @@ IMPORTANT: token values below are PROPOSED from the PochiGames look. If PochiGam
 4. Thumb first: the player lives at the bottom of the screen.
 5. Structure carries information: the numbered eyebrow is the track's real position in its row.
 
-## 2. Colour tokens (proposed)
+## 2. Colour tokens (the ancestor's values)
+
+Shared palette, verbatim from the ancestor (`tokens.css`):
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | #FFF4DC | #1D1A16 | Page background |
-| `--ink` | #1F1B16 | #FFF4DC | Text, outlines |
-| `--yellow` | #FFC72C | #FFC72C | Accent, progress bar, primary button |
-| `--surface` | #FFFFFF | #2A2621 | Player bar, sheets |
-| `--mood-chill` | #BFE0F5 | #35566B | Sky |
-| `--mood-focus` | #D9CCF5 | #4A3F73 | Lilac |
-| `--mood-happy` | #FFE08A | #7A5F12 | Butter |
-| `--mood-romantic` | #F8C8D8 | #7A3550 | Rose |
-| `--mood-sad` | #C9D4E0 | #3B4756 | Slate |
-| `--mood-workout` | #FFD0B8 | #7A3F22 | Peach |
-| `--mood-festive` | #F6B8A0 | #7A3225 | Coral |
-| `--mood-sleep` | #BFE8D2 | #2F5A47 | Mint |
+| `--paper` | `#FFF4E6` | `#17130F` | Page background |
+| `--ink` | `#221B16` | `#FFF1E0` | Text, outlines |
+| `--sun` | `#FFC84A` | `#FFC84A` | Accent, primary button, progress fill |
+| `--sun-ink` | `#221B16` | `#221B16` | Text on `--sun` |
+| `--card` | `#FFF9F0` | `#1F1A16` | Header pill, search field, mini-player, empty-state box |
+| `--muted` | `#5A4A3A` | `#D8C6AF` | Secondary text |
+| `--hairline` | `rgba(34,27,22,.18)` | `rgba(255,241,224,.22)` | Dividers only — it measures 1.44:1 and is not a UI boundary |
+| `--focus` | `#221B16` | `#FFC84A` | The 3px focus ring |
 
-Rules: text on a mood fill is always `--ink` (check contrast >= 4.5:1 in both themes). A mood colour never appears without its mood name next to it. Light/dark toggle persists in the browser only.
+**Mood is the colour system.** Eight light tints, one per mood:
+
+| Mood | Light | Dark | | Mood | Light | Dark |
+|---|---|---|---|---|---|---|
+| `--mood-chill` | `#BFE0F5` | `#424647` | | `--mood-workout` | `#FFD0B8` | `#5D4C43` |
+| `--mood-focus` | `#D9CCF5` | `#524B53` | | `--mood-festive` | `#F6B8A0` | `#4E3D34` |
+| `--mood-happy` | `#FFE08A` | `#504630` | | `--mood-sleep` | `#BFE8D2` | `#4B534A` |
+| `--mood-romantic` | `#F8C8D8` | `#4F4041` | | `--mood-sad` | `#C9D4E0` | `#575759` |
+
+Rules:
+- Text on a mood fill is always `--ink` (13.17:1 at the worst light tint, 7.59:1 at the worst dark one).
+- Dark tints are derived, not invented (ADR-014): 22% of the light tint over `#1F1A16`, then each mood's contribution scaled by the smallest factor that keeps it ≥9 per channel from every mood already accepted, because a flat 22% collapsed all eight into one grey band. A unit test re-checks the separation.
+- The eight dark tints are still near-black greys, so in dark mode the mood also rides on an edge: a chip's border is drawn in the mood's **light** tint (`--mood-disc-*`). A mood's chip and its cover art are then the same colour in both themes.
+- `--mood-disc-*` (the light tint, kept unthemed) is what the record label and the dark chip border use, and it is the one place a mood colour is allowed to be bright in dark mode.
+- A record is black in both themes: `--vinyl #221B16` and `--vinyl-groove rgba(255,244,230,.4)` do not follow `--ink`. A `--ink` disc outline turned the record cream in dark mode.
+- `--track-bg` is the scrubber's groove: `color-mix(in srgb, var(--ink) 55%, var(--paper))` in light (3.74:1) and 60% over `--card` in dark (6.77:1). `--hairline` was 1.44:1 and too faint for a control the reader is meant to grab.
+- A mood colour never appears without its mood name next to it (chips, eyebrows, the now-playing stage). Light/dark persists in the browser only.
 
 ## 3. Type
-- Display and UI: the same heavy family PochiGames uses. Body: the same body family.
-- Regional script: Noto Sans for the second language, bold weight for display, self-hosted and subset, `font-display: swap`, line-height 1.5 (scripts need more air). **Not in v1**: the launch language is English (ADR-017), so no regional face ships and English is set in the UI families above. This is the shape a second language would take.
-- Scale (mobile): display 40/44, title 24/28, body 16/24, chip 12/16 (ALL-CAPS, +4% tracking). Max line length 60 characters.
-- ALL-CAPS only for chips and the eyebrow, as in PochiGames. Everything else is sentence case.
+
+The scale is the ancestor's eight steps (ADR-036), adopted whole because it is the one place the two portals were both wrong: this document's 40/24/16/12 was a four-step wardrobe for a seven-role page.
+
+| Step | 390 | 768 | 1280 | Line-height | Weight | Tracking | Family | Roles here |
+|---|---|---|---|---|---|---|---|---|
+| `--type-display-1` | 40 | 69 | 112 | 1.02 | 400 | −0.03em | Archivo Black | not used in v1 (home h1 is step 2) |
+| `--type-display-2` | 32 | 53.8 | 64 | 1.02 | 400 | −0.03em | Archivo Black | page h1, the track title |
+| `--type-display-3` | 24 | 30.7 | 36 | 1.1 | 400 | −0.02em | Archivo Black | section h2 (rail headings, "Related") |
+| `--type-numeral` | 32 | 32 | 48 | 1.05 | 400 | −0.02em | Archivo Black | spare (no score on this portal) |
+| `--type-heading` | 20 | 20 | 20 | 1.35 | 600 | −0.01em | Inter | prose h2, optional local title |
+| `--type-body` | 16 | 16 | 16 | 1.5–1.6 | 400 | 0 | Inter | ledes, prose, buttons, sleeves' titles |
+| `--type-meta` | 14 | 14 | 14 | 1.3 | 600 | 0 | Inter | hint line, scrubber clock, footer links |
+| `--type-label` | 12 | 12 | 12 | 1.2 | 700 | 0.08em UPPER | Inter | eyebrow, chips, ad label, footer legal |
+| `--type-label-mini` | 11 | 11 | 11 | 1.2 | 700 | 0.06em UPPER | Inter | pill chips only (sleeve duration, ad badge) |
+
+Rules that travel with it:
+- **Archivo Black is display-only, always 400, and never set below 24px.** It never carries a text role. No synthesised bold: `font-synthesis: none`.
+- **The track title is step 2, not a section heading.** A track's own name must be the largest thing on its page: it is ≥1.33× the section h2 at every width (32 vs 24 at 360, 53.8 vs 30.7 at 768, 64 vs 36 at 1280).
+- **Measure is a token in `em`, never `ch`**: `--measure-prose: 30em`, `--measure-hint: 28em`. In these faces `ch` is the advance of "0", so a `ch` measure silently renders 20–25% longer lines than the number claims.
+- **Weight is meaning**: 400 body and display, 600 meta and headings, 700 labels, titles and buttons. Nothing above 700 ships.
+- **ALL CAPS belongs to chips and the eyebrow** (via `text-transform`), never to sentence case in a `<p>`.
+- Nothing in the reading column falls below the `--type-label` step: a 17px lede and an 11px footer sentence were both off this scale.
+- No regional script face in v1 (ADR-017): the launch language is English, and `titleLocal` stays optional in the schema.
 
 ## 4. Shape and surface
-- Radius: 16px sleeves, 8px small controls, pill chips.
-- Outline: 2px `--ink` on every sticker.
-- Shadow: one hard offset (3px 3px 0 `--ink`), no soft shadows.
-- Sleeves tilt by a fixed -1.5 / +1.5 degrees alternating along a row (static, never animated).
+
+- Radii: `--radius-card: 20px` (sleeves, cards, empty states), `--radius-thumb: 14px` (the sleeve art inside a card), `--radius-stage: 24px` (the now-playing stage), `--radius-pill: 999px` (header bar, buttons, chips, scrubber).
+- **No box shadows and no gradients anywhere.** Depth is not faked: the only "lift" is 2px of `translateY` on a hovered card, and only under `(pointer: fine)`.
+- **No ink outline on a card body.** A sticker is flat colour on paper: the sleeve art carries the ancestor's 3px **white** edge instead, and the two pills sit on top of it with a 2px ink outline of their own.
+- Outlines that do exist: 2px `--ink` on the header pill, buttons, chips, the search field, the stage-close button, the ad slot (dashed) and the mini-player's top edge.
+- **Tilt is ±1° and comes from the card's position, not from a hash**: adjacent cards lean opposite ways (`index % 2`: −1° / +1°), and there is no 0° class, because a card on 0° is a card where the device has disappeared. A card straightens and lifts 2px on hover/focus. Never animated.
+- Focus: 3px `--focus` at 2px offset on everything focusable; tap targets ≥44px.
+- The disc is the one object that gets detail: 3px groove edge, two groove rings, a mood-tinted label, a spindle hole and one off-centre pressing mark (the mark is what makes the rotation visible).
 
 ## 5. Components
-- Sleeve card: square cover in the mood pastel with a seeded pattern (generated SVG, no image files), eyebrow `CHILL / 01` (mood / position in this row), title, duration chip. Tap plays. No hover-only affordances.
+- Sleeve card: square cover in the mood pastel with a seeded composition (generated SVG, no image files; 194 distinct shape sequences per 1000 slugs), the card plate in the same mood colour, eyebrow = the position in its row (`01`, `02`, …), title, duration chip. The mood is printed in the eyebrow only where the mood is genuinely new information: the mixed-mood Related rail on a track page (`HAPPY / 02`). Inside a mood rail or a mood grid the section heading already says it. Tap plays. No hover-only affordances.
 - Mood chip: pill, mood pastel, ALL-CAPS label — English in v1 (ADR-017); a second launch language would put its script here with the English key as a hidden accessible name.
 - Rail: horizontal scroll, snap, 12px peek of the next card so scrolling is obvious.
-- Mini-player (sticky, bottom, 64px): sleeve thumbnail, title, Play/Pause, Next, a thick `--yellow` progress bar on its top edge. Tap the body to open the full screen.
-- Now-playing screen: large sleeve with a vinyl disc partly behind it. While playing, the disc rotates slowly (transform only). Paused: still. Below: title, mood chip, scrubber, Play/Pause, Previous, Next, Fullscreen. "Related songs" rail underneath.
+- Mini-player (sticky, bottom, 64px): sleeve thumbnail, title, Play/Pause, Next, a thick `--sun` progress bar on its top edge, over a `--track-bg` groove so the unfilled part is still visible at >= 3:1. Tap the body to open the full screen.
+- Now-playing screen: sleeve on the left, a larger vinyl disc overlapping its right edge (the disc is 62% of the stage, inset 4% from the stage edge, with the sleeve 53%; 66–69% of the disc face stays visible and the whole label clears the sleeve). While playing, the disc turns at 33⅓ rpm — one turn in 4 s (`--disc-spin`), transform only, `linear`, so the off-centre mark can be seen moving. Paused: still, and the angle is kept. Below: title, mood chip, scrubber, Play/Pause, Previous, Next, Fullscreen. "Related songs" rail underneath.
 - Equalizer: four bars on the playing card and in the mini-player, animated with transform only, static when paused or when reduced motion is on.
 - Ad slot: a quiet bordered rectangle labelled with a small "Ad" chip, fixed reserved height, only below the related rail, never above the fold.
 - Embed facade: the sleeve with a Play button; the iframe loads only after the tap.
@@ -70,7 +108,14 @@ HOME                          TRACK
                               | [ mini-player        ] |
                               +------------------------+
 ```
-Alignment: left aligned text, centred only for the now-playing sleeve and transport controls. Desktop: same single column up to 720 px, then a two-column home grid. No separate desktop design in v1.
+Alignment: left aligned text, centred only for the now-playing column and its transport controls.
+
+Desktop (≥1024) — the two-column rule this section always promised, now shipped:
+- Home is a **two-column grid of mood rails**. A full-width rail holding one or two sleeves left 58–63% of the row empty; half-width rails with cards that grow to fill them leave less than one card of dead space.
+- A **related rail is four columns** of equal width, so the row fills the 1200px wrap exactly (no dead space at 1280).
+- The **header pill stops at 720px** and centres; the **scrubber stops at 520–560px** and shares the transport's centre axis, instead of spanning the whole page.
+- The **track page is one centred column** at every width (420px under 1024, 520px above it): the title's left edge is the stage's left edge, so a title can never left-align against a centred stage.
+- The rails keep their mobile behaviour below 1024: horizontal scroll with a 12px peek.
 
 ## 7. Motion
 - Allowed: the disc spin and equalizer bars (answer the Play tap), the mini-player sliding up once on first play, the progress bar.
@@ -78,11 +123,16 @@ Alignment: left aligned text, centred only for the now-playing sleeve and transp
 - `prefers-reduced-motion`: disc and bars stay still, mini-player appears without sliding.
 
 ## 8. Voice and copy
-Plain verbs, active voice, sentence case. Buttons say what happens: "Play", "Next", "Fullscreen", "Close". Tracks made by agents show a small "AI-composed" chip. Errors say what failed and what to do: "This song didn't load. Check your connection, then tap Play." Empty search: "No songs match that. Try a mood instead."
+Plain verbs, active voice, sentence case. Buttons say what happens: "Play", "Next", "Fullscreen", "Close".
+
+Copy shapes that were fixed and must not come back:
+- The track hint is one sentence: `Instrumental. Tagged lofi, rain and swung.` (embed: `Plays in an embedded player. Tagged …`). No `tags:` field names, no `·` separators, no ALL-CAPS language codes, and no third duration — the duration is already a chip above it.
+- Ledes are sentences, not templates: `2 tracks. Chill is one of eight moods; pick another any time.` and `5 tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.`
+- A list inside a sentence is written as one: `a, b and c` (never `a, b, c`). Tracks made by agents show a small "AI-composed" chip. Errors say what failed and what to do: "This song didn't load. Check your connection, then tap Play." Empty search: "No songs match that. Try a mood instead."
 
 ## 9. Quality floor
-- Tap targets >= 44 px. Visible focus ring (3px `--yellow` with `--ink` outline).
-- Contrast >= 4.5:1 for text in both themes. Lock-screen metadata (title, mood, cover) set through Media Session.
+- Tap targets >= 44 px. Visible focus ring: 3px `--focus` at 2px offset (`--ink` in light, `--sun` in dark).
+- Contrast >= 4.5:1 for text in both themes, and >= 3:1 for UI boundaries (the scrubber track is the one that used to fail). Lock-screen metadata (title, mood, cover) set through Media Session.
 - No layout shift from the ad slot, fonts or covers.
 
 ## 10. Never do

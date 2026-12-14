@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEFAULT_AUDIO_ORIGIN,
+  MOOD_LABELS,
   MOODS,
   MOOD_TINTS,
   TILT_CLASSES,
@@ -10,11 +11,14 @@ import {
   audioSrc,
   fnv1a,
   formatDuration,
+  moodInProse,
   moodIndexOf,
   moodsWithTracks,
   relatedTracks,
   seededRandom,
+  sentenceList,
   slugTilt,
+  TILT_DEGREES,
   validateTrack,
 } from '../shared/tracks.ts';
 
@@ -189,16 +193,59 @@ describe('deterministic helpers', () => {
     expect(seededRandom(1)()).not.toBe(seededRandom(2)());
   });
 
-  it('slugTilt is stable for a slug and spreads across all five classes', () => {
-    expect(slugTilt('morning-haze')).toBe('tilt-b');
-    expect(slugTilt('paper-lanterns')).toBe('tilt-e');
-    expect(slugTilt('quiet-desk')).toBe('tilt-d');
-    expect(slugTilt('slow-graph-paper')).toBe('tilt-d');
-    expect(slugTilt('bicycle-bell')).toBe('tilt-e');
-
+  it('tilt is never 0 degrees: no class in the list is a flat card', () => {
+    // The five-class list had a 0deg entry, and 3 of the 5 catalog cards landed
+    // on it, so the tilt device was invisible on most of the page.
+    expect(TILT_CLASSES.length).toBe(4);
+    expect(TILT_DEGREES).toEqual([-1, -0.5, 0.5, 1]);
+    // Widened on purpose: the literal type no longer contains 0, so the
+    // comparison is only meaningful against a plain number list.
+    expect((TILT_DEGREES as readonly number[]).includes(0)).toBe(false);
     const used = new Set<string>();
-    for (let i = 0; i < 200; i++) used.add(slugTilt(`track-${i}`));
+    for (let i = 0; i < 400; i++) used.add(slugTilt(`track-${i}`));
     expect([...used].sort()).toEqual([...TILT_CLASSES].sort());
+    for (const [index] of TILT_CLASSES.entries()) expect(TILT_DEGREES[index]).not.toBe(0);
+  });
+
+  it('alternates the tilt sign along a row when the card index is known', () => {
+    // Rails and grids pass the card's index, so adjacent cards lean opposite
+    // ways: the device is visible on every row instead of whatever the hash says.
+    for (const slug of ['morning-haze', 'paper-lanterns', 'quiet-desk']) {
+      expect(slugTilt(slug, 0)).toBe('tilt-a');
+      expect(slugTilt(slug, 1)).toBe('tilt-e');
+      expect(slugTilt(slug, 2)).toBe('tilt-a');
+      expect(slugTilt(slug, 3)).toBe('tilt-e');
+      // Same slug, different position: the position wins, because the row is
+      // what the reader sees.
+      expect(slugTilt(slug, 0)).not.toBe(slugTilt(slug, 1));
+    }
+    const degrees = new Map(TILT_CLASSES.map((cls, i) => [cls, TILT_DEGREES[i] as number]));
+    for (let i = 0; i + 1 < 12; i++) {
+      const a = degrees.get(slugTilt('some-track', i)) as number;
+      const b = degrees.get(slugTilt('some-track', i + 1)) as number;
+      expect(Math.sign(a)).toBe(-Math.sign(b));
+    }
+  });
+
+  it('slugTilt without an index is stable per slug', () => {
+    for (const slug of ['morning-haze', 'rain-on-the-coromandel', 'sunday-bazaar']) {
+      expect(slugTilt(slug)).toBe(slugTilt(slug));
+      expect(TILT_CLASSES).toContain(slugTilt(slug));
+    }
+  });
+
+  it('sentenceList writes a list as a sentence', () => {
+    expect(sentenceList(['lofi', 'rain', 'swung'])).toBe('lofi, rain and swung');
+    expect(sentenceList(['lofi', 'rain'])).toBe('lofi and rain');
+    expect(sentenceList(['lofi'])).toBe('lofi');
+    expect(sentenceList([])).toBe('');
+    expect(sentenceList([' lofi ', ''])).toBe('lofi');
+  });
+
+  it('moodInProse takes the label out of ALL CAPS', () => {
+    expect(moodInProse('CHILL')).toBe('Chill');
+    expect(moodInProse('WORKOUT')).toBe('Workout');
+    for (const mood of MOODS) expect(moodInProse(MOOD_LABELS[mood])).not.toBe(MOOD_LABELS[mood]);
   });
 
   it('moodIndexOf follows the canonical mood order', () => {

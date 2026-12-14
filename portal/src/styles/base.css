@@ -181,7 +181,9 @@ ol {
 .lede {
   max-width: var(--measure-prose);
   color: var(--muted);
-  font-size: 17px;
+  /* On the 8-step scale: 17px was neither the body step (16) nor anything else
+     in the scale. */
+  font-size: var(--type-body);
   line-height: 1.5;
 }
 

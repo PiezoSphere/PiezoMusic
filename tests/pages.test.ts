@@ -117,4 +117,107 @@ describe('track pages', () => {
     expect(html).toContain('data-play');
     expect(html).not.toContain('data-embed-play');
   });
+
+  it.skipIf(!built)('marks the now-playing section with its own track slug', () => {
+    // The mini-player hides itself on this page by comparing these two slugs, so
+    // the attribute is the contract, not decoration.
+    const html = read('track/rain-on-the-coromandel/index.html');
+    expect(html).toMatch(/<section[^>]*data-now-playing[^>]*data-slug="rain-on-the-coromandel"/);
+  });
+});
+
+describe('copy (DESIGN §3/§8: sentence case, no field syntax)', () => {
+  /** Every <p>'s visible text on a built page, tags stripped. */
+  const paragraphs = (html: string): string[] =>
+    [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) =>
+      (m[1] as string)
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+
+  it.skipIf(!built)('renders the track hint as one sentence, with no CMS field names', () => {
+    const html = read('track/rain-on-the-coromandel/index.html');
+    const hint = html.match(/<p class="hint">([\s\S]*?)<\/p>/)?.[1] ?? '';
+    expect(hint.replace(/\s+/g, ' ').trim()).toBe('Instrumental. Tagged lofi, rain and swung.');
+    expect(hint).not.toContain('tags:');
+    expect(hint).not.toContain('·');
+    expect(hint).not.toMatch(/\b[A-Z]{2,}\b/);
+  });
+
+  it.skipIf(!built)('renders the ledes in sentence case', () => {
+    expect(paragraphs(read('index.html'))).toContain(
+      '5 tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.',
+    );
+    expect(paragraphs(read('mood/chill/index.html'))).toContain('2 tracks. Chill is one of eight moods; pick another any time.');
+  });
+
+  it.skipIf(!built)('keeps ALL CAPS out of prose and the middle dot out of paragraphs', () => {
+    // Acronyms that are the subject of the sentence are not shouting.
+    const acronyms = new Set(['AI', 'SIL', 'MIT', 'SPEC', 'SVG', 'CDN', 'CC0', 'ADR', 'WAV', 'MP3']);
+    const problems: string[] = [];
+    for (const page of walk(DIST, ['.html'])) {
+      for (const text of paragraphs(readFileSync(page, 'utf8'))) {
+        if (text.includes('·')) problems.push(`${page}: middle dot in "${text.slice(0, 60)}"`);
+        if (/\btags:/.test(text)) problems.push(`${page}: field syntax in "${text.slice(0, 60)}"`);
+        for (const word of text.match(/\b[A-Z]{2,}\b/g) ?? []) {
+          if (!acronyms.has(word)) problems.push(`${page}: ${word} in "${text.slice(0, 60)}"`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+describe('card eyebrows (DESIGN §5)', () => {
+  it.skipIf(!built)('drops the mood where the section heading already says it', () => {
+    // Home renders h2 CHILL over cards whose eyebrow was "CHILL / 01", "CHILL / 02":
+    // the mood was printed twice and the number was the only new information.
+    const home = read('index.html');
+    const eyebrows = [...home.matchAll(/<span class="eyebrow">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(eyebrows.length).toBeGreaterThan(0);
+    for (const eyebrow of eyebrows) expect(eyebrow).toMatch(/^[0-9]{2}$/);
+    const moodPage = read('mood/chill/index.html');
+    for (const [, eyebrow] of moodPage.matchAll(/<span class="eyebrow">([^<]*)<\/span>/g)) expect(eyebrow).toMatch(/^[0-9]{2}$/);
+  });
+
+  it.skipIf(!built)('keeps the mood in the mixed-mood Related rail', () => {
+    const html = read('track/rain-on-the-coromandel/index.html');
+    const eyebrows = [...html.matchAll(/<span class="eyebrow">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(eyebrows).toContain('HAPPY / 02');
+    for (const eyebrow of eyebrows) expect(eyebrow).toMatch(/^[A-Z]+ \/ [0-9]{2}$/);
+  });
+});
+
+describe('404 page', () => {
+  it.skipIf(!built)('is built with the app shell and one way back', () => {
+    const html = read('404.html');
+    expect(html).toContain("That page isn't here.");
+    expect(html).toContain('class="site-header');
+    expect(html).toContain('class="site-footer');
+    expect(html).toContain('data-mini');
+    expect(html).toContain('skip-link');
+    expect(html).toContain('empty-state');
+    expect(internalLinks(html)).toContain('/');
+  });
+});
+
+describe('internal page links', () => {
+  // The gate in tools/budgets.mjs accepts `/credits` because it also looks for
+  // `credits/index.html`. A plain static host does not: it answers 404 for a
+  // directory without its trailing slash. Every link the build emits for a page
+  // must therefore carry the slash (assets and files with an extension are fine).
+  it.skipIf(!built)('carry a trailing slash or a file extension', () => {
+    const bad: string[] = [];
+    for (const page of walk(DIST, ['.html'])) {
+      for (const href of internalLinks(readFileSync(page, 'utf8'))) {
+        if (href.endsWith('/')) continue;
+        if (/\.[a-z0-9]{2,5}$/i.test(href)) continue;
+        bad.push(`${page.replace(`${DIST}/`, '')} -> ${href}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
 });

@@ -16,6 +16,7 @@ import {
   MOOD_LABELS,
   audioOriginFromEnv,
   audioSrc,
+  moodInProse,
   moodsWithTracks,
   type Mood,
 } from '../../../../shared/tracks.ts';
@@ -66,7 +67,7 @@ const description = empty
       {
         empty
           ? `One of eight moods. Nothing is filed under ${label.toLowerCase()} yet.`
-          : `${tracks.length} tracks. ${label} is one of eight moods; pick another any time.`
+          : `${tracks.length} tracks. ${moodInProse(label)} is one of eight moods; pick another any time.`
       }
     </p>
   </div>

@@ -70,6 +70,12 @@ const year = new Date().getFullYear();
       </div>
     </header>
 
+    <!-- Before <main> on purpose: the bar is position:fixed, so nothing moves
+         visually, but the player's controls now come early in the tab order
+         instead of after every link on the page. Hidden until the first Play,
+         so it is out of the tab order until it exists. -->
+    <MiniPlayer />
+
     <main id="main" class="wrap page-main">
       <slot />
     </main>
@@ -82,15 +88,15 @@ const year = new Date().getFullYear();
         </a>
         <p class="footer-tagline">Free music to put on. No account, no download, no autoplay.</p>
         <nav class="footer-links" aria-label="Footer">
-          <a href="/credits">Credits</a>
-          <a href="/takedown">Takedown</a>
-          <a href="/privacy">Privacy</a>
+          <!-- Trailing slashes: these are directories written as index.html, and
+               a host that does not rewrite /credits to /credits/ answers 404. -->
+          <a href="/credits/">Credits</a>
+          <a href="/takedown/">Takedown</a>
+          <a href="/privacy/">Privacy</a>
         </nav>
         <p class="footer-legal">© {year} PochiMusic. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.</p>
       </div>
     </footer>
-
-    <MiniPlayer />
 
     <!-- One audio element for the whole site. transition:persist keeps it alive
          across ClientRouter navigations (ADR-009, still unproven on iOS). -->

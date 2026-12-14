@@ -144,7 +144,10 @@
 .search-note {
   margin: var(--s2) 2px 0;
   color: var(--muted);
-  font-size: var(--type-label-mini);
+  /* 11px was a footnote size, not a sentence size: this is prose under a field,
+     so it sits on the label step and gets a line-height. */
+  font-size: var(--type-label);
+  line-height: 1.5;
 }
 
 /* The count is announced by the live region, not read: the visible list carries
@@ -253,6 +256,24 @@
   color: var(--paper);
 }
 
+/* In dark mode the eight fills collapse into a near-grey band (chill #424647 vs
+   focus #524B53 is 1.13:1), so the chip stops being colour and becomes one of
+   eight grey pills. The border carries the mood instead: it is drawn in the
+   mood's LIGHT tint, which is the same colour the sleeve art uses, so the same
+   mood reads as the same colour in both places. */
+[data-theme="dark"] .chip {
+  border-color: var(--mood-disc, var(--ink));
+}
+
+/* "Current" inverts the chip in both themes, so in dark it becomes the BRIGHT
+   one: filled with the mood's light tint and dark ink, not with --ink. A
+   near-white fill would hide the light-tint border on the one chip that most
+   needs to say which mood you are on, and a white pill is not a mood colour. */
+[data-theme="dark"] .chip[aria-current="page"] {
+  background: var(--mood-disc, var(--ink));
+  color: var(--sun-ink);
+}
+
 .dot {
   width: 12px;
   height: 12px;
@@ -271,9 +292,20 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s3);
+  /* At 200% text "HAPPY" plus "All happy →" is wider than a 360px row; without
+     this the link overflows the page by 16px (WCAG 1.4.10) instead of wrapping. */
+  flex-wrap: wrap;
 }
 
+/* "All chill" is a link on its own line, not a 14px word: inline-flex plus a
+   44px floor so it is a tap target at every width (DESIGN §9), and the negative
+   margin keeps the right edge flush with the cards below it. */
 .rail-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  margin-right: calc(-1 * var(--s2));
   font-size: var(--type-meta);
   font-weight: 700;
   text-decoration: underline;
@@ -303,14 +335,15 @@
   padding: 8px;
   border: 0;
   border-radius: var(--radius-card);
-  background: var(--card);
+  /* The mood reaches the card (DESIGN §1.3). `--mood` comes from the tint-*
+     utility the card carries; a card without one keeps the plain card plate. */
+  background: var(--mood, var(--card));
   scroll-snap-align: start;
   transform: rotate(var(--tilt, 0deg));
 }
 
 .tilt-a { --tilt: -1deg; }
 .tilt-b { --tilt: -0.5deg; }
-.tilt-c { --tilt: 0deg; }
 .tilt-d { --tilt: 0.5deg; }
 .tilt-e { --tilt: 1deg; }
 
@@ -353,10 +386,24 @@
   background: var(--paper);
 }
 
+/* The two pills share the bottom of the sleeve. They are one flex row rather
+   than two absolutely placed boxes: with fixed offsets there is no rule the
+   browser can apply when "Play" plus "12:04" are wider than the sleeve, so at
+   200% text the label slid underneath the clock (measured -10.5px gap). A row
+   with a non-shrinking duration and a shrinkable label cannot overlap at any
+   text size. */
+.sleeve-pills {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .sleeve-play-pill,
 .sleeve-meta {
-  position: absolute;
-  bottom: 6px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -371,9 +418,21 @@
 }
 
 .sleeve-play-pill {
-  left: 6px;
+  /* The label is the part that gives way: `min-width: 0` lets it shrink below
+     its text, and the inner span then ellipses instead of pushing the clock
+     sideways. */
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
   background: var(--paper);
   color: var(--ink);
+}
+
+.sleeve-play-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sleeve-play[aria-pressed="true"] .sleeve-play-pill {
@@ -382,7 +441,10 @@
 }
 
 .sleeve-meta {
-  right: 6px;
+  /* The duration never shrinks and is pushed to the right edge: it is at most
+     five characters, and a truncated clock is a lie. */
+  flex: 0 0 auto;
+  margin-left: auto;
   font-size: var(--type-label-mini);
   font-variant-numeric: tabular-nums;
   background: var(--sun);
@@ -412,16 +474,22 @@
   margin: 10px 0 2px;
 }
 
+/* Two lines, always: a title is information, so "Rain on the Coro..." is not an
+   answer. Reserving both lines keeps every card in a grid row the same shape
+   whether its title needs one line or two. */
 .sleeve-title {
-  display: block;
+  display: -webkit-box;
+  min-height: calc(2 * 1.25em);
   margin: 0 0 8px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: var(--type-body);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* ---------- Grid (mood page) ---------- */
@@ -449,6 +517,63 @@
   flex: initial;
   max-width: none;
   min-width: 0;
+}
+
+/* ---------- Desktop (>=1024): the layout DESIGN §6 promises ---------- */
+@media (min-width: 1024px) {
+  /* The header pill stops growing: a 1136px stadium for a brand and one button
+     is all bar. */
+  .header-bar {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  /* A rail becomes a row of four columns that fills the wrap exactly: at 1280
+     the cards go from a fixed 232px to 272px and the row has no dead space. */
+  .rail-track {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s4);
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .rail-track .sleeve-card {
+    flex: initial;
+    max-width: none;
+    min-width: 0;
+  }
+
+  /* The scrubber answers the transport, not the page: a 1136px bar over a 350px
+     transport reads as two unrelated objects. */
+  .scrubber-row {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+}
+
+/* Home: two columns of mood rails (DESIGN §6). A full-width rail holding one or
+   two sleeves left 58-63% of the row empty; a half-width rail whose cards grow
+   to fill it leaves at most 236px — less than one card. */
+@media (min-width: 1024px) {
+  .rail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s6);
+    align-items: start;
+  }
+
+  .rail-grid .rail-track {
+    display: flex;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .rail-grid .sleeve-card {
+    flex: 1 1 0;
+    max-width: 320px;
+    min-width: 0;
+  }
 }
 
 /* ---------- Page head ---------- */
@@ -481,10 +606,12 @@
 .track-title {
   margin-top: var(--s4);
   font-family: var(--font-display);
-  font-size: var(--type-display-3);
+  /* The display step, not the section step: a track's own name is the largest
+     thing on its page (it used to match every h2 at 24px/26.4). */
+  font-size: var(--type-display-2);
   font-weight: 400;
   font-synthesis: none;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -498,33 +625,42 @@
 
 .track-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
   margin-top: var(--s3);
 }
 
-/* The now-playing stage: sleeve in front, disc behind (DESIGN §5). */
-/* Percentages, not pixels: the disc is 52% of the stage and sits on the same
-   centre line as the sleeve, so it keeps its "record half out of the sleeve"
-   relation at every width. The stage itself is capped so it does not become a
-   billboard inside the 1200px wrap. */
+/* The now-playing stage: sleeve on the left, disc on the right (DESIGN §5/§6).
+   Percentages, not pixels: sleeve and disc keep their relation at every width.
+   The disc is 62% of the stage and inset 4%, so its right edge never sits
+   tangent to the stage edge (it read as a sliced record), and 67-70% of the
+   disc face is in front of the sleeve's edge. The sleeve is 53%: at 56% the
+   label (inset 35%) still started 5.7px behind the sleeve at 390. */
 .stage {
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  max-width: 420px;
   margin: var(--s4) auto 0;
   padding: var(--s5) var(--s4);
   border-radius: var(--radius-stage);
+  /* The disc is a circle, so a spinning disc is still the same circle — but its
+     getBoundingClientRect is a rotating square, and those corners are what made
+     the page 20px wider than the viewport while music played (WCAG 1.4.10).
+     Clipping here removes nothing visible: the circle reaches exactly the stage
+     edge. */
+  overflow: hidden;
 }
 
 .stage-art {
   position: relative;
   z-index: 2;
-  width: 68%;
+  width: 53%;
   height: auto;
   aspect-ratio: 1 / 1;
+  justify-self: start;
+  margin-left: 2%;
   border: 3px solid #fff;
   border-radius: var(--radius-card);
   background: var(--paper);
@@ -533,37 +669,69 @@
 .disc {
   position: absolute;
   top: 50%;
-  right: 0;
+  /* Centred with a translate, not margin-top: -31%: the width is a min() below,
+     so a percentage margin that assumed 62% would drift off centre. */
+  translate: 0 -50%;
+  right: 4%;
   z-index: 1;
-  width: 52%;
+  /* 62% of the stage, capped by the height the stage actually has: the padding
+     box is 0.53 x (stage - 32px) + 48px tall, i.e. `53% + 31px` of its own
+     width. Above a ~345px stage the uncapped 62% disc is taller than the stage
+     and `overflow: hidden` sliced the top and bottom of the record (measured
+     8px a side at the 520px desktop stage); the cap keeps it whole at every
+     width and is a no-op below 345px. */
+  width: min(62%, calc(53% + 31px));
   aspect-ratio: 1 / 1;
-  margin-top: -26%;
-  border: 2px solid var(--ink);
+  /* A record is black in both themes, so neither the body nor its edge follows
+     --ink: a 2px --ink border turned the black record cream in dark mode, and a
+     --mood fill dropped it to 1.78:1 against the dark chill stage. */
+  border: 3px solid var(--vinyl-groove);
   border-radius: 50%;
   background: var(--vinyl);
-  animation: disc-spin 9s linear infinite;
+  animation: disc-spin var(--disc-spin) linear infinite;
   animation-play-state: paused;
 }
 
-/* A ring and a label, drawn in the element: no images, no depth effects. */
+/* Two groove rings, drawn in the element: no images, no depth effects. */
 .disc::before {
   content: "";
   position: absolute;
-  inset: 14%;
+  inset: 9%;
   border: 2px solid var(--vinyl-groove);
   border-radius: 50%;
+  outline: 2px solid var(--vinyl-groove);
+  outline-offset: 8px;
 }
 
-.disc::after {
+/* The label: the mood's light tint in both themes, with a spindle hole at the
+   centre and one off-centre pressing mark. The mark is what makes the rotation
+   visible — concentric circles are rotationally symmetric, so the old disc
+   produced no visible difference between any two frames. */
+.disc-label {
+  position: absolute;
+  inset: 35%;
+  border: 2px solid var(--vinyl);
+  border-radius: 50%;
+  background: var(--mood-disc, var(--sun));
+}
+
+.disc-label::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 26%;
-  height: 26%;
-  margin: -13% 0 0 -13%;
+  inset: 33%;
   border-radius: 50%;
-  background: var(--sun);
+  background: var(--vinyl);
+}
+
+.disc-label::before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  left: 64%;
+  width: 7%;
+  height: 7%;
+  border-radius: 50%;
+  background: var(--vinyl);
 }
 
 html[data-playing="true"] .disc {
@@ -580,6 +748,30 @@ html[data-playing="true"] .disc {
   }
 }
 
+/* The now-playing column: below 1024 every element of the player sits in one
+   centred column, so the title cannot left-align against a centred stage. The
+   column owns the stage's width cap (the stage itself is 100% of it). */
+.track-col {
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .track-col {
+    max-width: 520px;
+  }
+}
+
+/* A short viewport (360x640) cannot afford a full-height stage: with the
+   mini-player up, the transport would sit under it. Belt and braces next to the
+   rule in player.ts that hides the mini-player on its own track page. */
+@media (max-height: 720px) {
+  .track-col {
+    max-width: 340px;
+  }
+}
+
 /* iPhone Safari has no element fullscreen: this class gives the same view with
    the page fixed over the now-playing block (ADR-010). The close button lives
    inside that block, so the takeover always has a visible way out. */
@@ -588,9 +780,18 @@ html.is-fullscreen [data-now-playing] {
   inset: 0;
   z-index: 40;
   margin: 0;
+  overflow-y: auto;
+}
+
+/* Both fullscreen modes (the API and the CSS fallback) centre the sheet: the
+   old layout was top-aligned, which left ~45% of the sheet empty below the
+   transport and put Close on the artwork's corner. */
+html.is-fullscreen [data-now-playing],
+html[data-fullscreen="true"] [data-now-playing] {
+  display: grid;
+  align-content: center;
   padding: var(--s5) var(--s4) var(--s6);
   background: var(--paper);
-  overflow-y: auto;
 }
 
 html.is-fullscreen .site-header,
@@ -599,9 +800,12 @@ html.is-fullscreen .mini-player {
   display: none;
 }
 
-html.is-fullscreen .stage {
+html.is-fullscreen .stage,
+html[data-fullscreen="true"] .stage {
   margin-top: 0;
   max-width: min(92vw, 560px);
+  /* The Close button sits in this band, above the sleeve, not on it. */
+  padding-top: 64px;
 }
 
 .stage-close {
@@ -678,7 +882,7 @@ html.is-fullscreen .stage-close {
   height: 8px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--hairline);
+  background: var(--track-bg);
 }
 
 .scrubber::-webkit-slider-thumb {
@@ -694,7 +898,7 @@ html.is-fullscreen .stage-close {
 .scrubber::-moz-range-track {
   height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--hairline);
+  background: var(--track-bg);
 }
 
 .scrubber::-moz-range-progress {
@@ -716,7 +920,12 @@ html.is-fullscreen .stage-close {
 }
 
 .scrub-time {
+  /* The clock holds its width and the scrubber gives way: at 200% text "12:04" is
+     wider than the 44px floor, and letting it overflow pushed the whole page 1px
+     wider than the viewport (WCAG 1.4.10). */
+  flex: 0 0 auto;
   min-width: 44px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--type-meta);
   font-variant-numeric: tabular-nums;
@@ -871,7 +1080,7 @@ html[data-playing="false"] .eq-bar {
 }
 
 .mini-progress::-webkit-progress-bar {
-  background: var(--hairline);
+  background: var(--track-bg);
 }
 
 .mini-progress::-webkit-progress-value {
@@ -899,6 +1108,17 @@ html[data-playing="false"] .eq-bar {
 
 .sleeve-play[aria-pressed="true"] .eq {
   display: inline-flex;
+}
+
+/* On a 360px phone with 200% text the Play pill only has about 70px: the bars
+   would crowd out the word that says what a tap does. The bars go first. The
+   second selector repeats the playing-state rule because that one is more
+   specific than a bare `.sleeve-play-pill .eq`. */
+@media (max-width: 380px) {
+  .sleeve-play-pill .eq,
+  .sleeve-play[aria-pressed="true"] .sleeve-play-pill .eq {
+    display: none;
+  }
 }
 
 .player-status {
@@ -1044,6 +1264,7 @@ html[data-playing="false"] .eq-bar {
 .footer-brand {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   font-weight: 700;
   text-decoration: none;
@@ -1071,7 +1292,8 @@ html[data-playing="false"] .eq-bar {
 
 .footer-legal {
   color: var(--muted);
-  font-size: var(--type-label-mini);
+  font-size: var(--type-label);
+  line-height: 1.5;
 }
 
 /* ---------- Reduced motion: the disc and the bars stay still ---------- */

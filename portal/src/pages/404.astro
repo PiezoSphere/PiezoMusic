@@ -1,0 +1,29 @@
+---
+// 404 (SPEC §5): a wrong URL is still a page of this app, not a bare server
+// message. Astro writes it to dist/404.html, which is the file a host serves for
+// a missing path (tools/serve.mjs does the same), so the header, footer,
+// mini-player shell, theme toggle and skip link all still work here.
+//
+// The copy is the empty-state voice from DESIGN §8: say what happened, do not
+// blame the reader, and offer the one way back. Same `.empty-state` box and sun
+// pill as an empty mood page, so a dead link does not invent a new look.
+import Base from '../layouts/Base.astro';
+
+const description = 'That page is not here. Everything PochiMusic has is on the home page.';
+---
+
+<Base title="Page not found — PochiMusic" description={description} canonical="/404/">
+  <div class="page-head">
+    <p class="eyebrow">Not found</p>
+    <h1 class="display display-2">That page isn't here.</h1>
+  </div>
+
+  <section class="empty-state">
+    <p class="empty">
+      The link may be out of date, or the mood may be empty. Everything we have is on the home page.
+    </p>
+    <p class="empty-actions">
+      <a class="pill-btn sun" href="/">Browse all music</a>
+    </p>
+  </section>
+</Base>

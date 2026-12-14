@@ -7,7 +7,7 @@
 // /../portal/dist-copy/x must not resolve inside a sibling directory whose name
 // happens to share the prefix.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 
 const DIR = process.argv[2] ?? 'portal/dist';
@@ -29,8 +29,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-const server = createServer(async (req, res) => {
-  let path;
+const server = createServer(async (req, res) => {  let path;
   try {
     path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
   } catch {
@@ -50,6 +49,7 @@ const server = createServer(async (req, res) => {
 
   let body;
   let status = 200;
+  let extra = {};
   try {
     body = await readFile(file);
   } catch {
@@ -61,13 +61,52 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  // Single byte ranges, because a media element cannot seek without them: with a
+  // plain 200 the browser reports `<audio>.seekable` as empty and the scrubber on
+  // a track page silently does nothing in a preview. Production storage (R2/CDN)
+  // answers 206, so the preview should too.
+  if (status === 200 && typeof req.headers.range === 'string') {
+    const range = parseRange(req.headers.range, body.length);
+    if (range) {
+      extra = {
+        'content-range': `bytes ${range.start}-${range.end}/${body.length}`,
+        'content-length': String(range.end - range.start + 1),
+      };
+      body = body.subarray(range.start, range.end + 1);
+      status = 206;
+    }
+  }
+
   res.writeHead(status, {
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
-    'cache-control': status === 200 ? 'public, max-age=0, must-revalidate' : 'no-store',
+    'cache-control': status < 400 ? 'public, max-age=0, must-revalidate' : 'no-store',
     'x-content-type-options': 'nosniff',
+    'accept-ranges': 'bytes',
+    ...extra,
   });
   res.end(body);
 });
+
+/**
+ * `bytes=start-end`, `bytes=start-` and `bytes=-suffix` for a file of `size`
+ * bytes. Returns null for anything unreadable or unsatisfiable, which the caller
+ * answers with the whole file rather than a broken partial response.
+ */
+function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || size === 0) return null;
+  const [, rawStart, rawEnd] = match;
+  if (rawStart === '' && rawEnd === '') return null;
+  if (rawStart === '') {
+    const suffix = Number(rawEnd);
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(rawStart);
+  const end = rawEnd === '' ? size - 1 : Math.min(Number(rawEnd), size - 1);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) return null;
+  return { start, end };
+}
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`serving ${DIR} on http://127.0.0.1:${PORT}`);

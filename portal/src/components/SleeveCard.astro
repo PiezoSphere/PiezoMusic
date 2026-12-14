@@ -8,6 +8,12 @@
 // links to the track page. Both are real targets >= 44px, so nothing here is a
 // hover-only affordance, and no button sits inside a link.
 //
+// The eyebrow is the card's position in its row. `showMood` adds the mood, and is
+// true only for the Related rail on a track page: there the rail is mixed-mood,
+// so "HAPPY / 02" is information. Inside a mood rail or a mood grid the section
+// heading above already says the mood ("CHILL" over eyebrows that repeated
+// "CHILL / 01", "CHILL / 02"); the number is the only new thing.
+//
 // kind='embed' cannot be played from a card: the player is third-party and only
 // loads on the track page after a tap (ADR-011). So the art becomes a link to the
 // track page with the same shape and the pill says "Open" — no data-play, which
@@ -26,14 +32,19 @@ interface Props {
   index?: number;
   kind?: TrackKind;
   providerName?: string;
+  /** Prepend the mood to the eyebrow. Off inside a mood rail or mood grid. */
+  showMood?: boolean;
 }
 
-const { slug, title, mood, durationSec, cover, audio, position, index = 0, kind = 'walzer', providerName } = Astro.props;
-const eyebrow = `${MOOD_LABELS[mood]} / ${String(position).padStart(2, '0')}`;
+const { slug, title, mood, durationSec, cover, audio, position, index = 0, kind = 'walzer', providerName, showMood = false } = Astro.props;
+const pad = String(position).padStart(2, '0');
+const eyebrow = showMood ? `${MOOD_LABELS[mood]} / ${pad}` : pad;
 const embedLabel = providerName ? `Open ${title} to play on ${providerName}` : `Open ${title}`;
 ---
 
-<li class:list={['sleeve-card', slugTilt(slug)]}>
+<!-- The tilt comes from the card's index (adjacent cards lean opposite ways) and
+     the mood from the tint utility, so the plate is the mood's colour. -->
+<li class:list={['sleeve-card', slugTilt(slug, index), `tint-${mood}`]}>
   {
     kind === 'embed' ? (
       <a class="sleeve-play" href={`/track/${slug}/`} aria-label={embedLabel}>
@@ -46,10 +57,12 @@ const embedLabel = providerName ? `Open ${title} to play on ${providerName}` : `
           loading={index < 4 ? 'eager' : 'lazy'}
           decoding="async"
         />
-        <span class="sleeve-play-pill">
-          <span>Open</span>
+        <span class="sleeve-pills">
+          <span class="sleeve-play-pill">
+            <span>Open</span>
+          </span>
+          <span class="sleeve-meta">{formatDuration(durationSec)}</span>
         </span>
-        <span class="sleeve-meta">{formatDuration(durationSec)}</span>
       </a>
     ) : (
       <button
@@ -74,12 +87,14 @@ const embedLabel = providerName ? `Open ${title} to play on ${providerName}` : `
           loading={index < 4 ? 'eager' : 'lazy'}
           decoding="async"
         />
-        <span class="sleeve-play-pill">
-          <span class="when-paused">Play</span>
-          <span class="when-playing">Pause</span>
-          <Equalizer />
+        <span class="sleeve-pills">
+          <span class="sleeve-play-pill">
+            <span class="when-paused">Play</span>
+            <span class="when-playing">Pause</span>
+            <Equalizer />
+          </span>
+          <span class="sleeve-meta">{formatDuration(durationSec)}</span>
         </span>
-        <span class="sleeve-meta">{formatDuration(durationSec)}</span>
       </button>
     )
   }

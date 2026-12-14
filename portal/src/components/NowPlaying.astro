@@ -6,6 +6,10 @@
 // The Play button is both a "play this track" element (data-play, so a tap
 // selects it) and the state-driven Play/Pause label; the player keeps
 // aria-pressed in sync, and the CSS swaps the label from that.
+//
+// data-slug on the section is what lets player.ts recognise "this page already
+// IS the player for this track" and keep the mini-player out of the transport's
+// way (it would cover 88% of the Play button at 360x640).
 import { formatDuration, type Mood } from '../../../shared/tracks.ts';
 import MoodChip from './MoodChip.astro';
 
@@ -23,9 +27,9 @@ interface Props {
 const { slug, title, titleLocal, mood, durationSec, cover, audio, aiLabel } = Astro.props;
 ---
 
-<section aria-labelledby="track-title" data-now-playing>
+<section aria-labelledby="track-title" data-now-playing data-slug={slug}>
   <div class:list={['stage', `tint-${mood}`]} data-stage>
-    <span class="disc" aria-hidden="true"></span>
+    <span class="disc" aria-hidden="true"><span class="disc-label"></span></span>
     <img class="stage-art" src={cover} alt="" width="400" height="400" decoding="async" />
     <!-- Fullscreen needs a way out that is inside the fullscreen element:
          iPhone Safari uses the CSS fallback where the page footer is covered. -->
