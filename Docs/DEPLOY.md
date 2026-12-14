@@ -50,12 +50,35 @@ if the bucket is served at a subpath; pages append `/<slug>.mp3` to it.
 
 ## 4. What CI does on `main`
 
+The `build` job runs the static gates, then three jobs run off it: `lighthouse`,
+`e2e`, and (on `main` only) `deploy`.
+
+`build`:
+
 1. `npm ci --ignore-scripts`
-2. `npm run typecheck && npm run lint && npm test && npm run check:names`
+2. `npm run typecheck` (`tsc` + `astro check`) `&& npm run lint && npm test && npm run check:names && npm run check:embeds`
 3. `npm run build`
 4. `npm run check:budgets` (the tree that is about to ship)
 5. upload `portal/dist` as a build artifact
-6. `npx --no-install wrangler pages deploy portal/dist --project-name pochimusic-portal`
+
+`lighthouse` (SPEC §4): rebuild, then `npm run check:lighthouse`, which serves
+`portal/dist` on 127.0.0.1:4382 with `tools/serve.mjs` and asserts
+`lighthouserc.cjs`: performance >= 0.90, accessibility >= 0.95, LCP <= 2500 ms,
+CLS <= 0.05 and TBT <= 200 ms are errors; best-practices and SEO >= 0.90 are
+warnings. `.lighthouseci/` (HTML + JSON report per URL) is uploaded as an
+artifact even when the job fails. `SKIP_LIGHTHOUSE=1` is the only skip, and it
+prints a line.
+
+`e2e`: `npx playwright install --with-deps chromium`, then `npm run test:e2e`
+against `tools/serve.mjs` on 127.0.0.1:4381. Its global setup builds
+`portal/dist` for that origin and writes silent 128 kbps mp3 stand-ins of the
+catalog durations into the gitignored `portal/dist/audio/` (the runner image
+ships ffmpeg), so the player specs decode, seek and survive a ClientRouter
+navigation on real audio. On failure the Playwright report is uploaded.
+
+`deploy`:
+
+1. `npx --no-install wrangler pages deploy portal/dist --project-name pochimusic-portal`
 
 The deploy job runs only on `main` and only when `CLOUDFLARE_API_TOKEN` exists,
 so a fork or a PR never publishes.

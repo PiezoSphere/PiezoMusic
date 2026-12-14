@@ -24,3 +24,4 @@ portal/public/scripts/
 portal/public/notices/
 # Dev-only mp3 copies (real audio lives in R2; see Docs/DEPLOY.md)
 portal/public/audio/
+.lighthouseci/

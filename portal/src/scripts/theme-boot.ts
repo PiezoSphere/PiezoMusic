@@ -11,7 +11,12 @@
 // here would paint the wrong theme first), so the record is parsed twice: once
 // here and once in store.ts, with the same rules (v must be 1, theme must be
 // light or dark, anything else falls back to the OS preference).
-var theme;
+// `''` rather than a bare `var theme;`: this file must stay plain JavaScript
+// (tools/boot.mjs copies it verbatim and `node --check`s the copy), so it cannot
+// carry a type annotation, and an implicitly-typed declaration is a type error
+// under the portal's strict tsconfig — which is a gate now, not an opinion. The
+// empty string is falsy, so the fallback below behaves exactly as before.
+var theme = '';
 try {
   var raw = localStorage.getItem('pm');
   if (raw) {
@@ -21,7 +26,7 @@ try {
     }
   }
 } catch (error) {
-  theme = undefined;
+  theme = '';
 }
 if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 document.documentElement.dataset.theme = theme;

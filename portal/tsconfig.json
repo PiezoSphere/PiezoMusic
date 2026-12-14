@@ -1,0 +1,18 @@
+{
+  // The Astro project's own TypeScript project. `npm run typecheck` runs
+  // `tsc --noEmit` for the repo-level modules (shared/, portal/src/scripts/,
+  // tests/, tools/) and then `astro check --root portal`, and astro check reads
+  // THIS file: with no tsconfig in the project root it reports 0 diagnostics on
+  // every input, which looks exactly like a passing gate. It was verified by
+  // planting a type error in a template and watching this file’s absence hide it.
+  //
+  // `strictest` rather than `strict`: a template prop that accepts the wrong
+  // literal is the class of bug this gate exists for, and Astro's strict profile
+  // leaves `noUncheckedIndexedAccess` and unused-symbol reporting off.
+  "extends": "astro/tsconfigs/strictest",
+  "include": [".astro/types.d.ts", "**/*"],
+  // `public/scripts/` holds the COPY tools/boot.mjs makes of theme-boot.ts. It is
+  // the same declarations twice (a global `var theme` in both), so checking the
+  // copy is a duplicate-symbol error, not a finding.
+  "exclude": ["dist", "public/scripts"]
+}

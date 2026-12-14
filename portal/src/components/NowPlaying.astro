@@ -16,7 +16,7 @@ import MoodChip from './MoodChip.astro';
 interface Props {
   slug: string;
   title: string;
-  titleLocal?: string;
+  titleLocal?: string | undefined;
   mood: Mood;
   durationSec: number;
   cover: string;
