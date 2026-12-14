@@ -9,7 +9,7 @@
 //
 // No innerHTML and no inline script: the shipped CSP is script-src 'self' with
 // no 'unsafe-inline', and every row is built with createElement/textContent.
-import { clock, normalize, queryFromSearch, rank, type SearchDoc } from './search-core.ts';
+import { clock, normalize, queryFromSearch, rank, type SearchDoc, type SearchHit } from './search-core.ts';
 
 const INDEX_URL = '/search.json';
 const DEBOUNCE_MS = 80;
@@ -48,7 +48,7 @@ let pending: Promise<void> | null = null;
 let timer: number | undefined;
 let active = -1;
 let rows: HTMLAnchorElement[] = [];
-let hits: SearchDoc[] = [];
+let hits: SearchHit[] = [];
 
 function isDoc(value: unknown): value is SearchDoc {
   if (typeof value !== 'object' || value === null) return false;
@@ -127,7 +127,7 @@ function paintActive(): void {
   if (current) current.scrollIntoView({ block: 'nearest' });
 }
 
-function row(doc: SearchDoc): HTMLLIElement {
+function row(doc: SearchDoc, via: SearchHit['via']): HTMLLIElement {
   const item = document.createElement('li');
   const link = document.createElement('a');
   link.className = 'search-result';
@@ -144,6 +144,15 @@ function row(doc: SearchDoc): HTMLLIElement {
   meta.textContent = bits.join(' · ');
 
   link.append(title, meta);
+
+  // A row whose match came from a tag says so: the query word is otherwise
+  // invisible, and an unexplained result reads as a bug.
+  if (via.field === 'tag') {
+    const why = document.createElement('span');
+    why.className = 'search-result-why';
+    why.textContent = `tagged ${via.value}`;
+    link.append(why);
+  }
   item.append(link);
   rows.push(link);
   return item;
@@ -153,7 +162,7 @@ function render(part: SearchUi, query: string): void {
   if (!docs) return;
   // Clear first: clearResults resets hits/rows, so ranking must follow it.
   clearResults(part);
-  hits = rank(docs, query).map((hit) => hit.doc);
+  hits = rank(docs, query);
   active = -1;
 
   part.rails.hidden = true;
@@ -166,7 +175,7 @@ function render(part: SearchUi, query: string): void {
     return;
   }
   part.empty.hidden = true;
-  for (const doc of hits) part.results.append(row(doc));
+  for (const hit of hits) part.results.append(row(hit.doc, hit.via));
   setStatus(part, hits.length === 1 ? '1 song' : `${hits.length} songs`);
 }
 

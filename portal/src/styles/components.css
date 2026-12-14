@@ -212,6 +212,18 @@
   color: var(--sun-ink);
 }
 
+.search-result-why {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--type-label);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.search-result[data-active="true"] .search-result-why {
+  color: inherit;
+}
+
 .search-result[data-active="true"] .search-result-meta {
   color: var(--sun-ink);
 }

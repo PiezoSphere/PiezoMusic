@@ -34,7 +34,7 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute = ({ props }) => {
   const { mood, seed } = props as CardProps;
-  return new Response(ogCard({ mood, seed }), {
+  return new Response(Uint8Array.from(ogCard({ mood, seed })), {
     headers: { 'content-type': 'image/png' },
   });
 };

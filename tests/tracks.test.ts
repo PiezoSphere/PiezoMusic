@@ -265,7 +265,8 @@ describe('deterministic helpers', () => {
     const populated = moodsWithTracks(fixtures);
     expect(populated.length).toBeGreaterThan(0);
     expect(populated).toEqual(MOODS.filter((mood) => fixtures.some((track) => track.mood === mood)));
-    expect(populated.length).toBeLessThan(MOODS.length);
+    // Every mood being populated is a goal, not an invariant (SPEC §6 trims the
+    // set later), so the gate is only that the two orders agree.
   });
 
   it('formatDuration renders m:ss and clamps junk', () => {

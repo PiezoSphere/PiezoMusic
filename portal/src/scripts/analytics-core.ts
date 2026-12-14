@@ -32,7 +32,7 @@ export function measurementId(raw: unknown): string | null {
  * tracked across sites: nothing here is sent to Google before a Play tap, and
  * nothing personal is sent at any point.
  */
-export function analyticsAllowed({ doNotTrack, stored }: { doNotTrack?: string | null; stored?: boolean | null }): boolean {
+export function analyticsAllowed({ doNotTrack, stored }: { doNotTrack?: string | null | undefined; stored?: boolean | null | undefined }): boolean {
   if (doNotTrack === '1') return false;
   if (stored === false) return false;
   return true;

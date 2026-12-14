@@ -29,6 +29,12 @@ export interface SearchDoc {
 export interface SearchHit {
   doc: SearchDoc;
   score: number;
+  /**
+   * Why this row is in the list. A title match needs no explanation; a tag or
+   * mood match does, because the row itself shows only title/mood/duration and
+   * a reader who typed "rain" is owed the word that matched.
+   */
+  via: { field: 'title' | 'tag' | 'mood'; value: string };
 }
 
 /** SPEC §5 caps a result list at 24; the panel replaces the rails, and a rail of
@@ -47,6 +53,14 @@ export function normalize(input: string): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** The strongest field that explains a match, checking the whole query first. */
+function reasonFor(doc: SearchDoc, terms: readonly string[], title: string): SearchHit['via'] {
+  if (terms.some((term) => title.includes(term))) return { field: 'title', value: doc.title };
+  const tag = doc.tags.find((candidate) => terms.some((term) => normalize(candidate).includes(term)));
+  if (tag) return { field: 'tag', value: tag };
+  return { field: 'mood', value: doc.mood };
 }
 
 const TITLE_PREFIX = 4;
@@ -84,7 +98,7 @@ export function rank(docs: readonly SearchDoc[], query: string, cap: number = SE
     let summed = 0;
     for (const term of terms) summed += scoreTerm(doc, term, title);
     const score = Math.max(phrase, summed);
-    if (score > 0) hits.push({ doc, score });
+    if (score > 0) hits.push({ doc, score, via: reasonFor(doc, terms, title) });
   }
 
   hits.sort((a, b) => b.score - a.score || a.doc.title.localeCompare(b.doc.title) || a.doc.slug.localeCompare(b.doc.slug));

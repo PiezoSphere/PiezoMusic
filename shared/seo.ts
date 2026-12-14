@@ -115,9 +115,9 @@ export interface TrackSchemaOptions {
   description: string;
   datePublished: string;
   /** Absolute mp3 URL, or undefined for an embed track. */
-  audioUrl?: string;
+  audioUrl?: string | undefined;
   /** The provider's player URL for an embed track. */
-  embedUrl?: string;
+  embedUrl?: string | undefined;
 }
 
 /** `/track/<slug>/` — the recording itself, and the trail that leads to it. */

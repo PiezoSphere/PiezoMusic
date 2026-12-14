@@ -34,14 +34,22 @@ test.describe('search', () => {
     expect(indexRequests).toHaveLength(1);
   });
 
-  test('"rain" filters down to the track it names', async ({ page }) => {
+  test('"rain" ranks the track it names first and never shows a mismatch', async ({ page }) => {
     await page.goto('/');
     await page.locator(INPUT).fill('rain');
 
+    // The catalog is 35 tracks, so a query word can legitimately match several
+    // (a tag, a title). What must hold: the title-prefix match ranks first, and
+    // every row that appears actually matches the query.
     const results = page.locator(RESULTS);
-    await expect(results).toHaveCount(1);
     await expect(results.first()).toHaveAttribute('href', '/track/rain-on-the-coromandel/');
-    await expect(page.locator(STATUS)).toHaveText('1 song');
+    const count = await results.count();
+    expect(count).toBeGreaterThan(0);
+    await expect(page.locator(STATUS)).toHaveText(`${count} ${count === 1 ? 'song' : 'songs'}`);
+    for (let i = 0; i < count; i += 1) {
+      const text = ((await results.nth(i).textContent()) ?? '').toLowerCase();
+      expect(text, `result ${i} ("${text}") does not contain the query`).toContain('rain');
+    }
     // The rails are replaced, not duplicated below the results.
     await expect(page.locator(RAILS)).toBeHidden();
   });

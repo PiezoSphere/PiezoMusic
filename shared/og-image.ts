@@ -173,9 +173,9 @@ export function encodePng(canvas: Canvas): Buffer {
 
 export interface OgCard {
   /** Mood tint for the ground; undefined means the paper card (site, credits). */
-  mood?: Mood;
+  mood?: Mood | undefined;
   /** Seed for the sleeve pattern: a track slug, or a fixed word for the site. */
-  seed?: string;
+  seed?: string | undefined;
 }
 
 /**
