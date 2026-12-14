@@ -96,6 +96,24 @@ test.describe('player', () => {
     await expect(page.locator('[data-scrub-current]')).toHaveText(/^1:0[0-9]$/);
   });
 
+  test('a failed load says so on the grid instead of doing nothing', async ({ page }) => {
+    // The bug this pins: after `npm run test:e2e` the tree on disk is built for
+    // the suite's audio port, so a developer serving it on 4321 got a page that
+    // rendered perfectly and a Play button that silently did nothing. The stage
+    // on a track page carried the message; the home grid had nowhere to put it.
+    await page.route('**/audio/*.mp3', (route) => route.abort());
+    await page.goto('/');
+    const alert = page.locator('[data-player-alert]');
+    await expect(alert).toHaveText('');
+
+    await page.locator('button[data-play]').first().click();
+    await expect(alert).toHaveText("This song didn't load. Check your connection, then tap Play.");
+    await expect(alert).toBeVisible();
+    // The sleeve must not claim to be playing when nothing is.
+    await expect(page.locator('html')).not.toHaveAttribute('data-playing', 'true');
+    await expect(page.locator('button[data-play]').first()).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('audio survives a ClientRouter navigation to / and keeps playing', async ({ page }) => {
     await page.goto(`/track/${PLAYER_TRACK}/`);
     const html = page.locator('html');

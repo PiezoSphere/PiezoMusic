@@ -116,6 +116,12 @@ const year = new Date().getFullYear();
          so it is out of the tab order until it exists. -->
     <MiniPlayer />
 
+    <!-- Where the player says a track failed when the page has no now-playing
+         stage of its own. On the home grid a dead audio URL used to fail in
+         complete silence: the sleeve did not change, nothing was announced, and
+         the button simply "did not work". :empty keeps it out of the layout. -->
+    <p class="player-alert wrap" data-player-alert role="status"></p>
+
     <main id="main" class="wrap page-main">
       <slot />
     </main>

@@ -8,7 +8,9 @@
 // happens to share the prefix.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const DIR = process.argv[2] ?? 'portal/dist';
 const PORT = Number(process.argv[3] ?? process.env.PORT ?? 4321);
@@ -108,6 +110,49 @@ function parseRange(header, size) {
   return { start, end };
 }
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`serving ${DIR} on http://127.0.0.1:${PORT}`);
-});
+/**
+ * Warn when the built tree plays audio from a *different* loopback port than the
+ * one being served.
+ *
+ * `npm run test:e2e` builds portal/dist with PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381
+ * (its own preview port) so the suite never touches the real bucket, and leaves
+ * that tree on disk. Serving it on 4321 afterwards looks completely normal - every
+ * page renders, every cover loads - and the Play button does nothing, because the
+ * audio requests go to a port nothing is listening on. That cost a debugging round
+ * once; a line at startup is cheaper.
+ *
+ * @returns {string | null} a warning to print, or null when the tree fits this port.
+ */
+export function audioOriginWarning(html, port) {
+  const match = /data-audio="(https?:\/\/[^/"]+)/.exec(html ?? '');
+  if (!match) return null;
+  let origin;
+  try {
+    origin = new URL(match[1]);
+  } catch {
+    return null;
+  }
+  const loopback = origin.hostname === 'localhost' || origin.hostname === '127.0.0.1';
+  if (!loopback) return null; // a real CDN origin is a deliberate build
+  if (Number(origin.port || 80) === Number(port)) return null;
+  return (
+    `WARNING: ${DIR} was built for audio on ${origin.origin} but this server is on port ${port}. ` +
+    `Every track will fail to load and the Play button will do nothing. ` +
+    `Rebuild with \`npm run build\` (or set PUBLIC_AUDIO_ORIGIN) and reload.`
+  );
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`serving ${DIR} on http://127.0.0.1:${PORT}`);
+    try {
+      const index = join(ROOT, 'index.html');
+      if (existsSync(index)) {
+        const warning = audioOriginWarning(readFileSync(index, 'utf8'), PORT);
+        if (warning) console.log(warning);
+      }
+    } catch {
+      // A tree without an index.html is the caller's problem, not the server's.
+    }
+  });
+}

@@ -1322,3 +1322,34 @@ html[data-playing="false"] .eq-bar {
     animation: none;
   }
 }
+
+/* Player failure message on pages without a now-playing stage. It sits above the
+   mini-player so the two never overlap, and :empty means it costs no space until
+   something has actually gone wrong. */
+.player-alert {
+  margin: 0 auto;
+  padding: 0;
+  min-height: 0;
+}
+
+.player-alert:empty {
+  display: none;
+}
+
+.player-alert:not(:empty) {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom) + var(--s3));
+  z-index: 40;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 32rem);
+  padding: var(--s2) var(--s4);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-meta);
+  font-weight: 600;
+  text-align: center;
+}

@@ -252,10 +252,14 @@ function render(): void {
     if (totalLabel) totalLabel.textContent = formatClock(current.durationSec);
   }
 
+  // The track page has a stage that can carry the message; every other page falls
+  // back to the layout-level alert, so a failed load is never silent (it was, on
+  // the home grid: the button appeared to do nothing at all).
+  const message = current.status === 'error' ? ERROR_COPY : '';
   const status = q<HTMLElement>('[data-player-status]');
-  if (status) {
-    status.textContent = current.status === 'error' ? ERROR_COPY : '';
-  }
+  if (status) status.textContent = message;
+  const alert = q<HTMLElement>('[data-player-alert]');
+  if (alert) alert.textContent = status ? '' : message;
 
   // The disc and the bars answer the Play tap (DESIGN §7): data-playing on <html>
   // drives both, so no element needs a class of its own.
