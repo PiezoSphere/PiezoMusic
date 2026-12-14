@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+vendor/walzer/node_modules/
+vendor/walzer/artifacts/
+artifacts/
+audio-out/
+*.wav
+*.mp3.part
+.DS_Store
+*:Zone.Identifier
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+coverage/

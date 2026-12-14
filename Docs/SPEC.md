@@ -1,0 +1,86 @@
+# SPEC: Free instant-play music portal (v1)
+
+Status: draft v0.2. Flips applied: A6 (domain outside budget), A10 (48 hrs/week). Generator = Walzer is PROPOSED (see DECISIONS.md ADR-004) until the owner confirms.
+Open item: launch language (A3) is not yet named. It blocks the script font, mood labels and the M1 listen test.
+
+## 1. Goal
+A free, no-login, mobile-first music site in the layout style of bajao.pk (category rows + search + a song page). Ad-supported. Differentiators, in priority order: mood curation, regional language, cleaner ads.
+
+## 2. Audience
+Casual listeners aged 10-35, mostly on mid-range phones over 4G. Assume slow networks and small screens.
+
+## 3. Non-goals
+Accounts, payments, native apps, public uploads, comments, playlists saved server-side.
+
+## 4. Hard constraints
+- Static-first on a CDN. No server, no database in v1.
+- Mobile Lighthouse >= 90, enforced in CI (fails the build below 90).
+- Recurring infrastructure <= $1/month on free tiers. A custom domain is allowed OUTSIDE this budget.
+- Solo owner at ~48 hrs/week, agents write most code. Target: public launch in ~3 weeks.
+- Every track must be legal to play beside ads (section 8).
+
+## 5. Pages
+| Route | Purpose |
+|---|---|
+| `/` | Home: search box, mood rows (horizontal rails), category rows |
+| `/mood/[slug]` | All tracks of one mood |
+| `/track/[slug]` | Music page: player, fullscreen, related songs, short text (mood, language, notes) |
+| `/credits`, `/takedown`, `/privacy` | Trust pages (third-party notices, takedown contact, privacy) |
+
+Search is client-side over a prebuilt index. The player persists across navigation (ADR-009).
+
+## 6. Data model (one JSON file per track in `content/tracks/`)
+```
+id, slug, title, titleLocal, mood (one of 8), language, tags[], durationSec,
+kind: "walzer" | "embed",
+audio: { url, bytes, format }            // kind=walzer
+embed: { provider, url }                  // kind=embed
+license: { type, sourceUrl, checkedOn },
+songSource: "songs/<slug>.music.js",      // kind=walzer
+aiLabel: true|false, createdOn
+```
+Cover art is generated at build time from the mood colour and a seeded pattern (SVG). No image files.
+
+Starter mood set (trim and localise after A3): chill, focus, happy, romantic, sad, workout, festive, sleep.
+
+## 7. Music generation pipeline (kind = walzer)
+1. Agent writes `songs/<slug>.music.js` (Walzer pattern language).
+2. Render with Walzer's CLI to WAV (no GPU, no browser needed).
+3. Encode to 128 kbps mp3 (about 3 MB per 3 min track).
+4. Upload to R2; write the track JSON; commit.
+5. CI gate: reject the song if any sample source is not CC0, MIT, Unlicense or Walzer's own. Specifically reject Dirt-Samples, the drum-machines pack and any `samples(...)` URL not on an allowlist.
+6. Keep Walzer's THIRD_PARTY_NOTICES.txt linked from `/credits` (needed for the MIT-licensed sounds).
+Songs are instrumental only. Walzer cannot sing words (it has a few vowel-syllable samples).
+To confirm in the M1 spike: how to call Walzer's render script from this repo (vendored clone or dependency), maximum practical song length (docs show 8-bar loops), and whether regional-style instruments and pitch bends are possible.
+
+## 8. Content and legal rules
+- Allowed sources: (a) Walzer songs with verified sounds only; (b) embeds from providers whose terms allow embedding next to ads, recorded in `providers.json` with the terms URL and check date.
+- Not allowed: uploaded or ripped commercial songs; Creative Commons tracks marked non-commercial.
+- Label agent-composed tracks as AI-composed.
+- Takedown path on `/takedown`; remove within 48 hours.
+
+## 9. Performance budget (mobile)
+- Home HTML <= 30 KB gzip; initial JS <= 50 KB gzip; LCP < 2.5 s on 4G mid-tier Android; CLS < 0.05.
+- Self-hosted subset fonts, `font-display: swap`. No third-party script before the first tap on Play.
+- Embeds are click-to-load facades. Audio is `preload="none"` until tapped.
+
+## 10. Ads
+One banner slot per page, height reserved (no layout shift), loaded after first Play tap, no interstitials, no autoplay video. Slot is built but OFF in v1 until there is real traffic.
+
+## 11. Player
+One persistent audio element, Media Session (lock-screen controls), fullscreen via Fullscreen API with a CSS full-viewport fallback on iPhone Safari, related songs precomputed at build time from mood + language + tags.
+
+## 12. Milestones (each demoable; ~3 weeks)
+| # | When | Demo |
+|---|---|---|
+| M0 | Day 1-2 | Live URL, 5 hard-coded tracks, one track page playing from R2 on a phone, baseline Lighthouse saved. Verify persistent player across navigation. |
+| M1 | Day 3-5 | Walzer spike: 5 tracks in 3 moods incl. one 2-3 min arrangement, CLI-rendered to mp3, CI licence gate working, listen test. GATE: if quality is unacceptable, fall back to embeds + optional open-weight model. |
+| M2 | Week 2 | "Add track" command end to end (song file -> mp3 -> JSON -> live) plus the full music page (player, lock-screen, embed facade, fullscreen, related). |
+| M3 | Week 2 end | Home with mood rows, categories and search; DESIGN.md applied. |
+| M4 | Week 3 | Lighthouse CI gate, hotlink and rate rules on audio, trust pages, ad slot in test mode, sitemap. |
+| M5 | Week 3 end | ~200 tracks, custom domain, public launch, sitemap submitted to Search Console. |
+
+## 13. Post-v1 ideas (not scoped)
+- Live "intensity" mode: Walzer can fade layers in and out, so a calm-to-energetic slider could re-mix a track in the browser (lazy-load the WASM engine only on tap).
+- Vocal songs via embeds or an open-weight vocal model, only if the listen test demands it.
+- A Worker for play counts and trending.
