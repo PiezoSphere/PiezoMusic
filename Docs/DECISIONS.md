@@ -21,7 +21,7 @@ Format: Status / Decision / Why / Revisit if.
 - Revisit if: the owner secures written permissions or a licensing deal.
 
 ## ADR-004: Generator = Walzer, instrumental only for v1
-- Status: PROPOSED (awaiting owner confirmation). Supersedes the earlier open-weight GPU model plan.
+- Status: PROPOSED (awaiting owner confirmation). Evidence as of M0: five songs rendered offline in ~2 min total, deterministic, 1:16-2:55 each, 128 kbps mp3 at 1.2-2.7 MB; quality is library/lo-fi territory, `slow-current` is the weakest (dark, quiet on phone speakers). The listen test has NOT been done. Supersedes the earlier open-weight GPU model plan.
 - Decision: Agents write songs as Walzer code, the CLI renders them to WAV, then mp3. No GPU.
 - Why: Zero compute cost; bundled sounds are CC0, MIT or Unlicense; songs are small text files, diffable and reproducible; the agent can render and check its own output without a browser.
 - Consequences: No sung lyrics. Regional-language identity lives in UI, titles, mood names and SEO text, and possibly in embeds. Quality ceiling is library/lo-fi/ambient/game-style music, not studio-recorded songs.
@@ -49,7 +49,7 @@ Format: Status / Decision / Why / Revisit if.
 - Note: Choose the domain before launch (M5). Changing it later costs search ranking.
 
 ## ADR-009: Persistent player via view transitions
-- Status: Accepted, VERIFY in M0
+- Status: Accepted, VERIFIED in M0 on Chromium (audio kept playing across a navigation, 2.4 s -> 4.5 s, zero console errors). Still unproven on iOS Safari.
 - Decision: Keep one audio element alive across page navigations using Astro's view-transition persistence.
 - Why: A multi-page static site would otherwise stop the music on every tap.
 - Revisit if: it hurts Lighthouse or breaks on iOS (fallback: single-page shell for the player area).
@@ -67,3 +67,29 @@ Format: Status / Decision / Why / Revisit if.
 - Status: PROPOSED (with ADR-004)
 - Why: The project is very new (about 3 commits, 15 stars, one author at the time of review). It is MIT-licensed, so a vendored copy at a pinned commit keeps the pipeline reproducible if upstream changes or disappears.
 - Revisit if: upstream matures (releases, more contributors).
+
+## ADR-013: Design ancestor is PochiGameNext, not PochiGames
+- Status: Accepted (resolves the "PochiGames tokens win" clause in DESIGN.md)
+- Decision: The cream-paper idea family lives in `~/git/PochiGameNext` (`--paper #FFF4E6`, `--ink #221B16`, `--sun #FFC84A`, Archivo Black + Inter). `~/git/PochiGames` is a dark arcade design (Manrope, midnight/lime) and is NOT the ancestor. Wherever DESIGN.md names PochiGames, read PochiGameNext.
+- Why: The proposed music tokens match the cream family, not the arcade one; picking the arcade family would silently delete the sticker language the SPEC depends on.
+- Consequences: All shared tokens are the ancestor's real values, not DESIGN.md's approximations. Three DESIGN.md rules lose to the ancestor: **no box-shadow anywhere** (the 3px hard offset is deleted), **no ink outline on the card body** (the cover gets the ancestor's 3px white border instead), and **tilt is ±1° from the slug, straightening on hover/focus**, not ±1.5° alternating down a row.
+- Revisit if: the owner wants visible depth on sleeves — that is then a deliberate, documented break.
+
+## ADR-014: Dark mood tints follow the ancestor's 22% mix, then separate
+- Status: Accepted
+- Decision: Dark mood colours are computed as 22% of the light tint over `#1F1A16`, then each mood's contribution is scaled by the smallest factor in 0.25 steps that keeps it ≥9 per channel away from the moods already accepted (k = 1 / 1.25 / 1 / 1 / 1.5 / 1.25 / 1 / 1.25). The table and rule live in a `tokens.css` comment; a unit test re-checks the separation.
+- Why: A flat 22% put all eight moods inside one 13-value grey band, which breaks "mood is the colour system".
+- Revisit if: a ninth mood is added, or dark-mode contrast fails an audit.
+
+## ADR-015: Astro owns asset emission; no bespoke build tool
+- Status: Accepted (differs from the ancestor's esbuild + concatenated `core.css`)
+- Decision: Build with plain `astro build` and `build.inlineStylesheets:'never'`, `assetsInlineLimit:0`. One CSS file per page, hashed under `/_astro/`. The only generated script is `theme-boot.js`, emitted by `tools/boot.mjs` as an external render-blocking file so the CSP can stay `'self'` without `'unsafe-inline'`.
+- Why: The ancestor's 400-line `tools/build.mjs` exists to assemble a two-origin storefront and host-injected JS; this portal needs neither, and its hand-rolled pipeline is the reason CSS/JS drift from the Astro graph.
+- Consequence: no inline `<style>` and no inline `<script>` in the built HTML (asserted in a test). Budgets are measured on Astro's own output.
+- Revisit if: Astro's asset graph stops meeting the CSP or budget rules.
+
+## ADR-016: Local mp3 copies are dev-only; the catalog URL is env-driven
+- Status: Accepted (until the R2 bucket exists)
+- Decision: `audio-out/*.mp3` and `portal/public/audio/*.mp3` are gitignored. `tools/music/catalog.mjs` writes `audio.url` from `MUSIC_AUDIO_BASE` (default `http://localhost:4321/audio`). Production builds set `PUBLIC_AUDIO_ORIGIN` to the R2 CDN origin.
+- Why: Committing ~9 MB of binaries to save a dev step would bloat the repo and make the deploy guard unable to prove where audio comes from.
+- Revisit if: audio ever needs to ship from the same origin as the pages.
