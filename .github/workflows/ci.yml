@@ -138,6 +138,11 @@ jobs:
       # build and start a second one.
       - run: npm run build
         env:
+          # Exactly the pair tests/e2e/support.ts builds for itself: same-origin
+          # canonical/og:url, and an <audio src> on the preview server instead of
+          # R2. Building with only the audio origin left every canonical pointing
+          # at http://localhost:4321/ and home.spec.ts correctly failed.
+          PUBLIC_SITE_ORIGIN: http://127.0.0.1:4381
           PUBLIC_AUDIO_ORIGIN: http://127.0.0.1:4381/audio
       # globalSetup still fills in the audio stand-ins (ffmpeg is preinstalled on
       # the runner) the player specs need.
@@ -149,7 +154,8 @@ jobs:
       # tree has none; this second pass is the one that runs them.
       - name: Analytics with a measurement id
         run: |
-          PUBLIC_GA_ID=G-TEST12345 PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381/audio npm run build
+          PUBLIC_GA_ID=G-TEST12345 PUBLIC_SITE_ORIGIN=http://127.0.0.1:4381 \
+            PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381/audio npm run build
           npx playwright test tests/e2e/analytics.spec.ts
           # The inverse of the GA-off gate: the loader chunk must exist here, or
           # the specs above skipped themselves instead of testing anything.
