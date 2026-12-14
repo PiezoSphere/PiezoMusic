@@ -96,6 +96,62 @@ test.describe('player', () => {
     await expect(page.locator('[data-scrub-current]')).toHaveText(/^1:0[0-9]$/);
   });
 
+  test('Next on a track page plays the next track and the page follows it', async ({ page }) => {
+    // The bug this pins: the stage is rendered for the page's own track, so
+    // pressing Next left the OLD sleeve, title and scrubber on screen with the
+    // new song only in the mini-player. Two different tracks on one page, and
+    // neither the URL nor the canonical matched what was playing.
+    await page.goto(`/track/${PLAYER_TRACK}/`);
+    await page.locator(PLAY).click();
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'true');
+
+    const nextSlug = await page.locator('.transport [data-player-next]').evaluate(() => {
+      // The queue is the page's playables in DOM order; the next one is the
+      // related rail's first card on a track page.
+      const playables = [...document.querySelectorAll<HTMLElement>('[data-play]')];
+      const current = playables.findIndex((element) => element.dataset.slug === document.querySelector('[data-now-playing]')?.getAttribute('data-slug'));
+      return playables[(current + 1) % playables.length]?.dataset.slug ?? '';
+    });
+    expect(nextSlug).toBeTruthy();
+
+    await page.locator('.transport [data-player-next]').click();
+
+    // The page navigates to the track that is now playing...
+    await expect(page).toHaveURL(new RegExp(`/track/${nextSlug}/$`));
+    await expect(page.locator('h1')).toHaveText(await page.locator(`[data-play][data-slug="${nextSlug}"]`).first().getAttribute('data-title') ?? '');
+    await expect(page.locator('[data-now-playing]')).toHaveAttribute('data-slug', nextSlug);
+    await expect(page.locator('[data-scrub-total]')).not.toHaveText('0:00');
+
+    // ...and the audio never stopped: the element persisted through the swap.
+    const after = await audioState(page);
+    expect(after.paused).toBe(false);
+    expect(after.src).toContain(`${nextSlug}.mp3`);
+    await expect.poll(async () => (await audioState(page)).currentTime).toBeGreaterThan(after.currentTime + 0.1);
+
+    // A page that IS the player does not also show the mini-player for the same
+    // track (it would cover the transport it duplicates).
+    await expect(page.locator('[data-mini]')).toBeHidden();
+  });
+
+  test('a track that ends hands over to the next one and the page follows', async ({ page }) => {
+    await page.goto(`/track/${PLAYER_TRACK}/`);
+    await page.locator(PLAY).click();
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'true');
+
+    // Jump to just before the end instead of playing a whole track.
+    await page.locator(AUDIO).evaluate((element) => {
+      const audio = element as HTMLAudioElement;
+      audio.currentTime = Math.max(0, audio.duration - 0.25);
+    });
+
+    // `ended` advances the queue, and the track page must follow that too.
+    await expect(page).not.toHaveURL(new RegExp(`/track/${PLAYER_TRACK}/$`), { timeout: 10_000 });
+    const slug = await page.locator('[data-now-playing]').getAttribute('data-slug');
+    expect(slug).toBeTruthy();
+    await expect(page).toHaveURL(new RegExp(`/track/${slug}/$`));
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'true');
+  });
+
   test('a failed load says so on the grid instead of doing nothing', async ({ page }) => {
     // The bug this pins: after `npm run test:e2e` the tree on disk is built for
     // the suite's audio port, so a developer serving it on 4321 got a page that

@@ -12,6 +12,7 @@
 // iOS Safari, where a failed persist stops playback on navigation. The fallback
 // named in ADR-009 is a single-page shell for the player area; nothing here
 // assumes persistence, it only uses it when it happens.
+import { navigate } from 'astro:transitions/client';
 import {
   initialPlayerState,
   isPlaying,
@@ -189,6 +190,41 @@ function syncFullscreenButton(): void {
 
 let dragging = false;
 
+/** The track page we are already navigating to, so a burst of `timeupdate`
+ *  events during the swap cannot queue the same navigation twice. */
+let navigatingTo = '';
+
+/**
+ * On a track page, playback and the page must agree.
+ *
+ * The stage (cover, title, mood chip, scrubber, "Related" rail) is rendered for
+ * the page's own track. Pressing Next, Prev, or letting a track end plays a
+ * different one, and without this the old sleeve stayed on screen with the
+ * new song only in the mini-player - two different tracks on one page, one of
+ * them a lie. Navigating keeps the URL, the canonical, the JSON-LD and the
+ * related rail true, and playback survives it because the <audio> element is
+ * `transition:persist` (ADR-009) - the same mechanism the e2e suite already
+ * exercises in the other direction.
+ *
+ * `history: 'replace'` on purpose: walking the queue with Next is one listening
+ * session, not twelve pages to go back through. Back still leaves the player.
+ */
+function syncTrackPage(current: PlayerState): void {
+  const stage = q<HTMLElement>('[data-now-playing]');
+  const own = stage?.dataset.slug ?? '';
+  if (!own || !current.slug || own === current.slug) {
+    navigatingTo = '';
+    return;
+  }
+  const target = `/track/${current.slug}/`;
+  if (navigatingTo === target) return;
+  navigatingTo = target;
+  void navigate(target, { history: 'replace' }).catch(() => {
+    // A failed transition must not wedge the guard: the next render tries again.
+    navigatingTo = '';
+  });
+}
+
 /** Same output as formatDuration in shared/tracks.ts, on purpose: importing that
  *  module would pull the whole content validator into the client bundle. */
 function formatClock(seconds: number): string {
@@ -264,6 +300,7 @@ function render(): void {
   // The disc and the bars answer the Play tap (DESIGN §7): data-playing on <html>
   // drives both, so no element needs a class of its own.
   syncFullscreenButton();
+  syncTrackPage(current);
 }
 
 function restore(): void {
@@ -291,6 +328,7 @@ function wire(): void {
   const audio = host();
   if (!audio) return;
   audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
+  navigatingTo = '';
   if (audio.__pm.wired) {
     bindPage();
     restore();
