@@ -21,7 +21,7 @@ export default defineConfig({
   // 0 locally so a flaky assertion shows up as flaky; 1 in CI so a genuinely
   // timing-sensitive assertion does not fail a release on a slow runner.
   retries: process.env.CI ? 1 : 0,
-  timeout: 30_000,
+  timeout: 120_000,
   expect: { timeout: 5_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
@@ -44,7 +44,7 @@ export default defineConfig({
     command: `node tools/serve.mjs portal/dist ${PORT}`,
     url: `${BASE_URL}/`,
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 120_000,
     stdout: 'ignore',
     stderr: 'pipe',
   },

@@ -24,10 +24,12 @@ module.exports = {
         'http://127.0.0.1:4382/track/rain-on-the-coromandel/',
         'http://127.0.0.1:4382/mood/chill/',
       ],
-      // One run per URL: this gate runs on every push, and a performance score is
-      // a range, not a point. The dashboards can ask for more runs with
-      // `--collect.numberOfRuns=3`; the assertion thresholds are what must hold.
-      numberOfRuns: 1,
+      // Three runs, asserted on the median: a performance score is a range, not a
+      // point, and the first CI run measured 0.85/448 ms TBT on a shared runner
+      // while the same tree measured 0.97/69 ms locally. A single run is a coin
+      // flip on shared hardware; the median is the same claim with the noise
+      // subtracted. The thresholds themselves are unchanged.
+      numberOfRuns: 3,
       settings: {
         // The mobile preset, spelled out (Lighthouse 13 default-config values).
         formFactor: 'mobile',

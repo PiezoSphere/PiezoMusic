@@ -99,6 +99,9 @@ jobs:
         with:
           name: lighthouse-reports
           path: .lighthouseci
+          # upload-artifact v4 skips dot-directories unless asked; the first run
+          # lost its reports exactly that way.
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
 
@@ -118,9 +121,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
 
-      # globalSetup builds portal/dist for the preview origin when it is missing
-      # and writes the audio stand-ins (ffmpeg is preinstalled on the runner) the
-      # player specs need; ffmpeg is already a prerequisite of the music pipeline.
+      # Build BEFORE the suite: playwright starts the webServer before globalSetup
+      # runs, so on a clean checkout the server had nothing to serve and the job
+      # died on a 30 s timeout instead of a test failure.
+      - run: npm run build
+      # globalSetup still fills in the audio stand-ins (ffmpeg is preinstalled on
+      # the runner) the player specs need.
       - run: npm run test:e2e
 
       - name: Upload Playwright report
