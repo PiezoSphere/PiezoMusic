@@ -120,6 +120,11 @@ jobs:
       # timeout inside a test.
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
+      # ffmpeg is a prerequisite of the music pipeline and of the silent audio
+      # fixtures the player specs decode and seek. The runner image does not
+      # reliably ship it, so install it when it is missing rather than letting
+      # globalSetup fail with a prerequisite message.
+      - run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       # Build BEFORE the suite: playwright starts the webServer before globalSetup
       # runs, so on a clean checkout the server had nothing to serve and the job
