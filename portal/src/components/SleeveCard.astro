@@ -34,9 +34,34 @@ interface Props {
   providerName?: string | undefined;
   /** Prepend the mood to the eyebrow. Off inside a mood rail or mood grid. */
   showMood?: boolean;
+  /**
+   * `eager` for art that is on screen at first paint; `fetchPriority="high"` only
+   * for the one card that competes with the LCP element.
+   *
+   * These are props rather than `index < 4` because `index` restarts in every rail:
+   * with 8 rails on the home page that rule marked 32 of 35 sleeves eager. It cost
+   * nothing while the art was an inline SVG data URL and would have cost about 2 MB
+   * before first paint the moment illustrated covers landed (SPEC §4, LCP 2500ms).
+   */
+  loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'auto';
 }
 
-const { slug, title, mood, durationSec, cover, audio, position, index = 0, kind = 'walzer', providerName, showMood = false } = Astro.props;
+const {
+  slug,
+  title,
+  mood,
+  durationSec,
+  cover,
+  audio,
+  position,
+  index = 0,
+  kind = 'walzer',
+  providerName,
+  showMood = false,
+  loading = 'lazy',
+  fetchPriority = 'auto',
+} = Astro.props;
 const pad = String(position).padStart(2, '0');
 const eyebrow = showMood ? `${MOOD_LABELS[mood]} / ${pad}` : pad;
 ---
@@ -63,7 +88,8 @@ const eyebrow = showMood ? `${MOOD_LABELS[mood]} / ${pad}` : pad;
           alt=""
           width="400"
           height="400"
-          loading={index < 4 ? 'eager' : 'lazy'}
+          loading={loading}
+          fetchpriority={fetchPriority}
           decoding="async"
         />
         <span class="sleeve-pills">
@@ -93,7 +119,8 @@ const eyebrow = showMood ? `${MOOD_LABELS[mood]} / ${pad}` : pad;
           alt=""
           width="400"
           height="400"
-          loading={index < 4 ? 'eager' : 'lazy'}
+          loading={loading}
+          fetchpriority={fetchPriority}
           decoding="async"
         />
         <span class="sleeve-pills">

@@ -20,7 +20,7 @@ import {
   moodsWithTracks,
   type Mood,
 } from '../../../../shared/tracks.ts';
-import { coverDataUrl } from '../../../../shared/cover.ts';
+import { coverUrl } from '../../../../shared/cover-source.ts';
 import providersFile from '../../../../content/providers.json';
 
 export async function getStaticPaths() {
@@ -45,7 +45,9 @@ const tracks = entries
       entry.data.kind === 'embed'
         ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
         : undefined,
-    cover: coverDataUrl(entry.id, entry.data.mood),
+    // Illustrated art when the owner has dropped covers/<slug>.webp in, the
+    // generated sleeve otherwise; art can therefore land one track at a time.
+    cover: coverUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
   }))
   .sort((a, b) => a.slug.localeCompare(b.slug));
@@ -123,6 +125,8 @@ const description = empty
             audio={track.audio}
             position={i + 1}
             index={i}
+            loading={i < 2 ? 'eager' : 'lazy'}
+            fetchPriority={i === 0 ? 'high' : 'auto'}
             kind={track.kind}
             providerName={track.providerName}
           />

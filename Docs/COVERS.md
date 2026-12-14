@@ -1,11 +1,15 @@
 # Cover art direction
 
-The 35 sleeves the player shows today are generated: `shared/cover.ts` draws a
-400x400 SVG from the slug alone (DESIGN §4.5), mood tint ground, ink-outlined
-shapes, one paper record. They are deterministic, weightless and on-brand, but
-they are abstract - they say "chill" and say nothing about *Copper Kettle Hour*.
+Status: **all 35 tracks ship illustrated art** (648 KB total, 8-44 KB each), imported
+with `npm run covers:import` and gated by `npm run check:covers`.
 
-This file is the brief for replacing them with illustrated art. One image per
+The brief below is what produced it, and it stays the reference for new tracks. The
+fallback is unchanged: a track with no `covers/<slug>.webp` shows the generated
+sleeve - `shared/cover.ts` draws a 400x400 SVG from the slug alone (DESIGN §4.5),
+mood tint ground, ink-outlined shapes, one paper record. Those say "chill" and say
+nothing about *Copper Kettle Hour*, which is why the art exists; they remain
+deterministic, weightless and correct by construction for any track that arrives
+before its art does. One image per
 track, one shared style contract so 35 images still read as one family, and the
 exact per-track scene so nothing has to be invented at generation time.
 
@@ -43,15 +47,63 @@ one thing that makes a cover belong to its mood page.
 
 ## Deliverables
 
-- `covers/<slug>.webp`, 800x800, quality ~82, **<= 80 KB each**; keep the 1024 or
-  2048 source PNGs on disk (not in git) for re-crops.
+- `portal/public/covers/<slug>.webp`, 800x800, quality ~82, **<= 80 KB each**;
+  keep the 1024 or 2048 source PNGs on disk (not in git) for re-crops.
 - Transparent or paper-coloured background is fine; the card supplies the mood
   tint behind it either way.
-- Name the file exactly the track slug. The build maps slug -> `covers/<slug>.webp`
-  and falls back to the generated SVG when a file is absent, so art can land one
-  track at a time without breaking the build.
-- `loading="lazy"` + explicit `width`/`height` are required on every one; the home
-  grid must not pay for 35 images before the first paint (CLS <= 0.05, SPEC §4).
+- Name the file exactly the track slug. `shared/cover-source.ts` maps
+  slug -> `covers/<slug>.webp` and falls back to the generated SVG when the file is
+  absent, so art lands one track at a time and never breaks the build midway.
+- Sizes on the page are already handled (400x400 attributes, lazy below the fold,
+  eager for the first rail and the track stage): nothing to wire per track.
+
+## Importing the masters
+
+Masters arrive as ~1024 px PNGs of 250-500 KB; 35 of those on the home grid is a
+slow page, so what ships is a re-encode, not a copy:
+
+```bash
+npm run covers:import -- art-source/covers-1024            # the whole set
+npm run covers:import -- art-source/covers-1024 nine-lamps # one track
+npm run check:covers                                       # the verdict
+```
+
+`covers:import` centre-crops to square, scales to 800 px (400 CSS px at 2x) and
+encodes WebP q82, then reports the gate's verdict per file — so it cannot print
+"converted" for art the build would reject. Masters stay out of git
+(`art-source/` is ignored); the 648 KB set of 35 WebPs is committed.
+
+## The gate: `npm run check:covers`
+
+Runs in CI before the build. It measures the file, because "looks close in the
+preview" is not a gate:
+
+| Check | Rule |
+| :--- | :--- |
+| name | `covers/<track-slug>.webp`, and the slug must be a real track |
+| format | WebP, and the header's dimensions must agree with what ffmpeg decodes |
+| shape | square, 400..2048 px a side (800 is the brief) |
+| weight | <= 80 KiB |
+| **ground** | >= 25 % of the image is *this track's* mood tint (DESIGN §4.5: "a square cover in the mood pastel") |
+| drift | >= 70 % of sampled pixels on the palette: paper, sun, ink, the mood tint — measured to the *lines between* palette colours, so ink blends and encoder noise pass |
+
+The ground rule is the one that ties 35 separately generated images to one mood
+page, and it is what the delivered set was measured against: the tint covers
+36-83 % of every cover, a photographic render scores 0 %, an off-brand flat graphic
+0 %. The palette guard is loose on purpose — the interiors legitimately add a scene
+colour (a night sky, a terracotta kettle) over a correctly tinted ground, and the
+first cut of this gate rejected six good covers for exactly that. On the delivered
+set the palette match runs 75.3-100 % against a 70 % bar; a photographic render
+scores 1.3 %.
+
+A neighbouring mood's tint is a failure, not a shade: it is the one colour that
+says which mood page the sleeve belongs to.
+
+**What the gate cannot see:** a gradient *between* two palette colours. "Flat fills,
+no gradients" stays a human review item, and an image that is merely *pretty* rather
+than on-brief is a judgement no threshold makes. If a file fails, the message names
+the largest offending colour and lists the allowed palette, so a fix is a re-export
+or a re-prompt, not a guess.
 
 ## The 35 tracks
 

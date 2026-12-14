@@ -240,3 +240,57 @@ describe('internal page links', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('cover loading', () => {
+  // The art is the page's heaviest asset once illustrated covers land, so which
+  // images load eagerly is a performance decision, not a detail. `index < 4` used
+  // to decide it per rail, and the home page has one rail per mood: 32 of 35
+  // sleeves were eager. Inline SVG hid it; 800px WebP art would not (SPEC §4).
+  it.skipIf(!built)('keeps the home page to a couple of eager sleeves', () => {
+    const html = read('index.html');
+    const eager = html.match(/loading="eager"/g)?.length ?? 0;
+    const lazy = html.match(/loading="lazy"/g)?.length ?? 0;
+    expect(eager).toBeLessThanOrEqual(3);
+    expect(lazy).toBeGreaterThan(20);
+    // One image competes with the LCP element; more than one would just queue.
+    expect(html.match(/fetchpriority="high"/g)?.length ?? 0).toBe(1);
+  });
+
+  it.skipIf(!built)('gives every sleeve art an intrinsic size and a decoding hint', () => {
+    const html = read('index.html');
+    const arts = [...html.matchAll(/<img class="sleeve-art"[^>]*>/g)].map((match) => match[0]);
+    expect(arts.length).toBeGreaterThan(0);
+    for (const tag of arts) {
+      expect(tag, tag.slice(0, 80)).toMatch(/width="400"/);
+      expect(tag, tag.slice(0, 80)).toMatch(/height="400"/);
+      expect(tag, tag.slice(0, 80)).toMatch(/decoding="async"/);
+      expect(tag, tag.slice(0, 80)).toMatch(/loading="(eager|lazy)"/);
+    }
+  });
+
+  it.skipIf(!built)('serves the illustrated file when the build sees one on disk', () => {
+    // This is the assertion that would have caught Vite rewriting `import.meta.url`
+    // inside the .astro pages: the resolver then pointed at portal/dist/... and
+    // every track silently kept the generated sleeve while the art sat unused in
+    // the repository. A warning-free fallback is the bug, so it gets a test.
+    const dir = 'portal/public/covers';
+    const covers = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.webp')) : [];
+    const home = read('index.html');
+    for (const name of covers) {
+      const slug = name.replace(/\.webp$/, '');
+      expect(home, `covers/${name} exists, so /track/${slug}/ must use it`).toContain(`/covers/${name}`);
+    }
+  });
+
+  it.skipIf(!built)('serves the generated sleeve while no illustrated art exists', () => {
+    const dir = 'portal/public/covers';
+    const illustrated = existsSync(dir) && readdirSync(dir).some((name) => name.endsWith('.webp'));
+    const arts = [...read('index.html').matchAll(/<img class="sleeve-art" src="([^"]+)"/g)].flatMap((match) => match[1] ?? []);
+    expect(arts.length).toBeGreaterThan(0);
+    // Every sleeve resolves to one of the two sources, never to a 404.
+    for (const src of arts) {
+      if (illustrated) expect(src).toMatch(/^(data:image\/svg\+xml|\/covers\/[a-z0-9-]+\.webp)/);
+      else expect(src.startsWith('data:image/svg+xml')).toBe(true);
+    }
+  });
+});

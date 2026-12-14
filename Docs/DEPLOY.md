@@ -102,7 +102,7 @@ The `build` job runs the static gates, then three jobs run off it: `lighthouse`,
 
 1. `npm ci --ignore-scripts`
 1. `npm ci --ignore-scripts`
-2. `npm run typecheck` (`tsc` + `astro check`) `&& npm run lint && npm run check:names && npm run check:embeds`
+2. `npm run typecheck` (`tsc` + `astro check`) `&& npm run lint && npm run check:names && npm run check:embeds && npm run check:covers`
 3. `npm run build` — `prebuild` emits the theme boot script and copies Walzer's
    notices and licence into the public tree; `postbuild` prints the resolved
    config and writes `portal/dist/_headers`

@@ -25,3 +25,7 @@ portal/public/notices/
 # Dev-only mp3 copies (real audio lives in R2; see Docs/DEPLOY.md)
 portal/public/audio/
 .lighthouseci/
+
+# Cover art masters (docs/COVERS.md): the published WebPs live in
+# portal/public/covers and are committed; a 1024px PNG master set is not.
+art-source/

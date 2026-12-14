@@ -26,6 +26,8 @@ npm run lint           # unsafe-sink + inline-style gate, flat ESLint config
 npm test               # vitest: schema, seeds, cover art, player reducer, search, embeds, budgets, add:track, lighthouse
 npm run check:names    # unique ids/slugs/titles in content/tracks
 npm run check:embeds   # embed provider ledger: known, ads-allowed, checked within 365 days
+npm run check:covers   # illustrated sleeves: name, WebP, square, <= 80 KiB, mood-tint ground
+npm run covers:import  # art-source/<dir> PNGs -> portal/public/covers/*.webp (800px, q82)
 npm run build          # static build into portal/dist
 npm run check:budgets  # size + coverage + no-inline + no-dead-link gate on portal/dist
 npm run test:e2e       # Playwright + axe: search, player, mood routes, 404 and /credits, at 390x844 and 360x640

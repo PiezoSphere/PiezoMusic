@@ -18,6 +18,34 @@ test.describe('home', () => {
     expect(response?.headers()['x-content-type-options']).toBe('nosniff');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${BASE_URL}/`);
   });
+  test('every sleeve art actually decodes, illustrated or generated', async ({ page }) => {
+    // A cover that 404s still renders an <img> with the right size, so nothing in
+    // the HTML says it is broken: the only witness is the decoded bitmap. This is
+    // what fails if covers/<slug>.webp is named wrong or a raster export is corrupt.
+    await page.goto('/');
+    const arts = page.locator('img.sleeve-art');
+    const total = await arts.count();
+    expect(total).toBeGreaterThan(0);
+
+    // Scroll the page so lazy images actually load, then read every bitmap.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 400) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      window.scrollTo(0, 0);
+    });
+    const drawn = await arts.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        src: (node as HTMLImageElement).currentSrc.slice(0, 24),
+        loaded: (node as HTMLImageElement).complete && (node as HTMLImageElement).naturalWidth > 0,
+        ratio: (node as HTMLImageElement).naturalWidth / ((node as HTMLImageElement).naturalHeight || 1),
+      })),
+    );
+    const broken = drawn.filter((art) => !art.loaded || Math.abs(art.ratio - 1) > 0.01);
+    expect(broken, JSON.stringify(broken.slice(0, 3))).toEqual([]);
+  });
+
   test('renders one rail per populated mood, with the mood chips above them', async ({ page }) => {
     await page.goto('/');
 

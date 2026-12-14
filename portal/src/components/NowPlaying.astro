@@ -30,7 +30,9 @@ const { slug, title, titleLocal, mood, durationSec, cover, audio, aiLabel } = As
 <section aria-labelledby="track-title" data-now-playing data-slug={slug}>
   <div class:list={['stage', `tint-${mood}`]} data-stage>
     <span class="disc" aria-hidden="true"><span class="disc-label"></span></span>
-    <img class="stage-art" src={cover} alt="" width="400" height="400" decoding="async" />
+    <!-- Top of the page and an LCP candidate: eager, and high so the art is not
+       queued behind below-the-fold work. -->
+    <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
     <!-- Fullscreen needs a way out that is inside the fullscreen element:
          iPhone Safari uses the CSS fallback where the page footer is covered. -->
     <button class="stage-close" type="button" data-player-fullscreen aria-label="Close fullscreen" aria-pressed="false">

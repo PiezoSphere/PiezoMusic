@@ -27,7 +27,9 @@ const { title, titleLocal, mood, durationSec, cover, aiLabel, provider, provider
 
 <section aria-labelledby="track-title" data-now-playing>
   <div class:list={['stage', 'stage-embed', `tint-${mood}`]} data-stage>
-    <img class="stage-art" src={cover} alt="" width="400" height="400" decoding="async" />
+    <!-- Top of the page and an LCP candidate: eager, and high so the art is not
+       queued behind below-the-fold work. -->
+    <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
   </div>
 
   <h1 class="track-title" id="track-title">{title}</h1>

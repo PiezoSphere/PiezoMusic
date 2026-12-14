@@ -48,6 +48,10 @@ jobs:
       # Embed gate (ADR-011, SPEC §8): a track may only embed a provider whose
       # terms allow it beside ads and that was checked within the last year.
       - run: npm run check:embeds
+      # Illustrated covers: format, square, weight, and whether the pixels are on
+      # the four-colour palette. Skipping it would let 35 generations drift into
+      # 35 styles; see Docs/COVERS.md.
+      - run: npm run check:covers
 
       # --- build -------------------------------------------------------------
       # prebuild emits the render-blocking theme boot script from its TS source

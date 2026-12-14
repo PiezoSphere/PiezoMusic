@@ -20,9 +20,15 @@ interface Props {
   mood: Mood;
   tracks: RailTrack[];
   startIndex?: number;
+  /**
+   * How many leading sleeves are on screen at first paint. The home page sets 2
+   * for the first rail only: a horizontal rail shows one and a half cards on a
+   * phone, and every other rail is below the fold.
+   */
+  leading?: number;
 }
 
-const { mood, tracks, startIndex = 0 } = Astro.props;
+const { mood, tracks, startIndex = 0, leading = 0 } = Astro.props;
 const headingId = `rail-${mood}`;
 ---
 
@@ -43,6 +49,8 @@ const headingId = `rail-${mood}`;
           audio={track.audio}
           position={startIndex + i + 1}
           index={i}
+          loading={i < leading ? 'eager' : 'lazy'}
+          fetchPriority={i === 0 && leading > 0 ? 'high' : 'auto'}
           kind={track.kind}
           providerName={track.providerName}
         />

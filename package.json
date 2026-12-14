@@ -30,7 +30,9 @@
     "music:check": "node tools/music/check.mjs --all",
     "music:vendor": "node tools/music/vendor.mjs",
     "music:catalog": "node tools/music/catalog.mjs --all",
-    "music:all": "node tools/music/render.mjs --all && node tools/music/check.mjs --all"
+    "music:all": "node tools/music/render.mjs --all && node tools/music/check.mjs --all",
+    "check:covers": "node tools/covers.mjs",
+    "covers:import": "node tools/covers-import.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
