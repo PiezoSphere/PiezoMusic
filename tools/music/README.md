@@ -6,14 +6,15 @@ Five commands, all non-interactive Node 22 ESM, no browser, no GPU, no Rust:
 |---|---|
 | `node tools/music/vendor.mjs` | verifies `vendor/walzer/` against the pinned commit (file count + a SHA-256 per file) |
 | `node tools/music/licence.mjs --all` | the licence gate (SPEC §7.5, §8): compiles every song, rejects `samples()`, unlicensed assets and compiler warnings |
-| `node tools/music/render.mjs --all` | gate → WASM render → tail-fold wrap → 128 kbps mp3 in `audio-out/` |
-| `node tools/music/check.mjs --all` | the post-render gate: duration, format, size, bitrate, peak, clipping, loop seam |
+| `node tools/music/render.mjs --all` | gate → WASM render → tail-fold wrap → loudness master → 128 kbps mp3 in `audio-out/` |
+| `node tools/music/check.mjs --all` | the post-render gate: duration, format, size, bitrate, peak, clipping, loop seam, −14 LUFS, ≤ −1.0 dBTP |
 | `node tools/music/catalog.mjs --all` | the `content/tracks/<slug>.json` fields that follow from the render, as a diff |
 
 Supporting files: `lib/paths.mjs` (where things live), `lib/compile.mjs` (runs the compile
 bridge with the vendored `tsx`), `lib/compile-bridge.mjs` (the only file that imports
-Walzer's TypeScript), `lib/wav.mjs` (PCM16 in/out, the wrap, the peak), `tests/` (unit tests
-for the gate's pure core and the wrap), `vendor-manifest.json` (the seal).
+Walzer's TypeScript), `lib/wav.mjs` (PCM16 in/out, the wrap, the peak), `lib/loudness.mjs` (ffmpeg's EBU R128
+meter, and the gain + true-peak limiter that puts every track at −14 LUFS), `tests/` (unit
+tests for the gate's pure core and the wrap), `vendor-manifest.json` (the seal).
 
 ## Prerequisites
 
@@ -26,22 +27,39 @@ cd vendor/walzer && npm ci     # once per clone: 61 packages, no Rust
 `vendor/walzer/` is a pinned copy of upstream Walzer at `45fb9de` — see
 `vendor/walzer/VENDOR.md` for what it is, what was trimmed and how to re-sync it.
 
-## The five songs (M1)
+## The catalog (35 tracks, eight moods)
 
-Measured with the gates in this folder; `LUFS` is ffmpeg's `ebur128` on the wrapped WAV,
-`centroid` its `aspectralstats` mean.
+The five M1 songs plus 30 more, at least four in every mood. `node tools/music/check.mjs
+--all` is the source of truth for these numbers; this is the summary of the last full render
+(ffmpeg's `ebur128` for loudness, `aspectralstats` for the centroid).
 
-| slug | mood | bars @ bpm | length | mp3 | peak | LUFS | centroid |
-|---|---|---|---|---|---|---|---|
-| `rain-on-the-coromandel` | chill | 44 @ 88 | 120.000 s | 1 876 kB | −0.99 dBFS | −14.3 | 2 473 Hz |
-| `neon-tea-house` | chill | 32 @ 76 | 101.053 s | 1 580 kB | −1.91 dBFS | −15.4 | 1 535 Hz |
-| `paper-kite-morning` | happy | 48 @ 118 | 97.627 s | 1 526 kB | −1.84 dBFS | −14.2 | 1 717 Hz |
-| `sunday-bazaar` | happy | 40 @ 126 | 76.190 s | 1 191 kB | −1.79 dBFS | −13.8 | 2 072 Hz |
-| `slow-current` | focus | 76 @ 104 | 175.385 s | 2 741 kB | −2.70 dBFS | −15.7 | 1 511 Hz |
+| slug | mood | bars @ bpm | length | LUFS | dBTP | centroid |
+|---|---|---|---|---|---|---|
+| `rain-on-the-coromandel` | chill | 44 @ 88 | 120.0 s | −14.0 | −1.6 | 2 270 Hz |
+| `neon-tea-house` | chill | 32 @ 76 | 101.1 s | −14.0 | −1.2 | 1 509 Hz |
+| `paper-kite-morning` | happy | 48 @ 118 | 97.6 s | −14.0 | −1.8 | 1 525 Hz |
+| `sunday-bazaar` | happy | 40 @ 126 | 76.2 s | −14.0 | −1.6 | 1 866 Hz |
+| `slow-current` | focus | 76 @ 104 | 175.4 s | −14.0 | −1.1 | 3 112 Hz |
 
-9.1 MB of mp3 in total. Every song is instrumental, uses `seed`, and names only bundled
-sounds: `rain-on-the-coromandel` and `paper-kite-morning` also use the VCSL grand, marimba
-and harp; `neon-tea-house` and `slow-current` lean on `warmPad` (FluidR3) and the modal pads.
+Every track is now within 0.1 LU of −14 LUFS (the M1 five spanned 1.9 dB, −13.8 to −16.1) and
+under −1.0 dBTP *on the decoded mp3*, which is the file a phone plays. The centroid moved up
+on `slow-current` (1 511 → 3 112 Hz) after a white-noise air layer above 6 kHz was added: it
+was the one track in the set with nothing up there, and it read as muffled next to the rest.
+
+### How the loudness master works (`lib/loudness.mjs`)
+
+`render.mjs` encodes, decodes and corrects: the gain chases −14 LUFS, the limiter ceiling
+chases the true peak of the *decoded* file. Two numbers make this a loop rather than one
+multiply — LAME overshoots the encoded peak on bright material (a WAV at −1.0 dBFS decodes at
+up to +2.8 dBTP), and limiting harder also costs loudness.
+
+A song should arrive at the master with a crest factor (true peak − integrated loudness) of
+about 11-13 dB. Then the gain is a decibel or two, the limiter barely touches it and the
+decoded true peak lands under −1.0 dBTP on its own. A sparse mix with a crest of 17 dB needs
+4-5 dB of limiting to satisfy both targets, which is audible — `render.mjs` prints the crest,
+the gain and how much the limiter acted, and refuses the render when it cannot converge, so
+the fix lands in the song (more compression, a pad bed, a quieter hat) rather than in the
+master bus.
 
 ## Add a track
 
@@ -53,11 +71,12 @@ $EDITOR songs/my-new-track.music.js
 node tools/music/licence.mjs my-new-track
 
 # 3. render: gate again, render the loop + its ring-out, fold the ring-out onto the head,
-#    encode to audio-out/my-new-track.mp3, copy to portal/public/audio/ if that exists
+#    master it to -14 LUFS / -1.0 dBTP, encode to audio-out/my-new-track.mp3, copy to
+#    portal/public/audio/ if that exists
 npm run music:render -- my-new-track      # or: node tools/music/render.mjs my-new-track
 
 # 4. the post-render gate: duration against bars*240/bpm, 48 kHz stereo, 128 kbps,
-#    size, peak, clipping, loop seam
+#    size, peak, clipping, loop seam, -14 LUFS +-0.7, true peak <= -1.0 dBTP
 node tools/music/check.mjs my-new-track
 
 # 5. the catalog: prints the diff, writes only with --write
@@ -87,9 +106,10 @@ git status && git diff --stat
 - `portal/public/audio/` (the local-dev copy of the mp3s) must be in `.gitignore`, next to
   `audio-out/` and `*.wav`. Without it, `render.mjs` leaves 9 MB of mp3 untracked in the
   portal's tree.
-- `content/tracks/*.json` for the five slugs (`catalog.mjs --all --write` writes them) —
-  the hand-written `title`, `mood`, `tags` and `language` are the portal's call, so run the
-  diff, fill those in, then write.
+- `content/tracks/*.json` (`catalog.mjs --all --write` fills the machine half) — the
+  hand-written `id`, `title`, `mood`, `tags` and `language` are the portal's call, so write a
+  minimal file first, then run the diff, then write. `npm run check:names` fails on a
+  duplicate id, slug or title, and on a slug that is not the file name.
 
 ### Vitest
 
@@ -129,6 +149,8 @@ a function (`checkSongFile`, `judgeSong`, `judgeReport`, `scanSource`) or as a C
 | peak | ≤ −0.3 dBFS, measured sample by sample on the wrapped WAV |
 | clipping | zero full-scale samples, zero non-finite samples |
 | loop seam | the step across the wrap ≤ 25% of full scale (a click fails) |
+| loudness | −14 LUFS integrated ±0.7, measured on the mp3 |
+| true peak | ≤ −1.0 dBTP on the decoded mp3 (LAME overshoots, so this is not the WAV's peak) |
 
 The peak is measured on the WAV, not on the mp3: LAME can overshoot on decode, so the
 encoder is the wrong place to look for a clip.
@@ -137,10 +159,14 @@ encoder is the wrong place to look for a clip.
 
 - Set `seed` in `song()`: every random choice is then fixed and the render is reproducible.
   No `Math.random()`, no `Date.now()`, no network.
-- Keep `master.gain` and `master.ceiling` together. The ceiling holds the peaks (we use
-  −1.5 dBFS, or −2 for the busier tracks), the gain sets the loudness (−14 to −16 LUFS is
-  where these five landed). A track with a very high crest factor needs more gain, not a
-  higher ceiling.
+- Give every track something above 6 kHz — a hat, a shaker, glass, a bell, or a quiet band of
+  `white`/`pink` above 6 kHz. A mix whose energy sits under 3 kHz reads as muffled on a phone
+  speaker no matter how good it is on headphones, which is what `slow-current` measured.
+- Keep `master.gain` and `master.ceiling` together. The ceiling holds the peaks, the gain
+  sets the density; aim the mix at roughly −14 LUFS with a peak near −2 dBFS (a crest of
+  11-13 dB) and `lib/loudness.mjs` only has a decibel or two left to do. A sparse mix needs a
+  sustained layer (a pad, a noise bed) rather than more gain: gain raises the peaks with the
+  body and the limiter then has to undo it.
 - The wrap adds the ring-out onto the head, so the first bar of the file is the loop's first
   bar *plus* whatever was still ringing out of the last one. Leave the loop with air
   (reverb tails, a final quiet bar) and the fold will be inaudible; end on a loud downbeat

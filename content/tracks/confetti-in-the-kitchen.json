@@ -1,0 +1,27 @@
+{
+  "id": "pm-0008",
+  "slug": "confetti-in-the-kitchen",
+  "title": "Confetti in the Kitchen",
+  "mood": "happy",
+  "language": "en",
+  "tags": [
+    "pluck",
+    "harp",
+    "claps"
+  ],
+  "durationSec": 113,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/confetti-in-the-kitchen.mp3",
+    "bytes": 1800960,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/confetti-in-the-kitchen.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

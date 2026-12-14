@@ -13,8 +13,8 @@ vendored at one commit and sealed with hashes.
 | Version | `walzerjs` 0.2.0 (see `package.json`) |
 | Vendored on | 2026-12-14 |
 | Upstream licence | MIT (`LICENSE` here; third-party parts in `THIRD_PARTY_NOTICES.txt`) |
-| Sealed by | `tools/music/vendor-manifest.json` (181 files, one SHA-256 each) |
-| Size | 8.6 MB tracked; `node_modules/` (151 MB) and `artifacts/` are gitignored |
+| Sealed by | `tools/music/vendor-manifest.json` (223 files, one SHA-256 each) |
+| Size | 13.3 MB tracked; `node_modules/` (151 MB) and `artifacts/` are gitignored |
 
 ADR-012 pins it because upstream is young (one author, a handful of stars at review time):
 a stopped repository must not stop this pipeline.
@@ -41,7 +41,7 @@ Everything below is either not needed by `tools/music/render.mjs` or is regenera
 | `examples/` | upstream's 18 demo songs; this repo writes its own in `songs/` |
 | `docs/images/` | 2.3 MB of editor screenshots |
 | `dist-lib/`, `dist/` | build output (a `npm ci` restores what is needed) |
-| `public/audio/*.flac` except 39 files | see **Samples** below: 135 of 174 FLACs (15.0 MB) that no shipped song names |
+| `public/audio/*.flac` except 80 files | see **Samples** below: 94 of 174 FLACs (9.6 MB) that no shipped song names |
 
 Kept whole: `src/`, `scripts/`, `public/engine/`, `public/THIRD_PARTY_NOTICES.txt`,
 `docs/` (API, LICENSING, ARCHITECTURE, EDITOR, NATIVE, SOUND-DESIGN, dependencies),
@@ -57,10 +57,13 @@ One file upstream gitignores is committed here on purpose:
 
 ## Samples
 
-`public/audio/` ships 39 of the 174 upstream FLACs — the union of what `songs/*.music.js`
-names through Walzer's bundled sounds (the grand piano, VCSL marimba/harp/kalimba, the uzu
-drum kit, Sonic Pi percussion, `rim`, `shaker`, `glass`, `gong`, `cymbalSwell`, one FluidR3
-file for `warmPad`). 4.8 MB instead of 19.8 MB.
+`public/audio/` ships 80 of the 174 upstream FLACs — the union of what `songs/*.music.js`
+names through Walzer's bundled sounds (the grand piano across five octaves, VCSL
+vibraphone/marimba/harp/kalimba/tubular bells, the uzu drum kit, Sonic Pi percussion, `rim`,
+`shaker`, `glass`, `gong`, `cymbalSwell`, three FluidR3 files for `warmPad`/`brassChord`/`pads`,
+one held `voxOo`). 9.7 MB instead of 19.8 MB. The 35-track catalog names more of the palette
+than the M1 five did, so the kept set grew with it; `--trim-audio` re-derives it from the
+compiled scores, so it stays exact.
 
 The manifests (`CC0-SOURCES.json`, `UZU-SOURCES.json`, `VCSL-SOURCES.json`,
 `SOUNDFONT-SOURCES.json`, `VOX-SOURCES.json`, the licence texts) and

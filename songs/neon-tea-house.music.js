@@ -83,7 +83,7 @@ const shaker = feel(
     sound("[~ shaker ~ shaker ~ shaker ~ ~]*1").velocity(".5 .8 .55 .7 .45 .75")
       .hpf(2000).lpf(13000).gain(0.55),
     // A quiet eighth-note tick far up: presence on a phone speaker, not a beat.
-    sound("[hh:4 hh:2]*4").velocity(".35 .5").hpf(5600).lpf(15000).gain(0.3),
+    sound("[hh:4 hh:2]*4").velocity(".4 .58").hpf(6300).lpf(15600).gain(0.42),
   ),
   0.02, 0.3, 1.53).pan(rand.seed(2.61).range(.6, .74)).room(.3).during("8-32");
 

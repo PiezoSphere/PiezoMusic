@@ -1,0 +1,27 @@
+{
+  "id": "pm-0015",
+  "slug": "harbour-fog",
+  "title": "Harbour Fog",
+  "mood": "sleep",
+  "language": "en",
+  "tags": [
+    "pad",
+    "drone",
+    "choir"
+  ],
+  "durationSec": 103,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/harbour-fog.mp3",
+    "bytes": 1646592,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/harbour-fog.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "pm-0009",
+  "slug": "copper-kettle-hour",
+  "title": "Copper Kettle Hour",
+  "mood": "chill",
+  "language": "en",
+  "tags": [
+    "lo-fi",
+    "keys",
+    "vinyl"
+  ],
+  "durationSec": 111,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/copper-kettle-hour.mp3",
+    "bytes": 1773312,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/copper-kettle-hour.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

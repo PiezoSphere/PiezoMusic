@@ -1,0 +1,27 @@
+{
+  "id": "pm-0025",
+  "slug": "rooftop-drums",
+  "title": "Rooftop Drums",
+  "mood": "festive",
+  "language": "en",
+  "tags": [
+    "hand-drums",
+    "bells",
+    "party"
+  ],
+  "durationSec": 106,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/rooftop-drums.mp3",
+    "bytes": 1693056,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/rooftop-drums.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

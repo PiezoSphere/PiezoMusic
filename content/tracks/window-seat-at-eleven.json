@@ -1,0 +1,27 @@
+{
+  "id": "pm-0035",
+  "slug": "window-seat-at-eleven",
+  "title": "Window Seat at Eleven",
+  "mood": "sleep",
+  "language": "en",
+  "tags": [
+    "pad",
+    "night-train",
+    "drift"
+  ],
+  "durationSec": 104,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/window-seat-at-eleven.mp3",
+    "bytes": 1665024,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/window-seat-at-eleven.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

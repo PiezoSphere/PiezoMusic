@@ -12,9 +12,11 @@
 //
 // The render writes the loop plus its ring-out; `foldWrap` (lib/wav.mjs) adds that ring-out
 // back onto the head, so the file loops without a gap — the same thing /tmp/wrap.mjs does,
-// in floating point so the fold cannot clip. The result is encoded to 128 kbps joint-stereo
-// mp3 with a Xing header, copied into portal/public/audio/ when that folder exists, and
-// reported with its duration, size and SHA-256.
+// in floating point so the fold cannot clip. The result is normalised by lib/loudness.mjs to
+// -14 LUFS integrated with a true peak of at most -1.0 dBTP on the *decoded* mp3, then
+// encoded to 128 kbps joint-stereo mp3 with a Xing header, copied into
+// portal/public/audio/ when that folder exists, and reported with its duration, size,
+// loudness and SHA-256.
 //
 // The wrapped WAV always stays in vendor/walzer/artifacts/wrapped/ (gitignored) so check.mjs
 // can measure the peak; `--clean` removes those, `--keep-wav` also keeps the raw render.
@@ -36,9 +38,9 @@ import {
   vendorInstalled,
   wrappedPath,
 } from "./lib/paths.mjs";
+import { LOUDNESS, normalise } from "./lib/loudness.mjs";
 import { foldWrap, readWav, writeWav } from "./lib/wav.mjs";
 
-const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const INTENSITY = 1;
 
 /** Options a shipped render refuses: they would bring in audio that is not in the tree. */
@@ -117,7 +119,10 @@ function renderSong(slug, options) {
   const loopFrames = Math.round((seconds * wav.rate));
   let wrapped;
   try {
-    wrapped = foldWrap(wav, loopFrames, { ceilingDb: -0.3 });
+    // The wrap folds the ring-out onto the head and trims if the sum would clip. The
+    // ceiling sits below check.mjs's -0.3 dBFS peak limit on purpose: a fold that lands
+    // exactly on the limit fails the comparison by a rounding error.
+    wrapped = foldWrap(wav, loopFrames, { ceilingDb: -0.6 });
   } catch (error) {
     rmSync(artifact, { force: true });
     return { slug, ok: false, stage: "wrap", problems: [String(error.message ?? error)] };
@@ -130,27 +135,24 @@ function renderSong(slug, options) {
   );
   if (!options.keepWav) rmSync(artifact, { force: true });
 
-  // 4. Encode.
+  // 4. Normalise and encode. The gain and the true-peak ceiling are measured on the decoded
+  //    mp3, because that is the file a phone plays (lib/loudness.mjs).
   mkdirSync(AUDIO_OUT, { recursive: true });
-  const encode = spawnSync(
-    FFMPEG,
-    [
-      "-y", "-hide_banner", "-loglevel", "error",
-      "-i", wrappedPath(slug),
-      "-c:a", "libmp3lame", "-b:a", "128k",
-      "-joint_stereo", "1", "-write_xing", "1",
-      "-map_metadata", "-1", "-id3v2_version", "0",
-      out,
-    ],
-    { encoding: "utf8" },
+  const loud = normalise({ wav: wrappedPath(slug), out });
+  steps.push(
+    `mastered: the mix arrives at ${loud.source.integrated.toFixed(1)} LUFS / ` +
+      `${loud.source.truePeak.toFixed(1)} dBFS peak (crest ${loud.crestDb} dB), ` +
+      `${loud.gainDb >= 0 ? "+" : ""}${loud.gainDb} dB to ` +
+      `${LOUDNESS.integrated} LUFS, true-peak ceiling ${loud.ceilingDb} dBTP, ` +
+      `${loud.passes} encode pass(es)`,
   );
-  if (encode.status !== 0)
-    return {
-      slug,
-      ok: false,
-      stage: "encode",
-      problems: [`ffmpeg exited ${encode.status}`, (encode.stderr ?? "").trim()],
-    };
+  steps.push(
+    `loudness: ${Number(loud.integrated).toFixed(2)} LUFS integrated, ` +
+      `${Number(loud.range).toFixed(1)} LU range, ${Number(loud.truePeak).toFixed(2)} dBTP true peak ` +
+      `(peak limit acted ${loud.limitedDb} dB)`,
+  );
+  if (!loud.ok)
+    return { slug, ok: false, stage: "loudness", problems: loud.problems };
 
   // 5. Report, and copy for local dev when the portal is there.
   const probe = ffprobe(out);
@@ -177,6 +179,9 @@ function renderSong(slug, options) {
     channels: audio?.channels,
     bitRate: Number(probe.format.bit_rate),
     foldGainDb: wrapped.gainDb,
+    lufs: loud.integrated,
+    truePeak: loud.truePeak,
+    gainDb: loud.gainDb,
     licences: gate.licences,
     assets: gate.assets,
     steps,
@@ -231,7 +236,9 @@ for (const slug of targets) {
   if (json) continue;
   if (result.ok) {
     console.log(`\n${result.slug}: ${result.duration.toFixed(3)} s, ${result.channels} ch @ ${result.sampleRate} Hz, ` +
-      `${result.bitRate} bps, ${(result.bytes / 1024).toFixed(0)} kB, sha256 ${result.sha256.slice(0, 16)}…  (${took} s)`);
+      `${result.bitRate} bps, ${(result.bytes / 1024).toFixed(0)} kB, ` +
+      `${Number(result.lufs).toFixed(1)} LUFS / ${Number(result.truePeak).toFixed(1)} dBTP, ` +
+      `sha256 ${result.sha256.slice(0, 16)}…  (${took} s)`);
     for (const step of result.steps) console.log(`  ${step}`);
   } else {
     console.log(`\n${result.slug}: FAILED at the ${result.stage} stage`);

@@ -1,0 +1,27 @@
+{
+  "id": "pm-0016",
+  "slug": "hill-repeat",
+  "title": "Hill Repeat",
+  "mood": "workout",
+  "language": "en",
+  "tags": [
+    "house",
+    "bass",
+    "stabs"
+  ],
+  "durationSec": 120,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/hill-repeat.mp3",
+    "bytes": 1920768,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/hill-repeat.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

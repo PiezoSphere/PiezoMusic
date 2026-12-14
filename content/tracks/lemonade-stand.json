@@ -1,0 +1,27 @@
+{
+  "id": "pm-0019",
+  "slug": "lemonade-stand",
+  "title": "Lemonade Stand",
+  "mood": "happy",
+  "language": "en",
+  "tags": [
+    "marimba",
+    "bells",
+    "bright"
+  ],
+  "durationSec": 101,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/lemonade-stand.mp3",
+    "bytes": 1611264,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/lemonade-stand.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

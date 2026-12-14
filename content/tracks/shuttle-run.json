@@ -1,0 +1,27 @@
+{
+  "id": "pm-0026",
+  "slug": "shuttle-run",
+  "title": "Shuttle Run",
+  "mood": "workout",
+  "language": "en",
+  "tags": [
+    "four-on-the-floor",
+    "synth",
+    "run"
+  ],
+  "durationSec": 124,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/shuttle-run.mp3",
+    "bytes": 1979136,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/shuttle-run.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "pm-0011",
+  "slug": "empty-swimming-pool",
+  "title": "Empty Swimming Pool",
+  "mood": "sad",
+  "language": "en",
+  "tags": [
+    "piano",
+    "sparse",
+    "reverb"
+  ],
+  "durationSec": 95,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/empty-swimming-pool.mp3",
+    "bytes": 1513728,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/empty-swimming-pool.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "pm-0012",
+  "slug": "ferry-lantern",
+  "title": "Ferry Lantern",
+  "mood": "chill",
+  "language": "en",
+  "tags": [
+    "kalimba",
+    "pluck",
+    "sub"
+  ],
+  "durationSec": 120,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/ferry-lantern.mp3",
+    "bytes": 1920768,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/ferry-lantern.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

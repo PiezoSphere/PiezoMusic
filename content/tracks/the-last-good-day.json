@@ -1,0 +1,27 @@
+{
+  "id": "pm-0031",
+  "slug": "the-last-good-day",
+  "title": "The Last Good Day",
+  "mood": "sad",
+  "language": "en",
+  "tags": [
+    "piano",
+    "vibraphone",
+    "memory"
+  ],
+  "durationSec": 94,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/the-last-good-day.mp3",
+    "bytes": 1501056,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/the-last-good-day.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

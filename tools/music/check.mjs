@@ -11,7 +11,10 @@
 //   - the file size is within ±2% of duration × 16000 bytes (128 kbps CBR);
 //   - the wrapped WAV the renderer left in vendor/walzer/artifacts/wrapped/ has
 //     exactly the loop's frames, a peak of at most −0.3 dBFS and no full-scale samples;
-//   - the loop seam is no louder than the music around it (a click fails).
+//   - the loop seam is no louder than the music around it (a click fails);
+//   - the encoded mp3 is −14 LUFS integrated (±0.7) and its true peak is at most
+//     −1.0 dBTP, both measured on the decoded file, because that is what a phone plays
+//     and what the loudness spread of the five M1 tracks (1.9 dB) was about.
 //
 // The WAV is what the peak is measured on: LAME's output can overshoot on decode, so the
 // encoder is not the place to look for a clip. `render.mjs` writes that WAV; `check.mjs`
@@ -19,6 +22,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { checkSongFile } from "./licence.mjs";
+import { LOUDNESS, measure as measureLoudness } from "./lib/loudness.mjs";
 import { mp3Path, songPath, songSlugs, wrappedPath } from "./lib/paths.mjs";
 import { measure, readWav, seamStep, toDbFS } from "./lib/wav.mjs";
 
@@ -31,6 +35,11 @@ export const LIMITS = Object.freeze({
   peakDbFS: -0.3,
   /** A seam louder than this share of full scale is a click, whatever the music does. */
   seamAmplitude: 0.25,
+  /** Integrated loudness every shipped mp3 sits at, and how far it may stray. */
+  lufs: LOUDNESS.integrated,
+  lufsTolerance: LOUDNESS.tolerance,
+  /** The highest true peak a decoded mp3 may reach. */
+  truePeakDb: LOUDNESS.truePeak,
 });
 
 function ffprobe(file) {
@@ -108,6 +117,26 @@ export function checkSamples(wav, { seconds, rate }) {
   };
 }
 
+/** The loudness half of the check: the decoded mp3 against the catalog's contract. */
+export function checkLoudness(file) {
+  const problems = [];
+  let facts = {};
+  try {
+    const measured = measureLoudness(file);
+    facts = { lufs: measured.integrated, lra: measured.range, truePeak: measured.truePeak };
+    if (Math.abs(measured.integrated - LIMITS.lufs) > LIMITS.lufsTolerance)
+      problems.push(
+        `integrated loudness ${measured.integrated.toFixed(2)} LUFS is outside ` +
+          `${LIMITS.lufs} ±${LIMITS.lufsTolerance} LUFS`,
+      );
+    if (measured.truePeak > LIMITS.truePeakDb)
+      problems.push(`true peak ${measured.truePeak.toFixed(2)} dBTP is over ${LIMITS.truePeakDb} dBTP`);
+  } catch (error) {
+    problems.push(String(error instanceof Error ? error.message : error));
+  }
+  return { problems, facts };
+}
+
 /** Everything the gate knows about one song. */
 export function checkSong(slug) {
   const file = songPath(slug);
@@ -141,17 +170,22 @@ export function checkSong(slug) {
   const bytes = statSync(mp3).size;
   const encode = checkEncode(probe, { seconds, bytes });
   const samples = checkSamples(readWav(readFileSync(wavFile)), { seconds, rate: 48000 });
+  const loudness = checkLoudness(mp3);
   return {
     slug,
-    ok: encode.problems.length === 0 && samples.problems.length === 0,
+    ok:
+      encode.problems.length === 0 &&
+      samples.problems.length === 0 &&
+      loudness.problems.length === 0,
     stage: "done",
-    problems: [...encode.problems, ...samples.problems],
+    problems: [...encode.problems, ...samples.problems, ...loudness.problems],
     facts: {
       bars,
       bpm,
       seconds,
       ...encode.facts,
       ...samples.facts,
+      ...loudness.facts,
       licences: gate.licences,
       assets: gate.assets,
     },
@@ -176,16 +210,18 @@ if (isMain) {
     const pad = (value, width) => String(value).padEnd(width);
     const num = (value, digits) => (Number.isFinite(value) ? value.toFixed(digits) : "—");
     console.log(
-      `${pad("song", 24)}${pad("bars@bpm", 12)}${pad("mp3 s", 9)}${pad("size kB", 9)}` +
-        `${pad("bitrate", 9)}${pad("peak dBFS", 11)}${pad("seam×", 7)}verdict`,
+      `${pad("song", 28)}${pad("bars@bpm", 11)}${pad("mp3 s", 8)}${pad("size kB", 8)}` +
+        `${pad("bitrate", 8)}${pad("peak dBFS", 10)}${pad("LUFS", 7)}${pad("dBTP", 7)}` +
+        `${pad("seam×", 6)}verdict`,
     );
     for (const result of results) {
       const f = result.facts ?? {};
       console.log(
-        `${pad(result.slug, 24)}${pad(`${f.bars ?? "—"}@${f.bpm ?? "—"}`, 12)}` +
-          `${pad(num(f.duration, 3), 9)}${pad(f.bytes ? (f.bytes / 1024).toFixed(0) : "—", 9)}` +
-          `${pad(f.bitRate ? `${Math.round(f.bitRate / 1000)}k` : "—", 9)}` +
-          `${pad(num(f.peakDb, 2), 11)}${pad(num(f.seamRatio, 1), 7)}` +
+        `${pad(result.slug, 28)}${pad(`${f.bars ?? "—"}@${f.bpm ?? "—"}`, 11)}` +
+          `${pad(num(f.duration, 3), 8)}${pad(f.bytes ? (f.bytes / 1024).toFixed(0) : "—", 8)}` +
+          `${pad(f.bitRate ? `${Math.round(f.bitRate / 1000)}k` : "—", 8)}` +
+          `${pad(num(f.peakDb, 2), 10)}${pad(num(f.lufs, 1), 7)}${pad(num(f.truePeak, 1), 7)}` +
+          `${pad(num(f.seamRatio, 1), 6)}` +
           `${result.ok ? "pass" : `FAIL (${result.stage})`}`,
       );
       for (const problem of result.problems) console.log(`    - ${problem}`);
@@ -193,7 +229,8 @@ if (isMain) {
     console.log(
       `\nlimits: duration ±${LIMITS.durationSeconds.toFixed(4)} s (one mp3 frame), size ±2%, ` +
         `bitrate 128 kbps ±2%, peak ≤ ${LIMITS.peakDbFS} dBFS, no clipping, seam ≤ ` +
-        `${(LIMITS.seamAmplitude * 100).toFixed(0)}% of full scale`,
+        `${(LIMITS.seamAmplitude * 100).toFixed(0)}% of full scale, ` +
+        `${LIMITS.lufs} ±${LIMITS.lufsTolerance} LUFS, true peak ≤ ${LIMITS.truePeakDb} dBTP`,
     );
   }
   process.exit(results.every((r) => r.ok) ? 0 : 1);

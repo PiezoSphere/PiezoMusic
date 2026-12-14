@@ -1,0 +1,27 @@
+{
+  "id": "pm-0028",
+  "slug": "snow-on-the-platform",
+  "title": "Snow on the Platform",
+  "mood": "sad",
+  "language": "en",
+  "tags": [
+    "piano",
+    "bells",
+    "winter"
+  ],
+  "durationSec": 99,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/snow-on-the-platform.mp3",
+    "bytes": 1582080,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/snow-on-the-platform.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

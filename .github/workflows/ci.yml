@@ -34,7 +34,6 @@ jobs:
       # --- static gates ------------------------------------------------------
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
       - run: npm run check:names
       # Embed gate (ADR-011, SPEC §8): a track may only embed a provider whose
       # terms allow it beside ads and that was checked within the last year.
@@ -44,7 +43,11 @@ jobs:
       # prebuild emits the render-blocking theme boot script from its TS source
       # (failing if the copy is not plain JavaScript) and copies Walzer's
       # THIRD_PARTY_NOTICES.txt into the public tree for /credits to link.
+      # Build before the unit suite: several gates (dead links, budgets, page
+      # assertions) read portal/dist, and a test that silently skips on a clean
+      # checkout is a test that never runs in CI.
       - run: npm run build
+      - run: npm test
 
       # --- size, coverage and no-inline gates on the built tree --------------
       - run: npm run check:budgets

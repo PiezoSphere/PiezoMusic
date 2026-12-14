@@ -1,0 +1,27 @@
+{
+  "id": "pm-0032",
+  "slug": "two-cups-one-window",
+  "title": "Two Cups One Window",
+  "mood": "romantic",
+  "language": "en",
+  "tags": [
+    "keys",
+    "harp",
+    "morning"
+  ],
+  "durationSec": 96,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/two-cups-one-window.mp3",
+    "bytes": 1536768,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/two-cups-one-window.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "pm-0033",
+  "slug": "velvet-curtain",
+  "title": "Velvet Curtain",
+  "mood": "romantic",
+  "language": "en",
+  "tags": [
+    "strings",
+    "pad",
+    "slow"
+  ],
+  "durationSec": 93,
+  "kind": "walzer",
+  "audio": {
+    "url": "http://localhost:4321/audio/velvet-curtain.mp3",
+    "bytes": 1494144,
+    "format": "mp3"
+  },
+  "license": {
+    "type": "CC0-1.0, Unlicense and MIT sample sources; see /credits",
+    "sourceUrl": "https://github.com/DominikScholz/walzer/blob/45fb9de/THIRD_PARTY_NOTICES.txt",
+    "checkedOn": "2026-12-14"
+  },
+  "songSource": "songs/velvet-curtain.music.js",
+  "aiLabel": true,
+  "createdOn": "2026-12-14"
+}

@@ -72,9 +72,18 @@ const shaker = feel(
     sound("[~ shaker]*4").velocity(".4 .6 .45 .65").hpf(2400).lpf(12000)
       .gain(perlin.seed(9).range(0.22, 0.4)),
     // A quiet eighth-note tick far above the pad: presence, not a beat.
-    sound("[hh:4 hh:2]*4").velocity(".28 .42").hpf(5800).lpf(15000).gain(0.26),
+    sound("[hh:4 hh:2]*4").velocity(".34 .5").hpf(6200).lpf(15600).gain(0.46),
   ),
   0.015, 0.3, 1.61).pan(rand.seed(2.27).range(.58, .7)).room(.24).during("20-70");
+
+// Air: a wide pink wash under everything, so the quiet bars still breathe. `hiss` is the
+// half of the same idea that a phone speaker can actually reproduce: a quiet band above
+// 6 kHz, which this track was missing (measured 6-16 kHz at -43 dB, the dullest in the
+// catalog, which is why it read as muffled next to the others).
+const hiss = feel(
+  sound("white*4").hpf(perlin.seed(11).range(6200, 7400)).lpf(13500)
+    .gain(perlin.seed(12).range(0.1, 0.15)),
+  0.03, 0.3, 3.37).pan(sine.slow(42).range(.4, .6));
 
 // Air: a wide pink wash under everything, so the quiet bars still breathe.
 const air = feel(
@@ -87,7 +96,7 @@ export default song(
   {
     pad,
     air,
-    0.2: { sub, figure, body },
+    0.2: { sub, figure, body, hiss },
     0.35: { bell },
     0.5: { tune, pulse, rim, shaker },
   },
