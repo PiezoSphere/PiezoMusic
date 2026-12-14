@@ -31,7 +31,7 @@ Rules: text on a mood fill is always `--ink` (check contrast >= 4.5:1 in both th
 
 ## 3. Type
 - Display and UI: the same heavy family PochiGames uses. Body: the same body family.
-- Regional script: Noto Sans for the launch script (pending A3), bold weight for display, self-hosted and subset, `font-display: swap`, line-height 1.5 (scripts need more air).
+- Regional script: Noto Sans for the second language, bold weight for display, self-hosted and subset, `font-display: swap`, line-height 1.5 (scripts need more air). **Not in v1**: the launch language is English (ADR-017), so no regional face ships and English is set in the UI families above. This is the shape a second language would take.
 - Scale (mobile): display 40/44, title 24/28, body 16/24, chip 12/16 (ALL-CAPS, +4% tracking). Max line length 60 characters.
 - ALL-CAPS only for chips and the eyebrow, as in PochiGames. Everything else is sentence case.
 
@@ -43,13 +43,14 @@ Rules: text on a mood fill is always `--ink` (check contrast >= 4.5:1 in both th
 
 ## 5. Components
 - Sleeve card: square cover in the mood pastel with a seeded pattern (generated SVG, no image files), eyebrow `CHILL / 01` (mood / position in this row), title, duration chip. Tap plays. No hover-only affordances.
-- Mood chip: pill, mood pastel, ALL-CAPS label in the regional language with the English key as a hidden accessible name where needed.
+- Mood chip: pill, mood pastel, ALL-CAPS label — English in v1 (ADR-017); a second launch language would put its script here with the English key as a hidden accessible name.
 - Rail: horizontal scroll, snap, 12px peek of the next card so scrolling is obvious.
 - Mini-player (sticky, bottom, 64px): sleeve thumbnail, title, Play/Pause, Next, a thick `--yellow` progress bar on its top edge. Tap the body to open the full screen.
 - Now-playing screen: large sleeve with a vinyl disc partly behind it. While playing, the disc rotates slowly (transform only). Paused: still. Below: title, mood chip, scrubber, Play/Pause, Previous, Next, Fullscreen. "Related songs" rail underneath.
 - Equalizer: four bars on the playing card and in the mini-player, animated with transform only, static when paused or when reduced motion is on.
 - Ad slot: a quiet bordered rectangle labelled with a small "Ad" chip, fixed reserved height, only below the related rail, never above the fold.
 - Embed facade: the sleeve with a Play button; the iframe loads only after the tap.
+- Search results: the rail area is replaced by a plain list of rows (title, then mood and duration), one link per track. Arrow keys highlight a row with the sun fill, `Enter` opens it, `Esc` returns to the rails. No new visual language: same chips, same ink, same flat fills.
 
 ## 6. Layout (mobile first, 360 px baseline)
 ```

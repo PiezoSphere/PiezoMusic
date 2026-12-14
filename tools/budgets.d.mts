@@ -5,6 +5,7 @@ export declare const LIMITS: {
   css: number;
   fonts: number;
   pageHtmlCss: number;
+  searchIndex: number;
 };
 
 export declare const DIST: string;
@@ -16,6 +17,10 @@ export declare function catalog(root?: string): { slug: string; mood: string; ki
 export declare function referencedScripts(html: string): string[];
 
 export declare function inlineViolations(html: string): string[];
+
+export declare function internalLinks(html: string): string[];
+
+export declare function resolves(root: string, path: string): boolean;
 
 export declare function audit(
   root?: string,

@@ -1,0 +1,283 @@
+// Client-side search (SPEC §5). The index is a static file (/search.json, built
+// by portal/src/pages/search.json.ts) and it is fetched ONLY after the reader
+// touches the field, so a page nobody searches requests nothing extra. Ranking
+// lives in search-core.ts and is unit-tested; this module is the DOM wiring.
+//
+// Everything here is progressive: the mood rails are server-rendered, so with
+// JavaScript off (or before the index arrives) the page is a complete browsing
+// page. The panel only ever replaces the rails AFTER a search actually loaded.
+//
+// No innerHTML and no inline script: the shipped CSP is script-src 'self' with
+// no 'unsafe-inline', and every row is built with createElement/textContent.
+import { clock, normalize, rank, type SearchDoc } from './search-core.ts';
+
+const INDEX_URL = '/search.json';
+const DEBOUNCE_MS = 80;
+
+const HINT_IDLE = 'Press / to search. Results replace the mood rows.';
+const HINT_ACTIVE = 'Esc clears the search.';
+const STATUS_LOADING = 'Loading songs…';
+const STATUS_FAILED = "Search didn't load. Check your connection, then try again.";
+const STATUS_EMPTY = 'No songs match that.';
+
+interface SearchUi {
+  input: HTMLInputElement;
+  hint: HTMLElement;
+  panel: HTMLElement;
+  results: HTMLUListElement;
+  empty: HTMLElement;
+  status: HTMLElement;
+  rails: HTMLElement;
+}
+
+function ui(): SearchUi | null {
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const hint = document.querySelector<HTMLElement>('[data-search-hint]');
+  const panel = document.querySelector<HTMLElement>('[data-search-panel]');
+  const results = document.querySelector<HTMLUListElement>('[data-search-results]');
+  const empty = document.querySelector<HTMLElement>('[data-search-empty]');
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
+  const rails = document.querySelector<HTMLElement>('[data-search-rails]');
+  if (!input || !hint || !panel || !results || !empty || !status || !rails) return null;
+  return { input, hint, panel, results, empty, status, rails };
+}
+
+let docs: SearchDoc[] | null = null;
+let zone: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+let pending: Promise<void> | null = null;
+let timer: number | undefined;
+let active = -1;
+let rows: HTMLAnchorElement[] = [];
+let hits: SearchDoc[] = [];
+
+function isDoc(value: unknown): value is SearchDoc {
+  if (typeof value !== 'object' || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.slug === 'string' &&
+    typeof row.title === 'string' &&
+    typeof row.mood === 'string' &&
+    Array.isArray(row.tags) &&
+    row.tags.every((tag) => typeof tag === 'string') &&
+    typeof row.durationSec === 'number' &&
+    typeof row.aiLabel === 'boolean' &&
+    typeof row.haystack === 'string'
+  );
+}
+
+function setStatus(part: SearchUi, text: string): void {
+  part.status.textContent = text;
+}
+
+/** A failed fetch is not retried on every keystroke; focusing the field again is
+ *  the reader saying "try once more". */
+function startIndex(part: SearchUi): Promise<void> {
+  if (zone === 'ready') return Promise.resolve();
+  if (pending) return pending;
+  zone = 'loading';
+  setStatus(part, STATUS_LOADING);
+  pending = fetch(INDEX_URL, { headers: { accept: 'application/json' } })
+    .then((response) => {
+      if (!response.ok) throw new Error(`search index: ${response.status}`);
+      return response.json() as Promise<unknown>;
+    })
+    .then((data) => {
+      const tracks = (data as { tracks?: unknown } | null)?.tracks;
+      docs = Array.isArray(tracks) ? tracks.filter(isDoc) : [];
+      zone = 'ready';
+      // A focus-only visit loads the index and stops there: clear the notice so
+      // the live region does not sit on "Loading songs…" forever.
+      if (!normalize(part.input.value)) setStatus(part, '');
+    })
+    .catch(() => {
+      docs = null;
+      zone = 'failed';
+      // Only an actual query deserves an error line; focusing the field does not.
+      if (normalize(part.input.value)) setStatus(part, STATUS_FAILED);
+    })
+    .finally(() => {
+      pending = null;
+    });
+  return pending;
+}
+
+function clearResults(part: SearchUi): void {
+  part.results.replaceChildren();
+  rows = [];
+  hits = [];
+  active = -1;
+}
+
+/** Back to browsing: rails visible, panel gone, nothing announced. */
+function showRails(part: SearchUi): void {
+  clearResults(part);
+  part.rails.hidden = false;
+  part.panel.hidden = true;
+  part.empty.hidden = true;
+  part.hint.textContent = HINT_IDLE;
+  setStatus(part, '');
+}
+
+function paintActive(): void {
+  rows.forEach((row, index) => {
+    if (index === active) row.dataset.active = 'true';
+    else delete row.dataset.active;
+  });
+  const current = rows[active];
+  if (current) current.scrollIntoView({ block: 'nearest' });
+}
+
+function row(doc: SearchDoc): HTMLLIElement {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'search-result';
+  link.href = `/track/${doc.slug}/`;
+
+  const title = document.createElement('span');
+  title.className = 'search-result-title';
+  title.textContent = doc.title;
+
+  const meta = document.createElement('span');
+  meta.className = 'search-result-meta';
+  const bits = [doc.mood.toUpperCase(), clock(doc.durationSec)];
+  if (doc.aiLabel) bits.push('AI-composed');
+  meta.textContent = bits.join(' · ');
+
+  link.append(title, meta);
+  item.append(link);
+  rows.push(link);
+  return item;
+}
+
+function render(part: SearchUi, query: string): void {
+  if (!docs) return;
+  // Clear first: clearResults resets hits/rows, so ranking must follow it.
+  clearResults(part);
+  hits = rank(docs, query).map((hit) => hit.doc);
+  active = -1;
+
+  part.rails.hidden = true;
+  part.panel.hidden = false;
+  part.hint.textContent = HINT_ACTIVE;
+
+  if (hits.length === 0) {
+    part.empty.hidden = false;
+    setStatus(part, STATUS_EMPTY);
+    return;
+  }
+  part.empty.hidden = true;
+  for (const doc of hits) part.results.append(row(doc));
+  setStatus(part, hits.length === 1 ? '1 song' : `${hits.length} songs`);
+}
+
+function run(part: SearchUi): void {
+  const query = part.input.value;
+  if (!normalize(query)) {
+    showRails(part);
+    return;
+  }
+  if (zone === 'ready') {
+    render(part, query);
+    return;
+  }
+  if (zone === 'failed') {
+    // Keep the rails: an unreachable index must not blank the page.
+    setStatus(part, STATUS_FAILED);
+    return;
+  }
+  // Still loading: say so and leave the rails in place.
+  setStatus(part, STATUS_LOADING);
+  void startIndex(part).then(() => {
+    // The query may have changed while the request was in flight.
+    if (zone === 'ready' && normalize(part.input.value)) render(part, part.input.value);
+  });
+}
+
+function bind(part: SearchUi): void {
+  if (part.input.dataset.bound === 'true') return;
+  part.input.dataset.bound = 'true';
+
+  // Fetch on the first focus, never on load.
+  part.input.addEventListener('focusin', () => {
+    if (zone === 'failed') zone = 'idle';
+    if (zone === 'idle') void startIndex(part);
+  });
+
+  part.input.addEventListener('input', () => {
+    if (zone === 'idle') void startIndex(part);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => run(part), DEBOUNCE_MS);
+  });
+
+  part.input.addEventListener('keydown', (event) => {
+    const open = !part.panel.hidden;
+    if (event.key === 'Escape') {
+      part.input.value = '';
+      showRails(part);
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (!open) return;
+      const target = rows[active] ?? rows[0];
+      if (!target) return;
+      event.preventDefault();
+      // A real click on a real link, so ClientRouter keeps the audio element
+      // alive across the navigation (ADR-009).
+      target.click();
+      return;
+    }
+    if (!open || rows.length === 0) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      active = active < 0 ? 0 : Math.min(active + 1, rows.length - 1);
+      paintActive();
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      active = active <= 0 ? rows.length - 1 : active - 1;
+      paintActive();
+    }
+  });
+}
+
+/** `/` focuses the field from anywhere that is not already a text field. */
+function onSlashKey(event: KeyboardEvent, part: SearchUi): void {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.target as HTMLElement | null;
+  const tag = target?.tagName ?? '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+  event.preventDefault();
+  part.input.focus();
+}
+
+let keysBound = false;
+
+function bindKeys(): void {
+  if (keysBound) return;
+  keysBound = true;
+  document.addEventListener('keydown', (event) => {
+    const part = ui();
+    if (!part) return;
+    if (event.key === 'Escape' && !part.panel.hidden) {
+      part.input.value = '';
+      showRails(part);
+      return;
+    }
+    onSlashKey(event, part);
+  });
+}
+
+function init(): void {
+  const part = ui();
+  if (!part) return;
+  // A fresh page (or a ClientRouter swap) starts from the server-rendered rails.
+  showRails(part);
+  bind(part);
+  bindKeys();
+}
+
+// ClientRouter fires astro:page-load on the first load and after every soft
+// navigation, so this is the one init path that always runs.
+document.addEventListener('astro:page-load', init);
+if (document.readyState !== 'loading') init();

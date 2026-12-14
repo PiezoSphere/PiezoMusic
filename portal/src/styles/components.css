@@ -110,7 +110,7 @@
   cursor: not-allowed;
 }
 
-/* ---------- Search (present, inert until M3) ---------- */
+/* ---------- Search (SPEC §5) ---------- */
 .home-search {
   display: flex;
   align-items: center;
@@ -145,6 +145,76 @@
   margin: var(--s2) 2px 0;
   color: var(--muted);
   font-size: var(--type-label-mini);
+}
+
+/* The count is announced by the live region, not read: the visible list carries
+   the answer, and an empty region collapses so the layout does not reserve a line. */
+.search-count {
+  min-height: 0;
+  margin: var(--s2) 2px 0;
+  color: var(--muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.search-count:empty {
+  margin: 0;
+}
+
+/* Explicit, because a class rule that sets `display` outranks the UA's [hidden]. */
+.search-panel[hidden],
+.search-empty[hidden] {
+  display: none;
+}
+
+.search-panel {
+  display: block;
+  margin-top: var(--s2);
+}
+
+.search-results {
+  margin-top: var(--s3);
+}
+
+/* One row per result: title, then mood and duration. A row is a link to the track
+   page, because the index deliberately carries no audio URL (search.json holds
+   only what ranking and the row need). */
+.search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--hairline);
+  text-decoration: none;
+}
+
+.search-result-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.search-result-meta {
+  color: var(--muted);
+  font-size: var(--type-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Arrow keys move this highlight; Enter opens it. Flat fill, no shadow. */
+.search-result[data-active="true"] {
+  border-radius: 8px;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.search-result[data-active="true"] .search-result-meta {
+  color: var(--sun-ink);
+}
+
+.search-empty .chips {
+  margin-top: var(--s3);
 }
 
 /* ---------- Mood chips ---------- */
@@ -320,7 +390,12 @@
 }
 
 /* The whole card is the tap target, so the button's minimum height is met by the
-   art itself; the pill is a label, not the hit area. */
+   art itself; the pill is a label, not the hit area. An embed track renders this
+   as a link (no audio to play from a card), so the underline is stripped. */
+.sleeve-play {
+  text-decoration: none;
+}
+
 .sleeve-play:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -866,6 +941,92 @@ html[data-playing="false"] .eq-bar {
   margin-top: var(--s5);
   color: var(--muted);
   font-weight: 600;
+}
+
+/* An empty mood page must not be a heading on a blank sheet: the box holds the
+   explanation and the two ways out (DESIGN §8 voice). */
+.empty-state {
+  margin-top: var(--s5);
+  padding: var(--s5) var(--s4);
+  border: 2px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.empty-state .empty {
+  margin-top: var(--s2);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+/* ---------- Embed facade (ADR-011: the iframe waits for the tap) ---------- */
+.stage-embed {
+  padding: var(--s4);
+}
+
+.embed-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+.embed-frame {
+  width: 100%;
+}
+
+/* Nothing is inside until the tap, so the empty box takes no space. */
+.embed-frame:empty {
+  display: none;
+}
+
+.embed-iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.embed-note {
+  max-width: var(--measure-hint);
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: var(--type-meta);
+}
+
+/* ---------- Provider ledger (/credits) ---------- */
+.provider-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.provider {
+  display: grid;
+  gap: 2px;
+  padding: var(--s3) 0;
+  border-bottom: 2px solid var(--hairline);
+}
+
+.provider:last-child {
+  border-bottom: 0;
+}
+
+.provider-name {
+  font-weight: 700;
+}
+
+.provider-terms,
+.provider-status {
+  color: var(--muted);
+  font-size: var(--type-meta);
 }
 
 /* ---------- Footer ---------- */

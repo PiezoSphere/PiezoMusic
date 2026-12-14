@@ -1,6 +1,12 @@
 ---
-// Mood page (SPEC §5): every track of one mood, as a grid. Only moods with
-// tracks exist: a mood page with nothing on it is a dead end.
+// Mood page (SPEC §5): every track of one mood, as a grid.
+//
+// A page is built for ALL eight moods, including the ones with no tracks yet: the
+// URL is guessable and gets linked from outside (search engines, old shares), so a
+// 404 is a worse answer than an empty page that says what is going on and where to
+// go. That is the opposite of the navigation rule — the chips here link only to
+// moods that HAVE tracks — so a reader is never sent to an empty page by us, and
+// an external link never lands on a 404.
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import MoodChip from '../../components/MoodChip.astro';
@@ -10,18 +16,20 @@ import {
   MOOD_LABELS,
   audioOriginFromEnv,
   audioSrc,
+  moodsWithTracks,
   type Mood,
 } from '../../../../shared/tracks.ts';
 import { coverDataUrl } from '../../../../shared/cover.ts';
+import providersFile from '../../../../content/providers.json';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('tracks');
-  const present = new Set(entries.map((entry) => entry.data.mood));
-  return MOODS.filter((mood) => present.has(mood)).map((mood) => ({ params: { slug: mood } }));
+  // Every mood, not only the moods in the catalog (see the comment above).
+  return MOODS.map((mood) => ({ params: { slug: mood } }));
 }
 
 const { slug } = Astro.params as { slug: Mood };
 const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
 const entries = await getCollection('tracks');
 const tracks = entries
   .filter((entry) => entry.data.mood === slug)
@@ -29,13 +37,21 @@ const tracks = entries
     slug: entry.id,
     title: entry.data.title,
     durationSec: entry.data.durationSec,
+    kind: entry.data.kind,
+    providerName: entry.data.embed ? providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider : undefined,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
   }))
   .sort((a, b) => a.slug.localeCompare(b.slug));
 
 const label = MOOD_LABELS[slug];
-const description = `${tracks.length} free ${label.toLowerCase()} tracks. Tap a sleeve and it plays in this page.`;
+const populated = moodsWithTracks(entries.map((entry) => entry.data));
+// The way out of an empty mood: the first mood that actually has tracks.
+const fallback = populated[0];
+const empty = tracks.length === 0;
+const description = empty
+  ? `No ${label.toLowerCase()} tracks yet. Browse the moods that have songs, or all music.`
+  : `${tracks.length} free ${label.toLowerCase()} tracks. Tap a sleeve and it plays in this page.`;
 ---
 
 <Base title={`${label} music — PochiMusic`} description={description} canonical={`/mood/${slug}/`}>
@@ -46,27 +62,61 @@ const description = `${tracks.length} free ${label.toLowerCase()} tracks. Tap a 
   <div class="page-head">
     <p class="eyebrow">Mood</p>
     <h1 class="display display-2">{label}</h1>
-    <p class="lede">{tracks.length} tracks. {label} is one of eight moods; pick another any time.</p>
+    <p class="lede">
+      {
+        empty
+          ? `One of eight moods. Nothing is filed under ${label.toLowerCase()} yet.`
+          : `${tracks.length} tracks. ${label} is one of eight moods; pick another any time.`
+      }
+    </p>
   </div>
 
   <nav class="chips" aria-label="Moods">
-    {MOODS.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} current={mood === slug} />)}
+    {
+      /* Only moods with tracks are links. A mood with nothing in it would send
+         the reader from one empty page to another. */
+      populated.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} current={mood === slug} />)
+    }
+    {empty && <MoodChip mood={slug} current />}
   </nav>
 
-  <ul class="grid">
-    {
-      tracks.map((track, i) => (
-        <SleeveCard
-          slug={track.slug}
-          title={track.title}
-          mood={slug}
-          durationSec={track.durationSec}
-          cover={track.cover}
-          audio={track.audio}
-          position={i + 1}
-          index={i}
-        />
-      ))
-    }
-  </ul>
+  {
+    empty ? (
+      <section class="empty-state" data-empty-state aria-labelledby="empty-title">
+        <h2 class="section-title" id="empty-title">
+          No songs in this mood yet.
+        </h2>
+        <p class="empty">
+          Songs land here as the catalog grows. Pick a mood that has songs, or browse all music.
+        </p>
+        <p class="empty-actions">
+          <a class="pill-btn sun" href="/">
+            Browse all music
+          </a>
+          {fallback && (
+            <a class="pill-btn" href={`/mood/${fallback}/`}>
+              Try {MOOD_LABELS[fallback].toLowerCase()}
+            </a>
+          )}
+        </p>
+      </section>
+    ) : (
+      <ul class="grid">
+        {tracks.map((track, i) => (
+          <SleeveCard
+            slug={track.slug}
+            title={track.title}
+            mood={slug}
+            durationSec={track.durationSec}
+            cover={track.cover}
+            audio={track.audio}
+            position={i + 1}
+            index={i}
+            kind={track.kind}
+            providerName={track.providerName}
+          />
+        ))}
+      </ul>
+    )
+  }
 </Base>

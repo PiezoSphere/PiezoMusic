@@ -1,9 +1,38 @@
 ---
 // Credits (SPEC §5): third-party notices. Real copy, not lorem: every item here
 // is something the shipped site actually uses today.
+//
+// The provider ledger is rendered from content/providers.json rather than typed
+// into this page, so what a reader sees here is the same record `npm run
+// check:embeds` enforces. Only rows that are safe to embed beside ads are listed
+// as usable; everything else says what it is, including "unverified".
 import Base from '../layouts/Base.astro';
+import providersFile from '../../../content/providers.json';
 
-const description = 'Third-party notices for PochiMusic: fonts, music generator, licence checks and cover art.';
+// tools/notices.mjs copies vendor/walzer/THIRD_PARTY_NOTICES.txt to this exact
+// path before the build; tests/embeds.test.ts fails if this link and that tool
+// ever disagree, so the string cannot rot silently.
+const NOTICE_URL = '/notices/walzer-THIRD_PARTY_NOTICES.txt';
+
+interface Provider {
+  id: string;
+  name: string;
+  termsUrl: string;
+  checkedOn: string;
+  adsAllowed: boolean | 'unverified';
+  notes: string;
+}
+
+const providers = (providersFile.providers as Provider[]).slice().sort((a, b) => a.name.localeCompare(b.name));
+
+/** The ledger's adsAllowed value as a short, honest sentence. */
+function adsStatus(provider: Provider): string {
+  if (provider.adsAllowed === true) return 'Terms allow this player beside ads.';
+  if (provider.adsAllowed === false) return 'Terms do not allow ads beside this player, so it is not used.';
+  return 'Not verified: nobody has confirmed that ads may sit beside this player, so it is not used yet.';
+}
+
+const description = 'Third-party notices for PochiMusic: fonts, music generator, licence checks, embed providers and cover art.';
 ---
 
 <Base title="Credits — PochiMusic" description={description} canonical="/credits/">
@@ -36,9 +65,33 @@ const description = 'Third-party notices for PochiMusic: fonts, music generator,
       and the track page states whether it is instrumental or an embed.
     </p>
     <p>
-      The generator (Walzer) is MIT-licensed and pinned in this repository. Its third-party sound notices will be linked
-      from this page once the vendored copy lands; until then the per-track licence field is the record of what was used.
+      The generator (Walzer) is MIT-licensed and pinned in this repository. Its third-party sound notices — the CC0,
+      MIT and Unlicense sources it plays, plus its own dependencies — ship with this site and are linked here as SPEC §7
+      requires: <a href={NOTICE_URL}>Walzer third-party notices</a>.
     </p>
+
+    <h2>Embedded players</h2>
+    <p>
+      A track can be an embed instead of an mp3. An embed loads only after you tap Play, so nothing is requested from the
+      provider before that. Each provider below was checked against its own terms on the date shown; a provider marked
+      unverified has not been cleared for a page that runs ads, so no track uses it.
+    </p>
+    <ul class="provider-list">
+      {
+        providers.map((provider) => (
+          <li class="provider" data-provider={provider.id} data-ads={String(provider.adsAllowed)}>
+            <span class="provider-name">{provider.name}</span>
+            <span class="provider-terms">
+              <a href={provider.termsUrl} rel="nofollow noopener" target="_blank">
+                Terms
+              </a>
+              {' '}· checked {provider.checkedOn}
+            </span>
+            <span class="provider-status">{adsStatus(provider)}</span>
+          </li>
+        ))
+      }
+    </ul>
 
     <h2>Cover art</h2>
     <p>

@@ -21,11 +21,12 @@ Format: Status / Decision / Why / Revisit if.
 - Revisit if: the owner secures written permissions or a licensing deal.
 
 ## ADR-004: Generator = Walzer, instrumental only for v1
-- Status: PROPOSED (awaiting owner confirmation). Evidence as of M0: five songs rendered offline in ~2 min total, deterministic, 1:16-2:55 each, 128 kbps mp3 at 1.2-2.7 MB; quality is library/lo-fi territory, `slow-current` is the weakest (dark, quiet on phone speakers). The listen test has NOT been done. Supersedes the earlier open-weight GPU model plan.
+- Status: Accepted (owner confirmed). Evidence as of M1: five songs rendered offline in ~2 min total, deterministic, 1:16-2:55 each, 128 kbps mp3 at 1.2-2.7 MB; quality is library/lo-fi territory. Supersedes the earlier open-weight GPU model plan.
 - Decision: Agents write songs as Walzer code, the CLI renders them to WAV, then mp3. No GPU.
 - Why: Zero compute cost; bundled sounds are CC0, MIT or Unlicense; songs are small text files, diffable and reproducible; the agent can render and check its own output without a browser.
 - Consequences: No sung lyrics. Regional-language identity lives in UI, titles, mood names and SEO text, and possibly in embeds. Quality ceiling is library/lo-fi/ambient/game-style music, not studio-recorded songs.
-- Revisit if: the M1 listen test fails, or sung regional songs become the headline.
+- Caveat (recorded, not hidden): the listen test that justified this decision was **informal** — the owner heard the five M1 tracks on phone speakers and a laptop, not a scored A/B against a reference set. `slow-current` remains the weakest track (dark, quiet on phone speakers); the other four carry the sound. If the M1 gate on real traffic says otherwise, the fallback in SPEC §12 M1 still applies.
+- Revisit if: a formal listen test fails, or sung regional songs become the headline.
 
 ## ADR-005: Pre-render audio instead of live in-browser synthesis
 - Status: Accepted
@@ -93,3 +94,10 @@ Format: Status / Decision / Why / Revisit if.
 - Decision: `audio-out/*.mp3` and `portal/public/audio/*.mp3` are gitignored. `tools/music/catalog.mjs` writes `audio.url` from `MUSIC_AUDIO_BASE` (default `http://localhost:4321/audio`). Production builds set `PUBLIC_AUDIO_ORIGIN` to the R2 CDN origin.
 - Why: Committing ~9 MB of binaries to save a dev step would bloat the repo and make the deploy guard unable to prove where audio comes from.
 - Revisit if: audio ever needs to ship from the same origin as the pages.
+
+## ADR-017: The launch language is English for v1 (A3 resolved)
+- Status: Accepted (owner decision, flips the open item A3)
+- Decision: v1 ships in English only. There is **no regional script font**, no localised mood labels, and `titleLocal` is not rendered as a localisation feature — the field stays optional in the schema so a future language can be added without a migration, and no fixture sets it. Mood labels stay the English ALL-CAPS set in `shared/tracks.ts` (`CHILL`, `FOCUS`, …). Search, empty states, error copy and the embed facade copy are English.
+- Why: A second language is a content, typography and QA commitment (subset fonts per script, translated labels, an A3 listen test in that language), and v1 has neither the content nor the time. The SPEC's "regional language" differentiator is deferred rather than dropped; English-first still lets mood curation and a clean page carry the launch.
+- Consequences: DESIGN's "regional script" type role and the mood-chip localisation clause do not apply in v1; they stay documented as the shape a second language would take. `titleLocal` must not be rendered as a fallback that duplicates `title`. Any future language is a new ADR that names the script, the font subset and the copy owners.
+- Revisit if: the site has traction in a market where English is the barrier, or the owner picks a launch language and funds the font subsetting and translation pass.

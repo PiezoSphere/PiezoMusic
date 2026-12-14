@@ -8,8 +8,9 @@
 // a skipped check (or a deleted fonts collection) must never look like a pass.
 //
 // Coverage is part of the gate: every track JSON must have a built page, every
-// mood present in the catalog must have one, and no page may carry inline CSS or
-// inline JS. The shipped CSP is script-src 'self' and style-src 'self' with no
+// mood present in the catalog must have one, no page may carry inline CSS or
+// inline JS, and every internal <a href> must resolve to a file the build
+// produced. The shipped CSP is script-src 'self' and style-src 'self' with no
 // 'unsafe-inline', so an inline <style>, an inline <script> or a style="..."
 // attribute would be blocked in production rather than merely discouraged.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -31,6 +32,10 @@ export const LIMITS = {
   fonts: 60 * KB,
   /** One page plus all CSS, gzip. */
   pageHtmlCss: 150 * KB,
+  /** /search.json, gzip: the whole client-side search index (SPEC §5). 6 KB is
+   *  generous for the current catalog and starts to hurt at roughly 40 tracks,
+   *  which is the point where a field stops earning its bytes. */
+  searchIndex: 6 * KB,
 };
 
 export const DIST = 'portal/dist';
@@ -40,6 +45,8 @@ const ARTIFACTS = [
   [`${DIST}/index.html`, 'home page (npm run build)'],
   [`${DIST}/fonts`, 'self-hosted fonts'],
   [`${DIST}/scripts/theme-boot.js`, 'theme boot script (node tools/boot.mjs)'],
+  [`${DIST}/notices/walzer-THIRD_PARTY_NOTICES.txt`, 'Walzer notices (node tools/notices.mjs)'],
+  [`${DIST}/search.json`, 'client-side search index (/search.json)'],
   [`${DIST}/credits/index.html`, 'trust page /credits'],
   [`${DIST}/takedown/index.html`, 'trust page /takedown'],
   [`${DIST}/privacy/index.html`, 'trust page /privacy'],
@@ -67,6 +74,35 @@ function readJson(file) {
   }
 }
 
+/**
+ * Internal destination paths of every `<a href>` in a document, in page order.
+ * Absolute-path links only: `#fragment`, `mailto:`, `tel:` and other origins are
+ * somebody else's to keep alive. Query strings and fragments are dropped, because
+ * a static server resolves `/x/?a=1#b` to `/x/`.
+ */
+export function internalLinks(html) {
+  const found = [];
+  for (const match of html.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)) {
+    const href = (match[1] ?? '').trim();
+    if (!href.startsWith('/') || href.startsWith('//')) continue;
+    const path = href.split('#')[0].split('?')[0] ?? '';
+    if (path) found.push(path);
+  }
+  return [...new Set(found)];
+}
+
+/**
+ * True when the built tree holds the file this path asks for. Directories are
+ * served as `/dir/index.html`, which is how Astro writes every route, and a
+ * trailing-slash-free path (`/credits`) also resolves to its directory index.
+ */
+export function resolves(root, path) {
+  const clean = path.replace(/^\/+/, '');
+  const base = join(root, DIST);
+  const candidates = clean === '' ? ['index.html'] : [clean, `${clean}.html`, `${clean}/index.html`];
+  return candidates.some((candidate) => existsSync(join(base, candidate)) && statSync(join(base, candidate)).isFile());
+}
+
 /** The catalog as the build sees it: file name is the slug (SPEC §6). */
 export function catalog(root = '.') {
   const dir = join(root, TRACKS);
@@ -91,8 +127,7 @@ export function referencedScripts(html) {
 /**
  * Inline-style and inline-script sinks in a built document. Empty means the page
  * is CSP-clean: external CSS, external JS, no style attributes.
- */
-export function inlineViolations(html) {
+ */export function inlineViolations(html) {
   const problems = [];
   if (/<style[\s>]/i.test(html)) problems.push('inline <style> element');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -146,6 +181,18 @@ export function audit(root = '.', report = () => {}) {
     for (const problem of inlineViolations(html)) fail(`FAIL inline sink in ${page}: ${problem}`);
   }
 
+  // ---- no dead links -------------------------------------------------------
+  // Every internal <a href> must resolve to a file this build actually produced.
+  // The mood pages exist for all eight moods, so a link into an empty mood is
+  // still a real page; a link into a page that was never generated is the bug
+  // this catches (it is how /mood/sad/ was a 404 while the home page linked it).
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    for (const href of internalLinks(html)) {
+      if (!resolves(root, href)) fail(`FAIL dead link in ${page.slice(join(root, DIST).length + 1)}: ${href} has no built file`);
+    }
+  }
+
   // ---- design rules that are easier to grep than to review -----------------
   const cssFiles = [...new Set(walk(join(root, DIST), ['.css']))];
   for (const file of cssFiles) {
@@ -179,6 +226,10 @@ export function audit(root = '.', report = () => {}) {
 
   const cssTotal = cssFiles.reduce((sum, file) => sum + gz(file), 0);
   check(`CSS total (gz), ${cssFiles.length} file(s)`, cssTotal, LIMITS.css);
+
+  // ---- search index --------------------------------------------------------
+  const searchIndex = join(root, DIST, 'search.json');
+  if (existsSync(searchIndex)) check('search index /search.json (gz)', gz(searchIndex), LIMITS.searchIndex);
 
   const fontFiles = walk(join(root, DIST, 'fonts'), ['.woff2', '.woff']);
   if (fontFiles.length === 0) fail(`FAIL no fonts in ${DIST}/fonts — expected the self-hosted subsets`);

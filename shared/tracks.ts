@@ -10,8 +10,8 @@
 export const MOODS = ['chill', 'focus', 'happy', 'romantic', 'sad', 'workout', 'festive', 'sleep'] as const;
 export type Mood = (typeof MOODS)[number];
 
-/** Chip label per mood, ALL-CAPS (DESIGN §5). English until A3 names the launch
- *  language — do not localise one language in ahead of that decision. */
+/** Chip label per mood, ALL-CAPS (DESIGN §5). English: A3 is resolved — the
+ *  launch language is English for v1 (ADR-017), so no chip is localised. */
 export const MOOD_LABELS: Record<Mood, string> = {
   chill: 'CHILL',
   focus: 'FOCUS',
@@ -37,6 +37,26 @@ export const MOOD_TINTS: Record<Mood, string> = {
 
 export const KINDS = ['walzer', 'embed'] as const;
 export type TrackKind = (typeof KINDS)[number];
+
+/** Provider ids in content/providers.json (ADR-011): a lowercase slug, because a
+ *  track's embed.provider must resolve to exactly one ledger row. */
+export const PROVIDER_ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
+
+/** Whether a provider's terms allow its player beside our ads (SPEC §8).
+ *  'unverified' is the honest default: nobody has read the terms yet. */
+export const ADS_ALLOWED = [true, false, 'unverified'] as const;
+export type AdsAllowed = (typeof ADS_ALLOWED)[number];
+
+/** One row of the embed provider ledger (content/providers.json). The rules that
+ *  enforce it live in tools/embeds.mjs (`npm run check:embeds`). */
+export interface Provider {
+  id: string;
+  name: string;
+  termsUrl: string;
+  checkedOn: string;
+  adsAllowed: AdsAllowed;
+  notes: string;
+}
 
 export const TRACK_LIMITS = {
   id: 64,
@@ -168,10 +188,18 @@ export function validateTrack(value: unknown, slug = ''): string[] {
     if (!isRecord(t.embed)) errs.push(`${p}kind=embed requires embed{provider,url}`);
     else {
       const embed = t.embed;
-      if (!trimmed(embed.provider)) errs.push(`${p}embed.provider must be a non-empty string`);
+      const provider = trimmed(embed.provider);
+      // The provider is a ledger id (content/providers.json), not a display name:
+      // `npm run check:embeds` resolves it, and a name like "Bandcamp" would not.
+      if (!provider) errs.push(`${p}embed.provider must be a non-empty string`);
+      else if (!PROVIDER_ID.test(provider)) errs.push(`${p}embed.provider must be a provider id matching ${PROVIDER_ID} (e.g. bandcamp)`);
+      // https only: a third-party player over http is blocked as mixed content on
+      // the https site, so it would ship as a facade that never loads.
       if (!HTTP_URL.test(trimmed(embed.url))) errs.push(`${p}embed.url must be an http(s) URL`);
+      else if (!/^https:\/\//.test(trimmed(embed.url))) errs.push(`${p}embed.url must be https`);
     }
     if (t.audio !== undefined) errs.push(`${p}kind=embed must not carry audio`);
+    if (t.songSource !== undefined) errs.push(`${p}kind=embed must not carry songSource`);
   }
 
   if (!isRecord(t.license)) {
@@ -260,6 +288,16 @@ export function audioOriginFromEnv(raw: string | undefined | null): string {
  */
 export function audioSrc(origin: string, slug: string): string {
   return `${origin.replace(/\/+$/, '')}/${slug}.mp3`;
+}
+
+/**
+ * The moods that actually have tracks, in the canonical mood order. Navigation
+ * (home chips, mood pages) links only to these: `/mood/<slug>/` exists for every
+ * mood, but a link into an empty page is still a dead end for the reader.
+ */
+export function moodsWithTracks<T extends { mood: string }>(tracks: T[]): Mood[] {
+  const present = new Set(tracks.map((track) => track.mood));
+  return MOODS.filter((mood) => present.has(mood));
 }
 
 /** The four fields the related-tracks rule reads; anything carrying them works. */

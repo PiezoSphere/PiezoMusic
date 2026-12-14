@@ -23,24 +23,28 @@ Gates, in the order CI runs them:
 ```bash
 npm run typecheck      # tsc --noEmit, strict + noUncheckedIndexedAccess
 npm run lint           # unsafe-sink + inline-style gate, flat ESLint config
-npm test               # vitest: schema, seeds, cover art, player reducer, budgets
+npm test               # vitest: schema, seeds, cover art, player reducer, search, embeds, budgets
 npm run check:names    # unique ids/slugs/titles in content/tracks
-npm run check:budgets  # size + coverage + no-inline gate on portal/dist
+npm run check:embeds   # embed provider ledger: known, ads-allowed, checked within 365 days
+npm run build          # static build into portal/dist
+npm run check:budgets  # size + coverage + no-inline + no-dead-link gate on portal/dist
 ```
 
 `npm run build` and `npm run dev` both first run `tools/boot.mjs`, which emits
 `portal/public/scripts/theme-boot.js` from
-`portal/src/scripts/theme-boot.ts`. The theme has to be set before the first
-paint, which only a classic render-blocking script can do, and the CSP has no
-`'unsafe-inline'`, so it cannot be an inline script and cannot be an Astro module
-either. The copy is verbatim, so the source must stay plain JavaScript; the tool
-parses the emitted file with `node --check` and fails the build if it does not.
+`portal/src/scripts/theme-boot.ts` and copies Walzer's
+`THIRD_PARTY_NOTICES.txt` to `portal/public/notices/` for `/credits`. The theme
+has to be set before the first paint, which only a classic render-blocking script
+can do, and the CSP has no `'unsafe-inline'`, so it cannot be an inline script and
+cannot be an Astro module either. The copy is verbatim, so the source must stay
+plain JavaScript; the tool parses the emitted file with `node --check` and fails
+the build if it does not.
 
 ## What M0 proves
 
 - The design system renders from tokens that match the ancestor portal exactly,
   with the music-only mood tints added on top.
-- Tracks are data: five JSON files in `content/tracks/` produce home rails, three
+- Tracks are data: five JSON files in `content/tracks/` produce home rails, eight
   mood pages and five track pages with no per-track code.
 - Cover art is generated at build time (seeded SVG data URLs), so there are no
   image files and no layout shift.
@@ -50,6 +54,16 @@ parses the emitted file with `node --check` and fails the build if it does not.
 - The shell survives navigation: `ClientRouter` + `transition:persist` keep the
   audio element (ADR-009 — still unproven on iPhone Safari, see the comment in
   `portal/src/scripts/player.ts`).
+- Search works over a prebuilt index (`/search.json`, ~0.4 KB gzip for five
+  tracks): fetched on first focus, debounced, ranked title-prefix > title > tag >
+  mood, capped at 24, `Esc` restores the rails, `/` focuses the field. With JS off
+  the rails simply stay.
+- Every mood in `MOODS` has a page. Moods with no tracks show an empty state with
+  a way out; navigation only links to moods that have tracks, and
+  `check:budgets` fails on any internal link with no built file.
+- Embeds are provisioned, not faked: the schema, the provider ledger
+  (`content/providers.json`), the click-to-load facade and `check:embeds` all
+  exist, and no track uses them yet. See `Docs/EMBEDS.md`.
 - Every gate above is real: budgets measure the built tree, the no-inline gate
   fails on an inline `<style>`/`<script>`/`style=""`, and the catalog coverage
   gate fails if a track has no page.
@@ -72,20 +86,23 @@ content. Malformed values fall back to the local default rather than baking an
 
 ```
 content/tracks/            one JSON per track (SPEC §6); the file name is the slug
-shared/tracks.ts           schema rules + pure helpers (tilt, seeds, durations, related)
+content/providers.json     embed provider ledger (SPEC §8, Docs/EMBEDS.md)
+shared/tracks.ts           schema rules + pure helpers (tilt, seeds, durations, related, populated moods)
 shared/cover.ts            seeded sleeve art (SVG data URL)
 portal/astro.config.mjs    Astro root; static output, external CSS/JS only
-portal/src/components/     SleeveCard, MoodRail, MoodChip, MiniPlayer, NowPlaying, Equalizer, AdSlot
+portal/src/components/     SleeveCard, MoodRail, MoodChip, MiniPlayer, NowPlaying, Equalizer, AdSlot, EmbedFacade
 portal/src/layouts/Base.astro
-portal/src/pages/          index, track/[slug], mood/[slug], credits, takedown, privacy
-portal/src/scripts/        theme-boot (classic), theme, store, player, player-state
+portal/src/pages/          index, track/[slug], mood/[slug], search.json, credits, takedown, privacy
+portal/src/scripts/        theme-boot (classic), theme, store, player, player-state, search, search-core, embed
 portal/src/styles/         tokens.css, base.css, components.css
 portal/public/fonts/       self-hosted OFL subsets + licence texts
-tools/budgets.mjs          size + coverage + no-inline gates (importable)
+tools/budgets.mjs          size + coverage + no-inline + dead-link gates (importable)
+tools/embeds.mjs           embed provider gate (importable, unit-tested)
 tools/boot.mjs             emits the render-blocking theme script
+tools/notices.mjs          copies Walzer's third-party notices into the public tree
 tools/names.mjs            catalog identity gate
 tools/serve.mjs            zero-dep static server for preview/e2e
-tests/                     vitest unit tests
+tests/                     vitest unit tests (plus built-tree checks when portal/dist exists)
 ```
 
 ## Ownership
@@ -98,19 +115,24 @@ provides. When the mp3s exist they are served at `/audio/<slug>.mp3` locally
 
 ## Stubbed or deferred
 
-- **Search** is markup only: a `role="search"` landmark and an input that does
-  nothing. Client-side search lands with the catalog pass (M3).
 - **Ads** are built but off: `AdSlot` renders nothing unless `PUBLIC_AD_SLOT=on`,
   and there is no ad script at all in v1.
-- **Embeds** are in the schema (`kind: "embed"`) but no track uses them yet, so
-  the click-to-load facade is not built.
-- **`titleLocal`** is optional and no fixture sets it: the launch language (A3)
-  is unresolved, so nothing bakes a language in ahead of that decision.
-- **Mood labels** are English ALL-CAPS for the same reason.
+- **Embeds** have the mechanism (schema, ledger, facade, gate) but no track uses
+  them, because no provider has been cleared for an ad-supported page yet: every
+  row in `content/providers.json` is `"unverified"` or `false`, with the clause that
+  was read quoted in its notes. `npm run check:embeds` passes with zero embed
+  tracks and fails the first one that picks an unconfirmed provider.
+- **Localisation** is deferred: v1 is English only (ADR-017). `titleLocal` is
+  optional in the schema and no fixture sets it; the mood chips are the English
+  ALL-CAPS set.
 - **Audio** files: the five fixtures point at `/audio/<slug>.mp3`; those mp3s are
   produced by the music lane and are absent here on purpose.
+- **Search** ranks over title, tags and mood only. There is no fuzzy/typo
+  tolerance, no result preview on the rails, and no per-result play button (the
+  index carries no audio URL by design); a result is a link to its track page.
 
 ## Docs
 
 `Docs/SPEC.md` (what), `Docs/DESIGN.md` (how it looks), `Docs/DECISIONS.md`
-(why), `Docs/DEPLOY.md` (one-time Cloudflare and CI setup).
+(why), `Docs/EMBEDS.md` (adding an embed track), `Docs/DEPLOY.md` (one-time
+Cloudflare and CI setup).

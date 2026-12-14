@@ -11,6 +11,7 @@ import {
   fnv1a,
   formatDuration,
   moodIndexOf,
+  moodsWithTracks,
   relatedTracks,
   seededRandom,
   slugTilt,
@@ -50,6 +51,20 @@ function withNested(outer: string, inner: string, value: unknown): Record<string
   const track = goodTrack();
   const record = track[outer] as Record<string, unknown>;
   record[inner] = value;
+  return track;
+}
+
+/** The embed shape of the same baseline: no audio, no song source, a ledger id. */
+function goodEmbed(): Record<string, unknown> {
+  const track = goodTrack();
+  delete track.audio;
+  delete track.songSource;
+  return { ...track, kind: 'embed', embed: { provider: 'bandcamp', url: 'https://bandcamp.com/EmbeddedPlayer/track=1' } };
+}
+
+function withEmbed(patch: Record<string, unknown>): Record<string, unknown> {
+  const track = goodEmbed();
+  track.embed = { ...(track.embed as Record<string, unknown>), ...patch };
   return track;
 }
 
@@ -125,16 +140,29 @@ describe('track schema validation', () => {
   });
 
   it('accepts a well-formed embed track and rejects a half-formed one', () => {
-    const embed: Record<string, unknown> = {
-      ...goodTrack(),
-      kind: 'embed',
-      embed: { provider: 'bandcamp', url: 'https://example.bandcamp.com/track/x' },
-    };
-    delete embed.audio;
-    delete embed.songSource;
-    expect(validateTrack(embed, 'morning-haze')).toEqual([]);
-    expect(validateTrack({ ...embed, embed: { provider: '', url: 'nope' } }, 'morning-haze').length).toBeGreaterThan(0);
+    expect(validateTrack(goodEmbed(), 'morning-haze')).toEqual([]);
+    expect(validateTrack({ ...goodEmbed(), embed: { provider: '', url: 'nope' } }, 'morning-haze').length).toBeGreaterThan(0);
   });
+
+  // SPEC §6/§8: an embed track carries a provider id from content/providers.json
+  // and an https URL, and never an audio file or a song source.
+  const embedRejects: [string, Record<string, unknown>][] = [
+    ['embed without a provider', withEmbed({ provider: undefined })],
+    ['embed without a url', withEmbed({ url: undefined })],
+    ['embed provider as a display name', withEmbed({ provider: 'Bandcamp' })],
+    ['embed provider with an underscore', withEmbed({ provider: 'band_camp' })],
+    ['embed url over plain http', withEmbed({ url: 'http://bandcamp.com/EmbeddedPlayer/track=1' })],
+    ['embed url not a url', withEmbed({ url: 'bandcamp.com/track' })],
+    ['embed carrying songSource', { ...goodEmbed(), songSource: 'songs/morning-haze.music.js' }],
+    ['embed carrying audio', { ...goodEmbed(), audio: { url: 'http://localhost:4321/audio/morning-haze.mp3', bytes: 1, format: 'mp3' } }],
+    ['embed with no embed object', { ...goodEmbed(), embed: undefined }],
+  ];
+
+  for (const [label, track] of embedRejects) {
+    it(`rejects ${label}`, () => {
+      expect(validateTrack(track, 'morning-haze').length, label).toBeGreaterThan(0);
+    });
+  }
 
   it('reports the slug it was given, so a build failure names the file', () => {
     const errors = validateTrack(withField('mood', 'angry'), 'morning-haze');
@@ -177,6 +205,20 @@ describe('deterministic helpers', () => {
     expect(MOODS.map((mood) => moodIndexOf(mood))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(moodIndexOf('chill')).toBe(0);
     expect(moodIndexOf('sleep')).toBe(7);
+  });
+
+  it('moodsWithTracks returns the populated moods in canonical order', () => {
+    expect(moodsWithTracks([])).toEqual([]);
+    expect(moodsWithTracks([{ mood: 'sleep' }, { mood: 'chill' }, { mood: 'chill' }])).toEqual(['chill', 'sleep']);
+    // The committed catalog: the home page and the mood chips link to exactly this.
+    const dir = 'content/tracks';
+    const fixtures = readdirSync(dir)
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as { mood: string });
+    const populated = moodsWithTracks(fixtures);
+    expect(populated.length).toBeGreaterThan(0);
+    expect(populated).toEqual(MOODS.filter((mood) => fixtures.some((track) => track.mood === mood)));
+    expect(populated.length).toBeLessThan(MOODS.length);
   });
 
   it('formatDuration renders m:ss and clamps junk', () => {

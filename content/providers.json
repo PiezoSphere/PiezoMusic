@@ -1,0 +1,37 @@
+{
+  "checkedBy": "owner",
+  "providers": [
+    {
+      "id": "bandcamp",
+      "name": "Bandcamp",
+      "termsUrl": "https://bandcamp.com/terms_of_use",
+      "checkedOn": "2026-12-14",
+      "adsAllowed": "unverified",
+      "notes": "Official embedded player exists and is meant to be pasted into other sites, so embedding itself is supported. The terms page was read on 2026-12-14 and says nothing specific about a third-party site running ads next to the player; it does say content is provided for personal, non-commercial use. NOT VERIFIED for our ad-supported page: the owner must read the terms and set adsAllowed to true before the first Bandcamp track ships."
+    },
+    {
+      "id": "soundcloud",
+      "name": "SoundCloud",
+      "termsUrl": "https://soundcloud.com/terms-of-use",
+      "checkedOn": "2026-12-14",
+      "adsAllowed": "unverified",
+      "notes": "Terms explicitly provide a Widget \"for incorporation into users' own sites\", so embedding is supported. Two clauses need an owner decision: content is offered for personal, non-commercial use, and the Widget may not be embedded into a site \"dedicated to a particular artist ... or to a particular genre\" without prior written consent. NOT VERIFIED for a mood-curated, ad-supported portal: the owner must confirm before the first SoundCloud track ships."
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "termsUrl": "https://www.youtube.com/t/terms",
+      "checkedOn": "2026-12-14",
+      "adsAllowed": "unverified",
+      "notes": "The embeddable player is a documented feature, so embedding is supported. The terms (read 2026-12-14) forbid selling \"advertising, sponsorships, or promotions on any page ... that only contains Content from the Service or where Content from the Service is the primary basis for such sales\". One embed on a page of our own tracks is arguably outside that, and arguably inside it. NOT VERIFIED: the owner must decide before the first YouTube track ships."
+    },
+    {
+      "id": "mixcloud",
+      "name": "Mixcloud",
+      "termsUrl": "https://www.mixcloud.com/terms/",
+      "checkedOn": "2026-12-14",
+      "adsAllowed": false,
+      "notes": "Terms (read 2026-12-14) state: you may not \"embed or otherwise exploit Mixcloud widgets for commercial gain, including without limitation selling advertising on your website or otherwise monetising any element of your website\". That is a direct conflict with SPEC §4 and §10, so this provider is blocked for the ad-supported site, not merely unverified. Revisit only if the site ever runs ad-free or Mixcloud grants permission."
+    }
+  ]
+}

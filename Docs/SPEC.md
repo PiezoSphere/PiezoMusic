@@ -1,10 +1,10 @@
 # SPEC: Free instant-play music portal (v1)
 
-Status: draft v0.2. Flips applied: A6 (domain outside budget), A10 (48 hrs/week). Generator = Walzer is PROPOSED (see DECISIONS.md ADR-004) until the owner confirms.
-Open item: launch language (A3) is not yet named. It blocks the script font, mood labels and the M1 listen test.
+Status: draft v0.3. Flips applied: A6 (domain outside budget), A10 (48 hrs/week), A3 (launch language is English, ADR-017). Generator = Walzer: ACCEPTED (ADR-004), with the caveat that the M1 listen test was informal.
+Launch language: English only for v1 (ADR-017). No regional script font, no localised mood labels, `titleLocal` stays optional and unrendered. Localisation is a post-v1 decision.
 
 ## 1. Goal
-A free, no-login, mobile-first music site in the layout style of bajao.pk (category rows + search + a song page). Ad-supported. Differentiators, in priority order: mood curation, regional language, cleaner ads.
+A free, no-login, mobile-first music site in the layout style of bajao.pk (category rows + search + a song page). Ad-supported. Differentiators, in priority order: mood curation, a clean and fast page, regional language (deferred to post-v1 by ADR-017; v1 is English only).
 
 ## 2. Audience
 Casual listeners aged 10-35, mostly on mid-range phones over 4G. Assume slow networks and small screens.
@@ -27,7 +27,7 @@ Accounts, payments, native apps, public uploads, comments, playlists saved serve
 | `/track/[slug]` | Music page: player, fullscreen, related songs, short text (mood, language, notes) |
 | `/credits`, `/takedown`, `/privacy` | Trust pages (third-party notices, takedown contact, privacy) |
 
-Search is client-side over a prebuilt index. The player persists across navigation (ADR-009).
+Search is client-side over a prebuilt index: a static `/search.json` (slug, title, mood, tags, duration and a normalised haystack per track — no audio URLs, no cover data), fetched only after the reader first focuses or types into the field. Its gzip size is a budget in `tools/budgets.mjs`. The player persists across navigation (ADR-009).
 
 ## 6. Data model (one JSON file per track in `content/tracks/`)
 ```
@@ -41,7 +41,11 @@ aiLabel: true|false, createdOn
 ```
 Cover art is generated at build time from the mood colour and a seeded pattern (SVG). No image files.
 
-Starter mood set (trim and localise after A3): chill, focus, happy, romantic, sad, workout, festive, sleep.
+`content/providers.json` is the embed ledger: one row per provider with `id, name, termsUrl, checkedOn, adsAllowed, notes`. A track's `embed.provider` is a ledger id, and `npm run check:embeds` fails when that id is missing, when `adsAllowed` is not `true`, or when `checkedOn` is older than 365 days (ADR-011, SPEC §8).
+
+Starter mood set (English labels; ADR-017 means no localisation pass in v1 — trim or extend the set, but the eight ids are the colour system): chill, focus, happy, romantic, sad, workout, festive, sleep.
+
+A mood page is built for **every** mood in the set, including moods with no tracks yet, because `/mood/<slug>/` is guessable and linked from outside. Moods with no tracks render an empty state (no songs in this mood yet, plus the way out); navigation (home chips, mood-page chips) links only to moods that have tracks.
 
 ## 7. Music generation pipeline (kind = walzer)
 1. Agent writes `songs/<slug>.music.js` (Walzer pattern language).

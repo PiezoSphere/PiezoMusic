@@ -36,10 +36,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run check:names
+      # Embed gate (ADR-011, SPEC §8): a track may only embed a provider whose
+      # terms allow it beside ads and that was checked within the last year.
+      - run: npm run check:embeds
 
       # --- build -------------------------------------------------------------
       # prebuild emits the render-blocking theme boot script from its TS source
-      # and fails if the copy is not plain JavaScript.
+      # (failing if the copy is not plain JavaScript) and copies Walzer's
+      # THIRD_PARTY_NOTICES.txt into the public tree for /credits to link.
       - run: npm run build
 
       # --- size, coverage and no-inline gates on the built tree --------------

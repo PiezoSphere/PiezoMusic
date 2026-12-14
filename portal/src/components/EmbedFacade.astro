@@ -1,0 +1,54 @@
+---
+// Embed facade (ADR-011, DESIGN §5): the sleeve with a Play button, and nothing
+// third-party until the tap. The iframe is NOT in this markup — embed.ts creates
+// it on tap — so the initial HTML carries no third-party URL in an <iframe> and
+// the page requests nothing from the provider on load.
+//
+// ADR-017: copy is English only, sentence case, and the button says what happens
+// ("Play"), while its accessible name names the track and the provider.
+import { formatDuration, type Mood } from '../../../shared/tracks.ts';
+import MoodChip from './MoodChip.astro';
+
+interface Props {
+  title: string;
+  titleLocal?: string;
+  mood: Mood;
+  durationSec: number;
+  cover: string;
+  aiLabel: boolean;
+  provider: string;
+  providerName: string;
+  /** The provider's embed URL, already https (enforced by the schema + gate). */
+  url: string;
+}
+
+const { title, titleLocal, mood, durationSec, cover, aiLabel, provider, providerName, url } = Astro.props;
+---
+
+<section aria-labelledby="track-title" data-now-playing>
+  <div class:list={['stage', 'stage-embed', `tint-${mood}`]} data-stage>
+    <img class="stage-art" src={cover} alt="" width="400" height="400" decoding="async" />
+  </div>
+
+  <h1 class="track-title" id="track-title">{title}</h1>
+  {titleLocal && <p class="track-title-local">{titleLocal}</p>}
+
+  <div class="track-meta">
+    <MoodChip mood={mood} href={`/mood/${mood}/`} />
+    <span class="chip">{formatDuration(durationSec)}</span>
+    {aiLabel && <span class="chip">AI-composed</span>}
+  </div>
+
+  <div class="embed-player" data-embed data-provider={provider} data-url={url} data-title={title} data-provider-name={providerName}>
+    <button class="pill-btn sun play-main" type="button" data-embed-play aria-label={`Play ${title} on ${providerName}`}>
+      Play
+    </button>
+    <!-- The player is inserted here on tap (embed.ts). Empty on purpose. -->
+    <div class="embed-frame" data-embed-frame></div>
+    <p class="player-status" role="status" data-embed-status></p>
+  </div>
+
+  <p class="embed-note">
+    Plays on {providerName}. The player loads after you tap, and {providerName} may set its own cookies once it does.
+  </p>
+</section>

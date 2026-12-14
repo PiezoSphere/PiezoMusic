@@ -19,6 +19,10 @@ const label = MOOD_LABELS[mood];
       {label}
     </a>
   ) : (
-    <span class:list={['chip', `tint-${mood}`]}>{label}</span>
+    // A static chip can still be the current page: an empty mood has no link to
+    // itself (nav only links to moods with tracks), so this is how it is marked.
+    <span class:list={['chip', `tint-${mood}`]} aria-current={current ? 'page' : undefined}>
+      {label}
+    </span>
   )
 }

@@ -2,7 +2,7 @@
 // A mood rail (DESIGN §5): horizontal scroll, snap, a 12px peek of the next
 // sleeve so scrolling is obvious on a phone. Structure is the numbered eyebrow
 // inside each card, so the rail itself only needs its heading and "All" link.
-import { MOOD_LABELS, type Mood } from '../../../shared/tracks.ts';
+import { MOOD_LABELS, type Mood, type TrackKind } from '../../../shared/tracks.ts';
 import SleeveCard from './SleeveCard.astro';
 
 export interface RailTrack {
@@ -11,6 +11,9 @@ export interface RailTrack {
   durationSec: number;
   cover: string;
   audio: string;
+  /** A rail can hold both kinds; the card branches on it (ADR-011). */
+  kind: TrackKind;
+  providerName?: string;
 }
 
 interface Props {
@@ -40,6 +43,8 @@ const headingId = `rail-${mood}`;
           audio={track.audio}
           position={startIndex + i + 1}
           index={i}
+          kind={track.kind}
+          providerName={track.providerName}
         />
       ))
     }

@@ -1,7 +1,7 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { fileURLToPath } from 'node:url';
-import { MOODS, TRACK_LIMITS, validateTrack } from '../../shared/tracks.ts';
+import { MOODS, PROVIDER_ID, TRACK_LIMITS, validateTrack } from '../../shared/tracks.ts';
 
 // SPEC §6: one JSON file per track, at the repo root (content/tracks/), not
 // inside the portal project. The absolute base keeps the loader independent of
@@ -49,8 +49,10 @@ const embed = z.object({
   ...common,
   kind: z.literal('embed'),
   embed: z.object({
-    provider: z.string().min(1),
-    url: z.string().url(),
+    // A provider id from content/providers.json, not a display name (ADR-011).
+    provider: z.string().regex(PROVIDER_ID, 'must be a provider id from content/providers.json'),
+    // https only: the site is served over https, so a plain-http player is mixed content.
+    url: z.string().url().startsWith('https://', 'must be https'),
   }),
 });
 

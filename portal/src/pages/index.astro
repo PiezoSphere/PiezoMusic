@@ -1,27 +1,41 @@
 ---
-// Home (SPEC §5): search box (present, inert until M3), mood chips, then one
-// horizontal rail per mood that has tracks. Rails are derived from the
-// collection, so this page needs no edit when a track is added.
+// Home (SPEC §5): search box, mood chips, then one horizontal rail per mood that
+// has tracks. Rails are derived from the collection, so this page needs no edit
+// when a track is added.
+//
+// Two rules are enforced here rather than left to the reader:
+//  - the mood chips link only to moods that HAVE tracks (nav never sends someone
+//    into an empty page, even though `/mood/<slug>/` exists for all eight);
+//  - the search markup is inert without JavaScript. The rails are server-
+//    rendered, so with JS off the page is a complete browsing page and the search
+//    panel never appears (search.ts is the only thing that hides the rails).
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import MoodChip from '../components/MoodChip.astro';
 import MoodRail from '../components/MoodRail.astro';
 import {
   MOODS,
+  MOOD_LABELS,
   audioOriginFromEnv,
   audioSrc,
-  formatDuration,
+  moodsWithTracks,
   type Mood,
 } from '../../../shared/tracks.ts';
 import { coverDataUrl } from '../../../shared/cover.ts';
+import providersFile from '../../../content/providers.json';
 
 const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+// The provider ledger gives an embed track its display name; the id there is what
+// `npm run check:embeds` resolves, so a name never has to be copied into content.
+const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
 const entries = await getCollection('tracks');
 const tracks = entries
   .map((entry) => ({
     slug: entry.id,
     title: entry.data.title,
     mood: entry.data.mood,
+    kind: entry.data.kind,
+    providerName: entry.data.embed ? providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider : undefined,
     durationSec: entry.data.durationSec,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
@@ -32,6 +46,7 @@ const tracks = entries
 const rails = MOODS.map((mood) => ({ mood, tracks: tracks.filter((track) => track.mood === mood) })).filter(
   (rail) => rail.tracks.length > 0,
 );
+const populated = moodsWithTracks(tracks);
 
 const total = tracks.length;
 const description = `${total} free tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.`;
@@ -47,9 +62,9 @@ const description = `${total} free tracks to put on by mood. No account, no down
     </p>
   </div>
 
-  <!-- Present but inert until client-side search lands (M3). A form here would
-       navigate to a page that does not exist yet, so it is a search landmark
-       with a note instead. -->
+  <!-- Search (SPEC §5). The index is /search.json and is fetched only when this
+       field is first focused or typed into (search.ts), never on load. A form
+       would navigate; the panel replaces the rails in place instead. -->
   <div class="home-search" role="search">
     <label class="visually-hidden" for="site-search">Search songs</label>
     <input
@@ -60,16 +75,45 @@ const description = `${total} free tracks to put on by mood. No account, no down
       placeholder="Search songs"
       autocomplete="off"
       aria-describedby="search-note"
+      data-search-input
     />
   </div>
-  <p class="search-note" id="search-note">Search arrives with the catalog pass. For now, pick a mood.</p>
+  <!-- The hint is filled in by search.ts. It is empty in the HTML so that a page
+       without JavaScript never promises a search that cannot run (see the
+       <noscript> line below). -->
+  <p class="search-note" id="search-note" data-search-hint></p>
+  <noscript>
+    <p class="search-note">Search needs JavaScript. Pick a mood instead.</p>
+  </noscript>
+  <p class="search-count" role="status" data-search-status></p>
 
-  <nav class="chips" aria-label="Moods">
-    {MOODS.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} />)}
-  </nav>
+  <section class="search-panel" data-search-panel hidden aria-label="Search results">
+    <ul class="search-results" data-search-results></ul>
+    <div class="search-empty" data-search-empty hidden>
+      <p class="empty">No songs match that. Try a mood instead.</p>
+      <nav class="chips" aria-label="Moods with songs">
+        {populated.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} />)}
+      </nav>
+    </div>
+  </section>
 
-  <h2 class="visually-hidden">Tracks by mood</h2>
-  {rails.map((rail) => (
-    <MoodRail mood={rail.mood} tracks={rail.tracks} />
-  ))}
+  <!-- Everything below is browsing. It is server-rendered and only hidden after a
+       search actually returns, so the page needs no JavaScript to be usable. -->
+  <div data-search-rails>
+    {populated.length > 0 && (
+      <nav class="chips" aria-label="Moods">
+        {populated.map((mood: Mood) => <MoodChip mood={mood} href={`/mood/${mood}/`} />)}
+      </nav>
+    )}
+
+    <h2 class="visually-hidden">Tracks by mood</h2>
+    {rails.map((rail) => (
+      <MoodRail mood={rail.mood} tracks={rail.tracks} />
+    ))}
+    {rails.length === 0 && <p class="empty">No songs yet. Check back soon.</p>}
+  </div>
+
+  <script>
+    import '../scripts/search.ts';
+  </script>
 </Base>

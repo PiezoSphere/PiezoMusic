@@ -3,9 +3,15 @@
 // transport, related rail, reserved ad slot. Related tracks are computed at
 // build time from mood + language + tags (SPEC §11) by the pure helper in
 // shared/tracks.ts, so the page is deterministic.
+//
+// Two kinds, one page (SPEC §6). kind='walzer' renders the transport and plays
+// the mp3 through the one persistent <audio> element; kind='embed' renders the
+// click-to-load facade instead (ADR-011) and never touches the audio element, so
+// a persistent player keeps playing across the visit.
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import NowPlaying from '../../components/NowPlaying.astro';
+import EmbedFacade from '../../components/EmbedFacade.astro';
 import SleeveCard from '../../components/SleeveCard.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import {
@@ -14,11 +20,14 @@ import {
   formatDuration,
   relatedTracks,
   type Mood,
+  type TrackKind,
 } from '../../../../shared/tracks.ts';
 import { coverDataUrl } from '../../../../shared/cover.ts';
+import providersFile from '../../../../content/providers.json';
 
 export async function getStaticPaths() {
   const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+  const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
   const entries = await getCollection('tracks');
   const all = entries.map((entry) => ({
     slug: entry.id,
@@ -30,6 +39,11 @@ export async function getStaticPaths() {
     durationSec: entry.data.durationSec,
     aiLabel: entry.data.aiLabel,
     kind: entry.data.kind,
+    provider: entry.data.embed?.provider,
+    providerName: entry.data.embed
+      ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+      : undefined,
+    embedUrl: entry.data.embed?.url,
     cover: coverDataUrl(entry.id, entry.data.mood),
     audio: audioSrc(origin, entry.id),
   }));
@@ -49,7 +63,10 @@ interface TrackView {
   tags: string[];
   durationSec: number;
   aiLabel: boolean;
-  kind: 'walzer' | 'embed';
+  kind: TrackKind;
+  provider?: string;
+  providerName?: string;
+  embedUrl?: string;
   cover: string;
   audio: string;
 }
@@ -65,19 +82,35 @@ const description = `${track.title}, a ${track.durationSec}-second ${track.mood}
     <a class="back-link" href="/"><span aria-hidden="true">←</span> All music</a>
   </div>
 
-  <NowPlaying
-    slug={track.slug}
-    title={track.title}
-    titleLocal={track.titleLocal}
-    mood={track.mood}
-    durationSec={track.durationSec}
-    cover={track.cover}
-    audio={track.audio}
-    aiLabel={track.aiLabel}
-  />
+  {
+    track.kind === 'embed' && track.provider && track.embedUrl ? (
+      <EmbedFacade
+        title={track.title}
+        titleLocal={track.titleLocal}
+        mood={track.mood}
+        durationSec={track.durationSec}
+        cover={track.cover}
+        aiLabel={track.aiLabel}
+        provider={track.provider}
+        providerName={track.providerName ?? track.provider}
+        url={track.embedUrl}
+      />
+    ) : (
+      <NowPlaying
+        slug={track.slug}
+        title={track.title}
+        titleLocal={track.titleLocal}
+        mood={track.mood}
+        durationSec={track.durationSec}
+        cover={track.cover}
+        audio={track.audio}
+        aiLabel={track.aiLabel}
+      />
+    )
+  }
 
   <p class="hint">
-    {formatDuration(track.durationSec)} · {track.kind === 'walzer' ? 'Instrumental' : 'Embedded'} ·
+    {formatDuration(track.durationSec)} · {track.kind === 'walzer' ? 'Instrumental' : `Embedded (${track.providerName ?? track.provider})`} ·
     {track.language.toUpperCase()} · tags: {track.tags.join(', ')}
   </p>
 
@@ -100,6 +133,8 @@ const description = `${track.title}, a ${track.durationSec}-second ${track.mood}
               audio={item.audio}
               position={i + 1}
               index={i}
+              kind={item.kind}
+              providerName={item.providerName}
             />
           ))}
         </ul>
@@ -108,4 +143,8 @@ const description = `${track.title}, a ${track.durationSec}-second ${track.mood}
   }
 
   <AdSlot />
+
+  <script>
+    import '../../scripts/embed.ts';
+  </script>
 </Base>
