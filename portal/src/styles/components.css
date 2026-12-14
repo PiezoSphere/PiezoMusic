@@ -335,9 +335,12 @@
   padding: 8px;
   border: 0;
   border-radius: var(--radius-card);
-  /* The mood reaches the card (DESIGN §1.3). `--mood` comes from the tint-*
-     utility the card carries; a card without one keeps the plain card plate. */
-  background: var(--mood, var(--card));
+  /* The mood reaches the card (DESIGN §1.3), but a step quieter than the sleeve
+     inside it: the plate is 45% mood over the card colour, so the full-tint
+     cover still reads as an object sitting on a plate rather than a cut-out.
+     `--mood` comes from the tint-* utility the card carries; a card without one
+     keeps the plain card plate. */
+  background: color-mix(in srgb, var(--mood, var(--card)) 45%, var(--card));
   scroll-snap-align: start;
   transform: rotate(var(--tilt, 0deg));
 }
@@ -521,10 +524,10 @@
 
 /* ---------- Desktop (>=1024): the layout DESIGN §6 promises ---------- */
 @media (min-width: 1024px) {
-  /* The header pill stops growing: a 1136px stadium for a brand and one button
-     is all bar. */
+  /* The header pill spans the same measure as the content it introduces: a
+     narrower stadium read as an island floating above a 1200px page. */
   .header-bar {
-    max-width: 720px;
+    max-width: var(--maxw);
     margin-inline: auto;
   }
 
