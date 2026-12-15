@@ -1,62 +1,117 @@
-// The Last Good Day — sad, E minor, 64 bpm, 25 bars (94 s).
+// The Last Good Day — sad, E minor, 64 bpm, 30 bars (112.5 s).
 //
-// A remembered afternoon, not a bad one: a grand playing a four-note figure that keeps
-// resolving to the third, a warm pad underneath, a vibraphone that doubles the figure an
-// octave up in the second half. No drums, and the reverb is longer than the notes.
-// Sections: 0-6 grand and pad, 6-14 the figure, 14-22 the vibes double it, 22-25 out.
+// A remembered afternoon that was not a bad one: the grand rolls a syncopated 3+3+2 figure
+// under a warm, singing right-hand melody, while vibraphone and harp add gentle
+// counter-figures, a wordless choir holds the middle, and a soft afternoon pulse (a late
+// kick, an offbeat shaker, a rare rim) keeps time before dropping out for four bars. E minor
+// turns through Emadd9, Cmaj7, G6, Am9, D6, B7sus4, F#m7b5 and B7b9 with a D/F# passing bass;
+// the fifteen-bar progression comes around twice (30 bars).
+// Sections: 0-4 warm opening (grand rolling figure, pad, air); 4-12 singing melody (grand
+// melody and sub enter; soft pulse enters at 8); 12-19 counter chorus (vibes, choir and bass
+// enter); 19-24 held breath (grand, pad, sub, choir, harp and vibes; no melody, bass or
+// pulse); 24-30 last light (melody, bass and pulse return, with the tail folding home).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(5.4).roomlp(3500).roomdim(900).roompredelay(0.048);
-const comp = { threshold: -25, ratio: 2, attack: 0.045, release: 0.38, makeup: 3.4 };
+const hall = (p) => p.roomsize(4.7).roomlp(3800).roomdim(1050).roompredelay(0.043);
+const comp = { threshold: -22, ratio: 2.5, attack: 0.028, release: 0.3, makeup: 3.3 };
 const master = { gain: 3.05, ceiling: -2.6, compressor: comp };
 
-// E minor, two chords a bar: a rocking minor, which is what memory sounds like.
-const changes = "<Em9 Cmaj7!2 Am9 B7sus4>";
+// E minor, fifteen bars: i, III, III6, iv, bVII6, Vsus4, i, III, iiø, V7b9, III6, bVII/3,
+// III, iv, Vsus4.
+const changes =
+  "<Emadd9 Cmaj7 G6 Am9 D6 B7sus4 Em9 Cmaj7 F#m7b5 B7b9 G6 D/F# Cmaj7 Am7 B7sus4>";
 
-const grand = hall(feel(
-  note(`<[~ b4 e4@2] [~@2 g4 b4@2] [~@2 e5 b4@2] [~@2 d5 f#4@2]>`)
-    .sound("grand").gate(1).release(1.3).hpf(180).lpf(6400)
-    .velocity("1 .85 .9").gain(0.38),
-  0.02, 0.26, 0.31)).room(.56).pan(.46);
+// Grand, left hand: a syncopated 3+3+2 broken chord, six notes with air at the end of each group.
+const grandArp = hall(feel(
+  chord(changes).voicing("rootless").anchor("c5").struct("<x x x ~ x x x ~>")
+    .arp("0 1 2 3 2 1").sound("grand").gate(.86).release(.55)
+    .hpf(170).lpf(6400).velocity("1 .74 .88 .78 .92 .74").gain(0.26),
+  0.014, 0.2, 0.31)).room(.5).pan(.44);
 
+// Grand, right hand: the singing fifteen-bar melody, a rising arc that settles back to b4.
+const melody = hall(feel(
+  note(`<[e5@4 g5@2 b5@2 a5@2 g5@2 e5@4] [e5@4 g5@2 c6@2 b5@2 c6@2 g5@4]
+  [d5@4 g5@2 b5@2 a5@2 b5@2 d6@4] [c6@6 b5@2 a5@2 g5@2 e5@4]
+  [d5@4 f#5@2 a5@2 b5@2 a5@2 f#5@4] [b4@4 e5@2 f#5@2 g5@2 f#5@2 e5@4]
+  [e5@4 g5@2 b5@2 c6@2 b5@2 g5@4] [g5@4 e5@2 d5@2 e5@2 g5@2 e5@4]
+  [f#5@4 a5@2 c6@2 b5@2 a5@2 f#5@4] [d#5@4 f#5@2 a5@2 g5@2 f#5@2 d#5@4]
+  [g5@4 b5@2 d6@2 c6@2 b5@2 g5@4] [d5@4 f#5@2 a5@2 g5@2 f#5@2 d5@4]
+  [c5@4 e5@2 g5@2 a5@2 g5@2 e5@4] [a4@4 c5@2 e5@2 f#5@2 e5@2 c5@4]
+  [b4@4 e5@2 d5@2 b4@4 d5@4]>`)
+    .sound("grand").gate(1).release(1.3).hpf(220).lpf(7500)
+    .velocity("1 .83 .93 .8 .95 .84 .9 .8").gain(0.39),
+  0.017, 0.23, 1.31)).room(.55).pan(.56).during("4-19 24-30");
+
+// Pad: the warm afternoon under the piano.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(1.8, 1.4, 0.88, 3.2).gate(1.08).hpf(180).lpf(1850).gain(0.16),
-).room(.6).pan(.54);
+    .adsr(1.4, 1.05, 0.88, 2.5).gate(1.06).hpf(180).lpf(2250)
+    .chorus(0.22).gain(0.16),
+).room(.58).pan(.5);
 
+// Choir: a soft wordless vowel that opens at the counter chorus and stays to the end.
+const choir = hall(
+  chord(changes).voicing("close").anchor("c5").sound("voxOo")
+    .adsr(1.9, 1.25, 0.86, 2.7).gate(1.06).hpf(260).lpf(2450).gain(0.09),
+).room(.63).pan(.55).during("12-30");
+
+// Sub: two long roots a bar, with a small syncopated lift into the next chord.
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@7 ~").sound("sub")
-    .adsr(0.4, 1, 0.9, 1.6).gate(1).velocity(".8 1").gain(0.2),
-  0.016, 0.18, 0.97).during("6-25");
+  chord(changes).rootNotes(2).struct("x@4 ~ x@3").sound("sub")
+    .adsr(0.28, 0.85, 0.9, 1.15).gate(.98).velocity(".86 1").gain(0.23),
+  0.012, 0.14, 0.97).during("4-30");
 
-// The vibes double, an octave up, so the last section is bright as well as sad.
+// Bass: a warm syncopated root, silent for the held breath.
+const bass = feel(
+  chord(changes).rootNotes(2).struct("x ~ x x ~ ~ x@2").sound("bass")
+    .gate(.7).adsr(0.01, 0.2, 0.52, 0.09).hpf(36).lpf(540).lpenv(1.2)
+    .velocity("1 .84 .92").gain(0.19),
+  0.011, 0.13, 0.97).duck(0.28, 0.18).during("12-19 24-30");
+
+// Vibes: a three-note answer every bar, rising and falling under the melody.
 const vibes = hall(feel(
-  note(`<[~ b5 e5@2] [~@2 g5 b5@2] [~@2 e6 b5@2] [~@2 d6 f#5@2]>`).during("14-24")
-    .sound("vibraphone").gate(.85).release(.9).hpf(320).lpf(9600)
-    .velocity(".85 1 .9").gain(0.26),
-  0.022, 0.28, 1.31)).delay(.28).delaysync(3 / 8).delayfeedback(.4).room(.54).pan(.62);
+  note(`<[~ e6 ~ b5 ~ g5 ~ ~] [~ d6 ~ a5 ~ f#5 ~ ~]
+  [~ c6 ~ g5 ~ e5 ~ ~] [~ b5 ~ f#5 ~ e5 ~ ~]>`)
+    .sound("vibraphone").gate(.9).release(1.7).hpf(320).lpf(10400)
+    .velocity(".78 1 .86").gain(0.23),
+  0.02, 0.26, 1.73)).delay(.26).delaysync(3 / 8).delayfeedback(.36)
+  .room(.52).pan(.64).during("12-30");
 
-const bell = hall(feel(
-  note("<~!7 b5> <~!7 e6>").during("18-25").sound("bell")
-    .gate(.2).release(2).hpf(1300).lpf(11400).velocity(".5 .65").gain(0.13),
-  0.026, 0.32, 1.73)).delay(.32).delaysync(3 / 4).delayfeedback(.44).room(.56).pan(.7);
+// Harp: a gentle four-note answering figure that enters for the held breath and stays.
+const harp = hall(feel(
+  chord(changes).voicing("rootless").anchor("e5").struct("<x ~ x ~ ~ x x ~>")
+    .arp("0 1 2 3").sound("harp").gate(.8).release(.55)
+    .hpf(360).lpf(11000).velocity("1 .82 .9 .76").gain(0.21),
+  0.013, 0.18, 1.61)).delay(.22).delaysync(3 / 8).delayfeedback(.34)
+  .room(.48).pan(.62).during("19-30");
 
+// A soft afternoon pulse: kick on the late beat, offbeat shaker, rare rim.
+const pulse = feel(
+  stack(
+    sound("<kickSoft ~ ~ ~ ~ ~ kickSoft ~>").velocity(".8 .66").lpf(1720).gain(0.26),
+    sound("<~ shaker ~ ~ ~ shaker ~ ~>").velocity(".4 .5").hpf(3900).lpf(14200).gain(0.13),
+    sound("<[~ ~ rimclick ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~]>").velocity(".44")
+      .hpf(850).lpf(7000).gain(0.2),
+  ),
+  0.011, 0.14, 1.47).pan(.44).room(.24).during("8-19 24-30");
+
+// Air: a quiet band above 6 kHz.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7400)).lpf(12700)
-    .gain(perlin.seed(8).range(0.18, 0.27)),
-  0.03, 0.32, 2.87).pan(sine.slow(24).range(.4, .6));
+  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(13800)
+    .gain(perlin.seed(8).range(0.14, 0.21)),
+  0.03, 0.32, 2.87).pan(sine.slow(30).range(0.4, 0.6));
 
 export default song(
-  { title: "The Last Good Day", bpm: 64, bars: 25, seed: 151, each: hall, master },
+  { title: "The Last Good Day", bpm: 64, bars: 30, seed: 151, each: hall, master },
   {
-    grand,
+    grandArp,
     pad,
     air,
-    0.25: { sub },
-    0.4: { vibes },
-    0.55: { bell },
+    0.25: { sub, melody },
+    0.4: { choir, vibes, pulse },
+    0.55: { bass, harp },
   },
 );

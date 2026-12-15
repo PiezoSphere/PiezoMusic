@@ -9,11 +9,11 @@
     "marimba",
     "shaker"
   ],
-  "durationSec": 103,
+  "durationSec": 108,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/marigold-market.mp3",
-    "bytes": 1646592,
+    "bytes": 1722240,
     "format": "mp3"
   },
   "license": {

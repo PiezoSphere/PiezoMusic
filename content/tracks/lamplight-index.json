@@ -9,11 +9,11 @@
     "pluck",
     "pad"
   ],
-  "durationSec": 110,
+  "durationSec": 129,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/lamplight-index.mp3",
-    "bytes": 1761024,
+    "bytes": 2068608,
     "format": "mp3"
   },
   "license": {

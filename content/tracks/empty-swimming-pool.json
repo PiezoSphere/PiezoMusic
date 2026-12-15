@@ -9,11 +9,11 @@
     "sparse",
     "reverb"
   ],
-  "durationSec": 95,
+  "durationSec": 110,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/empty-swimming-pool.mp3",
-    "bytes": 1513728,
+    "bytes": 1756416,
     "format": "mp3"
   },
   "license": {

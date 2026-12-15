@@ -1,61 +1,93 @@
-// Weightless Blanket — sleep, D major, 52 bpm, 22 bars (102 s).
+// Weightless Blanket — sleep, D major, 59 bpm, 34 bars (138.31 s).
 //
-// The slowest thing here: a supersaw pad that takes four bars to appear, a sub that barely
-// moves, a vibraphone playing three long notes an octave apart, and nothing percussive. The
-// glass note at the end is the only event in the last eight bars.
-// Sections: 0-8 pad and sub, 8-16 the vibes, 16-22 pad and glass.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// A weightless float: a wide supersaw pad and a warm pad below it drift through one
+// seventeen-chord, two-bars-each arc (Dmaj9 Bm9 Gmaj9 A6 F#m7 Bm9 Em9 A7sus4 Dmaj9
+// F#m7 Gmaj9 A6 Bm9 Em9 Gmaj9 A7sus4 A6), a vibraphone sings a twelve-bar lullaby of
+// five-note flowing cells and held three-note lifts, an eight-note harp arpeggio floats
+// above the voicing, a wordless choir opens at the warm peak, glass glints and a quiet
+// band of noise above 6 kHz keep the top light. No drums, no transient, no attack.
+// Sections: 0-10 pad, warm body, sub and air; 10-14 harp arpeggio and vibraphone
+// lullaby; 14-17 glass glints join; 17-22 choir opens the warm peak under the lullaby;
+// 22-29 vibes leave and choir, harp and glass hold; 29-31 choir leaves and harp and
+// glass continue; 31-34 harp and glass leave and the pad, body, sub and air thin to
+// the loop.
+import { chord, curve, note, perlin, rand, sine, song, sound } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.29).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(6.8).roomlp(2400).roomdim(650).roompredelay(0.065);
-const comp = { threshold: -29, ratio: 1.7, attack: 0.09, release: 0.55, makeup: 3.8 };
-const master = { gain: 2.5, ceiling: -2.6, compressor: comp };
+const hall = (p) => p.roomsize(7.5).roomlp(3100).roomdim(800).roompredelay(0.075);
+const comp = { threshold: -22, ratio: 2.8, attack: 0.028, release: 0.36, makeup: 4.1 };
+const master = { gain: 2.7, ceiling: -0.8, compressor: comp };
 
-const changes = "<Dmaj9!2 Bm9!2 Gmaj9!2 A6!2>";
+const changes = "<Dmaj9!2 Bm9!2 Gmaj9!2 A6!2 F#m7!2 Bm9!2 Em9!2 A7sus4!2 Dmaj9!2 F#m7!2 Gmaj9!2 A6!2 Bm9!2 Em9!2 Gmaj9!2 A7sus4!2 A6!2>";
+const swell = curve([0.62, 0.88, 1, 0.94, 1, 0.85, 0.6]).slow(4);
 
+// Pad: a wide supersaw chord that takes its time to open.
 const pad = hall(
-  chord(changes).voicing("close").anchor("c4").sound("supersaw").unison(8)
-    .detune(0.1).spread(1).adsr(3.6, 2.2, 0.9, 5.5).gate(1.1).hpf(140)
-    .lpf(curve([800, 1300, 1900, 1400, 1000]).slow(7)).chorus(0.25).gain(0.16),
-).room(.72).pan(.5);
+  chord(changes).voicing("rootless").anchor("d5").sound("supersaw").unison(8)
+    .detune(0.09).spread(1).adsr(3, 2.2, 0.9, 5.4).gate(1.1).hpf(200)
+    .lpf(curve([900, 1400, 2100, 1600, 1100]).slow(7)).chorus(0.24)
+    .gain(0.13),
+).room(.7).pan(.5);
 
+// Body: warm pad one octave down, the soft centre of the blanket.
 const body = hall(
-  chord(changes).voicing("close").anchor("c3").sound("warmPad")
-    .adsr(3.2, 2, 0.9, 4.8).gate(1.1).hpf(130).lpf(1400).gain(0.13),
-).room(.68).pan(.44);
+  chord(changes).voicing("close").anchor("d3").sound("warmPad")
+    .adsr(2.8, 2, 0.9, 4.8).gate(1.1).hpf(135).lpf(1450)
+    .gain(swell.range(0.10, 0.15)),
+).room(.66).pan(.45);
 
+// Sub: the roots, long and barely moving.
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@14 ~ x@1").sound("sub")
-    .adsr(1.4, 1.8, 0.9, 3.4).gate(1).velocity(".65 .75").gain(0.19),
-  0.03, 0.2, 0.97).duck(0.05, 0.55);
+  chord(changes).rootNotes(2).struct("x@10 ~ x@5").sound("sub")
+    .adsr(1.4, 1.8, 0.9, 3.4).gate(1.15).velocity(".64 .76").gain(0.2),
+  0.025, 0.18, 0.97).duck(0.05, 0.55);
 
-// Vibes: three notes, each held for most of a bar, an octave above the pad.
+// Choir: a held "oo" that opens only through the middle of the piece.
+const choir = hall(
+  chord(changes).voicing("rootless").anchor("d5").sound("voxOo")
+    .adsr(2.4, 1.8, 0.9, 4.2).gate(1.06).hpf(300).lpf(2700)
+    .gain(curve([0.06, 0.09, 0.11, 0.08]).slow(8)),
+).room(.72).pan(.56).during("17-29");
+
+// Harp: an eight-note flowing arpeggio riding above the voicing.
+const harp = hall(feel(
+  chord(changes).voicing("rootless").anchor("d5").mode("above")
+    .arp("<[0 1 2 3 2 1 2 3] [3 2 1 0 1 2 3 2]>")
+    .sound("harp").gate(.72).release(1.1).hpf(360).lpf(8800)
+    .velocity(".86 1 .78 .92 .82 .96 .74 .9").gain(0.16),
+  0.017, 0.22, 1.37)).delay(.26).delaysync(3 / 4).delayfeedback(.32)
+  .room(.58).pan(.42).during("10-31");
+
+// Vibes: a twelve-bar lullaby of five-note drifting cells and held three-note lifts.
 const vibes = hall(feel(
-  note(`<[~ f#5@5 a5@3] [~@3 d5@5 f#5@2] [~ b4@5 d5@3] [~@3 e5@5 a4@2]>`)
-    .during("8-22").sound("vibraphone").gate(1).release(2)
-    .hpf(280).lpf(7800).velocity(".5 .68 .44 .6").gain(0.22),
-  0.026, 0.32, 1.31)).delay(.32).delaysync(3 / 4).delayfeedback(.46).room(.62).pan(.6);
+  note(`<[d5@1 f#5@1 a5@2 f#5@1 d5@1 ~@2] [e5@2 f#5@2 a5@2 ~@2]
+  [g5@1 b5@1 a5@2 g5@1 e5@1 ~@2] [d5@2 e5@2 f#5@2 ~@2]
+  [a5@2 g5@1 e5@1 d5@2 ~@2] [e5@2 d5@2 a4@2 ~@2]
+  [f#5@1 a5@1 d6@2 a5@1 f#5@1 ~@2] [e5@2 f#5@2 a5@2 ~@2]
+  [c#5@1 e5@1 f#5@2 a5@1 f#5@1 ~@2] [e5@2 c#5@2 a4@2 ~@2]
+  [b4@1 d5@1 g5@2 b5@1 a5@1 ~@2] [g5@2 f#5@2 d5@2 ~@2]>`)
+    .during("10-22").sound("vibraphone").gate(1).release(2.4)
+    .hpf(260).lpf(8200).velocity(".44 .6 .5 .64").gain(0.26),
+  0.022, 0.28, 1.83)).delay(.24).delaysync(3 / 4).delayfeedback(.28)
+  .room(.6).pan(.58);
 
+// Glass: high glints in a seven-bar cycle in the second half.
 const glass = hall(feel(
-  note("<~!9 a6> <~!9 d7>").during("16-22").sound("glass")
-    .gate(.18).release(3).hpf(1450).lpf(11500).velocity(".24 .3").gain(0.08),
-  0.03, 0.4, 2.19)).delay(.36).delaysync(3 / 4).delayfeedback(.52).room(.68).pan(.72);
+  note("<~ a6 ~ ~ f#6 ~ d6>").during("14-31").sound("glass")
+    .gate(.18).release(3).hpf(1550).lpf(12200)
+    .velocity(".26 .34 .3 .4").gain(0.078),
+  0.028, 0.38, 2.71)).delay(.36).delaysync(3 / 4).delayfeedback(.52)
+  .room(.68).pan(.7);
 
+// Air: a quiet band above 6 kHz, slowly panning.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7500)).lpf(12200)
-    .gain(perlin.seed(8).range(0.2, 0.28)),
-  0.04, 0.4, 2.87).pan(sine.slow(34).range(.42, .58));
+  sound("white*4").hpf(perlin.seed(51).range(6800, 7800)).lpf(13500)
+    .gain(perlin.seed(52).range(0.13, 0.19)),
+  0.03, 0.3, 3.17).pan(sine.slow(32).range(.42, .58));
 
 export default song(
-  { title: "Weightless Blanket", bpm: 52, bars: 22, seed: 211, each: hall, master },
-  {
-    pad,
-    body,
-    sub,
-    air,
-    0.35: { vibes },
-    0.6: { glass },
-  },
+  { title: "Weightless Blanket", bpm: 59, bars: 34, seed: 211, each: hall, master },
+  { pad, body, sub, air, 0.3: { harp, glass }, 0.45: { choir }, 0.55: { vibes } },
 );

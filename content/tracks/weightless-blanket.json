@@ -9,11 +9,11 @@
     "vibraphone",
     "drift"
   ],
-  "durationSec": 102,
+  "durationSec": 138,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/weightless-blanket.mp3",
-    "bytes": 1625472,
+    "bytes": 2213760,
     "format": "mp3"
   },
   "license": {

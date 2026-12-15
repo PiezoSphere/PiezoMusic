@@ -9,11 +9,11 @@
     "keys",
     "vinyl"
   ],
-  "durationSec": 111,
+  "durationSec": 132,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/copper-kettle-hour.mp3",
-    "bytes": 1773312,
+    "bytes": 2112768,
     "format": "mp3"
   },
   "license": {

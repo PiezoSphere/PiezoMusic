@@ -9,11 +9,11 @@
     "night-train",
     "drift"
   ],
-  "durationSec": 104,
+  "durationSec": 128,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/window-seat-at-eleven.mp3",
-    "bytes": 1665024,
+    "bytes": 2049024,
     "format": "mp3"
   },
   "license": {

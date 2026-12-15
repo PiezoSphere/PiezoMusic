@@ -9,11 +9,11 @@
     "snaps",
     "pluck"
   ],
-  "durationSec": 98,
+  "durationSec": 103,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/ginger-and-cinnamon.mp3",
-    "bytes": 1565568,
+    "bytes": 1646592,
     "format": "mp3"
   },
   "license": {

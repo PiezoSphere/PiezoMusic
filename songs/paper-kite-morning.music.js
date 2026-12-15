@@ -1,90 +1,139 @@
 // Paper Kite Morning — happy, G major, 118 bpm, 48 bars (97.6 s).
 //
-// Sunlight on a kitchen floor: a marimba tune that climbs and steps back, a harp answering
-// it, a plucked arp underneath, and a small kit that only arrives once the tune is known.
-// Sections: 0-4 marimba alone, 4-12 bass and shaker, 12-24 the tune, 24-36 the kit,
-// 36-44 the answer, 44-48 out.
-import { chord, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
+// A sunny morning that keeps opening: a marimba hook with a bell counter-melody, a harp
+// answering on the off-beats, a plucked sixteenth arpeggio, a warm sub and pad bed under a
+// walking bass that steps to the fifth, and a light kit that grows from rim and shaker into
+// a full clap groove. Eight-bar progression (G D Em7 Cmaj7 Am7 D7 G D7) so the last bar
+// always turns back into the first.
+// Sections: 0-12 intro (marimba broken chords, harp, pluck, shaker, air; bass and sub enter
+// at bar 4); 12-24 hook A (marimba tune, warm pad, keys, soft kick/snare, bass fifth);
+// 24-28 break (hook drops to a glass bell call over pad, keys, bass, sub, shaker, harp,
+// pluck and air, no kick or snare); 28-44 hook B lift (higher marimba tune, bell answer,
+// clap from bar 32); 44-48 marimba arp outro (harp, pluck and air continue; shaker, keys and
+// bass end at bar 44, pad and sub ring to 45).
+import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.swing(0.08, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.swing(0.07, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) =>
-  p.roomsize(2.4).roomlp(5000).roomdim(1400).roompredelay(0.02);
-const comp = { threshold: -16, ratio: 2.1, attack: 0.02, release: 0.18, makeup: 2 };
-const master = { gain: 2.0, ceiling: -1.5, compressor: comp };
+const hall = (p) => p.roomsize(2.35).roomlp(5200).roomdim(1500).roompredelay(0.02);
+const comp = { threshold: -20, ratio: 3.0, attack: 0.015, release: 0.2, makeup: 3.0 };
+const master = { gain: 2.4, ceiling: -2.6, compressor: comp };
 
-// The four chords of a good morning, one a bar, twelve times round.
-const changes = "<Gmaj7 D6 Em7 Cmaj7>";
-const verse = "12-36";
-const answer = "36-44";
+const changes = "<G D Em7 Cmaj7 Am7 D7 G D7>";
 
-// Marimba: the tune. Four bars that rise, four that settle, and the answer an octave up.
-const tuneA = note(`<[d5@2 g5@2 a5 b5@3] [a5@3 f#5 d5@2 e5 f#5]
-  [g5@3 e5 b4@2 e5 g5] [g5@2 a5 g5 d5@4]>`);
-const tuneB = note(`<[e5@2 g5@2 c6 b5@3] [d6@3 b5 g5@2 a5 b5]
-  [c6@3 b5 a5@2 g5 e5] [a5@2 b5 a5 g5@4]>`);
+// Marimba: hook A (8 bars), hook B (8 bars, higher and wider), plus the intro/outro arp.
+const tuneA = note(`<[g5@2 b5 d6@2 b5 a5 g5] [a5@3 f#5 d5@2 e5 f#5]
+  [g5@2 b5 e6@2 d6 b5 g5] [e5 g5 c6@2 b5 g5 e5]
+  [a5@2 c6 e6@2 c6 a5 e5] [d6@3 a5 f#5@2 a5 d6]
+  [g5@2 b5 d6@2 e6 d6 b5] [a5 d6 b5 a5 f#5@4]>`);
+const tuneB = note(`<[b5 d6 g6@2 d6 b5 g5] [f#5 a5 d6@2 a5 f#5 d5]
+  [g5 b5 e6@2 b5 g5 e5] [c6@2 b5 g5 e5 g5 c6]
+  [e6@2 c6 a5 c6 e6 c6] [d6@2 a5 f#5 a5 d6 a5]
+  [b5@2 d6 g6@2 e6 d6 b5] [a5 b5 a5 f#5 d5@4]>`);
 const marimba = hall(
   feel(stack(
-    tuneA.during(verse),
-    tuneB.during(answer),
-    // Bars 0-12 and 44-48: broken chords instead, so the tune has a floor to stand on.
-    chord(changes).voicing("close").anchor("d6").arp("<[0 2 3 2 1 3 2 0] [3 2 1 2 3 2 1 0]>")
-      .during("4-12 44-48"),
-  ).sound("marimba").velocity(".95 .75 1 .8").hpf(330).lpf(10500).gain(0.5),
-  0.008, 0.12, 0.17)).delay(.18).delaysync(3 / 8).delayfeedback(.26).room(.3).pan(.6);
+    tuneA.during("12-24"),
+    tuneB.during("28-44"),
+    chord(changes).voicing("close").anchor("d6")
+      .arp("<[0 2 3 2 1 3 2 0] [3 2 1 2 3 2 1 0]>")
+      .during("0-12 44-48"),
+  ).sound("marimba").gate(0.9).release(0.2).velocity("1 .86 1 .9 .95 .82")
+    .hpf(330).lpf(9200).gain(0.48),
+  0.008, 0.1, 0.17)).delay(.18).delaysync(3 / 8).delayfeedback(.26).room(.3).pan(.58);
 
-// Harp: the harmony, on the off-beats, one chord a bar.
+// Harp: off-beat chord movement under the hook, steady all the way round.
 const harp = hall(
-  feel(chord(changes).voicing("rootless").anchor("c5")
+  feel(chord(changes).voicing("rootless").anchor("c5").mode("above")
     .struct("<[~ x ~ x ~ x ~ x] [~ x ~ x ~ x x ~]>")
-    .sound("harp").gate(1.4).release(.3).velocity(".7 .95 .7 .85").hpf(240)
-    .gain(0.22),
+    .sound("harp").gate(1.35).release(.28).velocity(".75 .95 .75 .88").hpf(210)
+    .gain(0.24),
   0.01, 0.14, 0.71)).room(.24).pan(.4);
 
-// Pluck: sixteenths that spell the chord, quiet under everything, opening as the loop goes.
+// Pluck: bright sixteenths spelling each chord through the whole loop.
 const arp = hall(
-  feel(chord(changes).voicing().anchor("g5").arp("<[0 1 2 3]*2>")
-    .sound("pluck").gate(0.6).release(0.16).hpf(560)
-    .lpf(perlin.seed(5).range(2800, 6200)).velocity("[1 .6 .8 .6 .7 .9]*2").gain(0.2),
+  feel(chord(changes).voicing().anchor("g5").arp("<[0 1 2 3 2 1 2 3]*2>")
+    .sound("pluck").gate(0.55).release(0.16).hpf(560)
+    .lpf(perlin.seed(5).range(3000, 6500)).velocity("[.95 .6 .8 .6 .72 .88]*2")
+    .gain(perlin.seed(6).range(0.14, 0.21)),
   0.006, 0.1, 1.07)).delay(.22).delaysync(3 / 16).delayfeedback(.3).room(.28).pan(.68);
 
-// A soft pad under the tune only: it lifts the section that carries the melody.
+// Pad: a low-mid warm bed that arrives with the bass and stays under the hook and lift.
 const pad = hall(
-  chord(changes).voicing("rootless").anchor("c5").sound("warmPad")
-    .adsr(0.6, 0.5, 0.75, 1.1).gate(1.05).hpf(320).lpf(2400).velocity(".8").gain(0.11),
-).room(.42).pan(.44).during("12-46");
+  chord(changes).voicing("close").anchor("c4").sound("warmPad")
+    .adsr(0.55, 0.5, 0.78, 1.05).gate(1.05).hpf(140).lpf(2200).velocity(".85")
+    .gain(0.19),
+).room(.42).pan(.46).during("4-45");
 
-// Bass: the root on the one and the three, a fifth walking into the next bar.
+// Sub: a sustained root under each bar, warming the very bottom of the mix.
+const sub = feel(
+  chord(changes).rootNotes(2).sound("sub")
+    .adsr(0.06, 0.3, 0.85, 0.25).gate(0.98).hpf(35).lpf(220).velocity(".8")
+    .gain(0.27),
+  0.004, 0.06, 0.61).duck(.2, 0.14).during("4-45");
+
+// Keys: short off-beat comps, adding a little body in the middle and the lift.
+const keys = hall(
+  feel(chord(changes).voicing("close").anchor("c5").struct("<~ x@2 ~ x@2>")
+    .sound("keys").velocity(".75 .95").hpf(240).lpf(4600).gain(0.22),
+  0.008, 0.12, 0.31)).room(.2).pan(.36).during("12-44");
+
+// Bass: root on the one, a syncopated push on the and-of-two, and a fifth pickup.
 const bass = feel(
-  chord(changes).rootNotes(2).struct("x@3 ~ x@2 x")
-    .sound("bass").gate(.9).adsr(0.005, 0.14, 0.5, 0.06).hpf(36).lpf(520).lpenv(1.6)
-    .velocity("1 .8 .85 .7").gain(0.34),
-  0.006, 0.1, 0.93).duck(.3, 0.14).during("4-48");
+  chord(changes).rootNotes(2).struct("<x ~ x x ~ x ~ x> <x ~ ~ x ~ x x ~>")
+    .sound("bass").gate(.8).adsr(0.005, 0.14, 0.48, 0.06).hpf(36).lpf(560).lpenv(1.6)
+    .velocity("1 .85 .9 .8 .92 .82").gain(0.42),
+  0.006, 0.1, 0.93).duck(.3, 0.14).during("4-44");
+const bassFifth = feel(
+  chord(changes).rootNotes(2).transpose(7).struct("<~ ~ ~ ~ ~ ~ x ~> <~ ~ ~ ~ x ~ ~ ~>")
+    .sound("bass").gate(.72).adsr(0.005, 0.12, 0.42, 0.05)
+    .hpf(42).lpf(520).lpenv(1.5).velocity(".72 .84").gain(0.22),
+  0.006, 0.1, 1.13).duck(.3, 0.14).during("4-44");
 
-// Kit: a light kick, a snare on two and four, shaker eighths, all late by a hair.
+// Kit: light kick, rim/snare on two and four, then a clap in the lift.
 const kick = feel(
-  sound("kickSoft@2 ~ kickSoft@2 <kickSoft@2 ~>").lpf(2600).velocity("1 .8")
-    .gain(0.4),
-  0.007, 0.1, 1.21).during("24-48");
+  stack(
+    sound("<kickSoft@2 ~ kickSoft [~ kickSoft] ~>").velocity("1 .78 .82").gain(0.38),
+    sound("~ ~ ~ kickSoft").velocity("~ ~ ~ .42").gain(0.16),
+  ),
+  0.007, 0.1, 1.21).during("12-24 28-44");
 const snare = feel(
   stack(
-    sound("~ ~ ~ cp").velocity("~ ~ ~ .8").hpf(300).gain(0.26),
-    sound("~ snareSoft ~ ~").velocity("~ .5").hpf(200).gain(0.2),
+    sound("<~ ~ ~ cp>").velocity("~ ~ ~ .82").hpf(300).gain(0.24),
+    sound("~ snareSoft ~ ~").velocity("~ .52").hpf(200).gain(0.2),
+    sound("~ ~ rim ~").velocity("~ ~ .5 ~").hpf(900).gain(0.18),
   ),
-  0.009, 0.14, 1.43).room(.28).during("24-48");
+  0.009, 0.14, 1.43).room(.28).during("12-24 28-44");
+const clap = feel(
+  sound("<~ cp@2 ~ ~> <~ cp@2 ~ cp>").velocity("~ .75 ~ .82").hpf(680).lpf(9500)
+    .gain(0.2),
+  0.01, 0.16, 1.83).pan(.58).room(.24).during("32-44");
 const shaker = feel(
-  sound("[~ shaker]*4").velocity(".5 .75 .55 .9").hpf(1800).lpf(11000).gain(0.42),
-  0.012, 0.22, 1.67).pan(rand.seed(2.83).range(.56, .68)).room(.16).during("4-48");
+  stack(
+    sound("[~ shaker]*4").velocity(".52 .8 .58 .9").hpf(2000).lpf(9800).gain(0.34),
+    sound("[hh:1 ~ hh:4 ~]*4").velocity(".26 .42").hpf(6600).lpf(12000).gain(0.23),
+  ),
+  0.012, 0.22, 1.67).pan(rand.seed(2.83).range(.56, .72)).room(.16).during("0-44");
 
-// A bell on every chord change of the answer: the kite catching the light.
+// Bell: answers the hook in the gaps, then doubles the top of hook B.
 const bell = feel(
-  note("<~ d6 ~ g6> <~ e6 ~ a5>").sound("bell").gate(0.4).release(1.2).hpf(900)
-    .lpf(9000).velocity(".7 .9 .6 .8").gain(0.16),
-  0.02, 0.2, 2.31).delay(.3).delaysync(3 / 8).delayfeedback(.4).room(.4).pan(.5)
-  .during(answer);
+  note(`<[~@4 d6 ~ b5] [~@4 a5 ~ f#5] [~@4 b5 ~ g5] [~@4 g5 ~ e5]
+    [~@4 e6 ~ c6] [~@4 d6 ~ a5] [~@4 g6 ~ d6] [~@4 f#5 ~ a5]>`)
+    .during("32-44").sound("bell").gate(0.35).release(1.15).hpf(1000)
+    .lpf(9200).velocity(".72 .9 .62 .85").gain(0.15),
+  0.02, 0.2, 2.31).delay(.3).delaysync(3 / 8).delayfeedback(.38).room(.4).pan(.68);
+const bellCall = feel(
+  note("<~ d6 ~ a5> <~ e6 ~ b5>").during("24-28").sound("glass").gate(0.35)
+    .release(.7).hpf(1500).lpf(11500).velocity(".55 .75 .5 .7").gain(0.18),
+  0.014, 0.18, 2.63).delay(.28).delaysync(3 / 8).delayfeedback(.34).room(.4).pan(.72);
+
+// Air: a quiet band of noise above 6 kHz so the top stays bright on a phone.
+const air = feel(
+  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(11800)
+    .gain(perlin.seed(8).range(0.06, 0.09)),
+  0.02, 0.24, 2.87).pan(sine.slow(14).range(.4, .6));
 
 export default song(
   { title: "Paper Kite Morning", bpm: 118, bars: 48, seed: 5, each: hall, master },
-  { marimba, bass, shaker, harp, arp, pad, 0.3: { kick, snare }, 0.45: { bell } },
+  { marimba, bass, bassFifth, sub, shaker, harp, arp, pad, keys, air, 0.3: { kick, snare }, 0.45: { bell, bellCall, clap } },
 );

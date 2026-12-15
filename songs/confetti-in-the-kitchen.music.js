@@ -1,97 +1,146 @@
-// Confetti in the Kitchen — happy, D major, 128 bpm, 60 bars (113 s).
+// Confetti in the Kitchen — happy, D major, 128 bpm, 60 bars (112.5 s).
 //
-// A party in a small room: a plucked hook in sixteenths, a bell line on top, hand claps, and
-// a bass that never sits still. The middle section drops the kit and lets the harp carry it,
-// which is what makes the last section feel like it lifts.
-// Sections: 0-10 pluck and shaker, 10-24 the hook, 24-32 harp break, 32-52 everything plus
-// bells, 52-60 out.
+// A party in a small room: a syncopated pluck hook with a bell counter-melody, harp
+// arpeggios in the break, off-beat keys, short brass stabs, a restless root-and-fifth bass
+// with a sub bed, and a party kit whose tom fills land on the last two bars of every
+// five-bar progression.
+// Five-bar progression (D6 Bm7 G6 F#m7 A7) keeps turning over so the loop never stalls.
+// Sections: 0-10 intro (pluck arp, keys, pad, shaker, air); 10-30 hook A (pluck hookA,
+// bass/fifth, sub, kick, snare, toms); 30-35 break (no kick, snare or toms: harp arp, bell
+// call, keys, pad, bass, sub, shaker); 35-55 hook B lift (pluck hookB, bell counter-melody,
+// brass stabs, clap, crash at bar 35, toms); 55-60 stripped outro (pluck arp, keys, pad,
+// shaker, crash at bar 55; kick, snare, bass, sub, toms, bell, brass and clap end at 55,
+// pad and shaker ring to 58).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.swing(0.04, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(1.8).roomlp(5400).roomdim(2400).roompredelay(0.016);
-const comp = { threshold: -19, ratio: 2.8, attack: 0.011, release: 0.15, makeup: 3.5 };
-const master = { gain: 3.05, ceiling: -2.6, compressor: comp };
+const hall = (p) => p.roomsize(1.85).roomlp(5400).roomdim(2400).roompredelay(0.016);
+const comp = { threshold: -20, ratio: 3.0, attack: 0.01, release: 0.16, makeup: 3.5 };
+const master = { gain: 3.1, ceiling: -2.8, compressor: comp };
 
-const changes = "<D6 Bm7 G6 A7>";
+const changes = "<D6 Bm7 G6 F#m7 A7>";
 
-// Pluck: the hook. Sixteenths, mostly on the top three strings of the chord.
-const pluck = hall(feel(
-  chord(changes).voicing("close").anchor("c5").struct("[x x ~ x x x ~ x x x ~ x x ~ x x]")
-    .arp("2 3 1 0 1 3 2 1").sound("pluck")
-    .gate(.45).release(.16).hpf(400)
-    .lpf(perlin.seed(3).range(5200, 8600)).velocity("1 .7 .85 .65 .9 .7").gain(0.26),
+// Pluck: the hook A (5 bars), a higher lift hook B, and the chord arpeggio used in intro/outro.
+const hookA = note(`<[d5 [f#5 a5] d6 ~ a5 ~ f#5 d5] [b4 [d5 f#5] b5 ~ f#5 ~ d5 b4]
+  [g5 [b5 d6] g6 ~ d6 ~ b5 g5] [f#5 [a5 c#6] f#6 ~ c#6 ~ a5 f#5]
+  [a5 [c#6 e6] g6 ~ e6 ~ c#6 a5]>`);
+const hookB = note(`<[f#5 a5 d6 ~ [a5 d6] f#6 ~ a5] [d5 f#5 b5 ~ [f#5 b5] d6 ~ f#5]
+  [b5 d6 g6 ~ [d6 g6] e6 ~ d6] [a5 c#6 f#6 ~ [c#6 f#6] e6 ~ c#6]
+  [c#6 e6 a6 ~ [e6 a6] g6 ~ e6]>`);
+const pluck = hall(
+  feel(stack(
+    hookA.during("10-30"),
+    hookB.during("35-55"),
+    chord(changes).voicing("close").anchor("d5")
+      .arp("<[0 2 3 2 1 3 2 0] [3 2 1 2 3 2 1 0] [0 1 3 2 1 2 3 1] [2 3 1 2 0 2 3 1] [1 0 2 3 2 1 3 0]>")
+      .during("0-10 55-60"),
+  ).sound("pluck").gate(0.55).release(0.15).hpf(400)
+    .lpf(perlin.seed(3).range(2400, 4200)).velocity(".96 .66 .82 .62 .86 .68").gain(0.27),
   0.006, 0.1, 1.31)).delay(.18).delaysync(3 / 8).delayfeedback(.24).room(.26).pan(.44);
 
-// Bell: a three-note line that lands on the last eighth of each bar.
-const bell = hall(feel(
-  note(`<[~@3 f#5 a5 d6] [~@3 d5 f#5 b5] [~@3 b5 d6 g6] [~@3 e5 a5 c#6]>`).during("32-58")
-    .sound("bell").gate(.35).release(.8).hpf(1250).lpf(14000)
-    .velocity(".8 .95 .85").gain(0.2),
+// Bell: a three-note answer that lands on the off-beat of each bar in the lift.
+const bell = hall(
+  feel(note(`<[~@4 a5 d6 ~ f#6] [~@4 b5 d6 ~ f#6] [~@4 b5 d6 ~ g6] [~@4 a5 c#6 ~ e6]
+    [~@4 a5 c#6 ~ e6]>`)
+    .during("35-55").sound("bell").gate(0.35).release(.8).hpf(1200).lpf(6200)
+    .velocity(".78 .92 .82").gain(0.17),
   0.008, 0.14, 1.73)).delay(.24).delaysync(3 / 8).delayfeedback(.3).room(.32).pan(.66);
+const bellCall = feel(
+  note("<~ a5 ~ e6> <~ b5 ~ f#6> <~ d6 ~ a5> <~ c#6 ~ e6> <~ a5 ~ c#6>").during("30-35")
+    .sound("bell").gate(0.35).release(1.0).hpf(1200).lpf(6200)
+    .velocity(".68 .88 .65 .84").gain(0.15),
+  0.016, 0.2, 2.31).delay(.28).delaysync(3 / 8).delayfeedback(.36).room(.4).pan(.68);
 
-// Harp: the break. Arpeggios, up and down, no kit under them.
-const harp = hall(feel(
-  note(`<[d5 f#5 a5 d6 a5 f#5 a5 d6] [b4 d5 f#5 b5 f#5 d5 f#5 b5]
-    [g4 b4 d5 g5 d5 b4 d5 g5] [a4 c#5 e5 a5 e5 c#5 e5 a5]>`)
-    .during("24-34").sound("harp").gate(.6).release(.3).hpf(420).lpf(11000)
-    .velocity("1 .7 .85 .7 .95 .7 .85 .7").gain(0.3),
-  0.009, 0.12, 2.19)).delay(.2).delaysync(3 / 8).delayfeedback(.26).room(.36).pan(.56);
+// Harp: the break, rolling arpeggios with no kit under them.
+const harp = hall(
+  feel(chord(changes).voicing("rootless").anchor("c5").mode("above")
+    .arp("<[0 1 2 3 2 1 2 3] [3 2 1 0 1 2 3 2] [0 2 1 3 2 3 1 2] [2 1 0 3 2 1 3 2] [1 2 3 0 2 3 1 0]>")
+    .sound("harp").gate(0.7).release(.28).hpf(380).lpf(6800)
+    .velocity("1 .72 .86 .72 .94 .72 .86 .72").gain(0.28),
+  0.009, 0.12, 2.19)).delay(.2).delaysync(3 / 8).delayfeedback(.26).room(.36).pan(.56)
+  .during("30-35");
 
 // Keys: chord stabs on the off-beats, short and bright.
-const keys = hall(feel(
-  chord(changes).voicing("close").anchor("c5").struct("<~ x@2 ~ x@2>")
-    .sound("keys").velocity(".75 .95").hpf(280).lpf(5600).gain(0.22),
+const keys = hall(
+  feel(chord(changes).voicing("close").anchor("c5").struct("<~ x@2 ~ x@2 ~ x>")
+    .sound("keys").velocity(".76 .94").hpf(280).lpf(3800).gain(0.22),
   0.008, 0.12, 0.31)).room(.2).pan(.38);
 
+// Pad: a warm low-mid bed under the party, with a sub root below it.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("pad")
-    .adsr(0.2, 0.4, 0.5, 0.5).gate(0.9).hpf(210).lpf(2500).gain(0.08),
-).room(.26).pan(.52);
+    .adsr(0.22, 0.4, 0.52, 0.55).gate(0.9).hpf(170).lpf(2300).gain(0.14),
+).room(.26).pan(.52).during("0-58");
+const sub = feel(
+  chord(changes).rootNotes(2).sound("sub")
+    .adsr(0.05, 0.25, 0.85, 0.22).gate(0.98).hpf(36).lpf(220).velocity(".78")
+    .gain(0.18),
+  0.004, 0.06, 0.61).duck(.22, 0.13).during("10-55");
 
-// Bass: syncopated, and it never plays the same figure twice in a row.
+// Brass: short syncopated stabs that lift hook B.
+const brass = hall(
+  feel(chord(changes).voicing("close").anchor("c4").struct("<[~ ~ x@2 ~ x] [~ x@2 ~ x ~]>")
+    .sound("brassChord").adsr(0.008, 0.16, 0.24, 0.12).gate(0.5)
+    .hpf(340).lpf(4200).velocity(".9 1").gain(0.16),
+  0.007, 0.1, 0.63)).duck(.26, 0.1).room(.24).pan(.56).during("35-55");
+
+// Bass: syncopated root figure with a fifth pickup between phrases.
 const bass = feel(
-  chord(changes).rootNotes(2).struct("<x ~ x [~ x] x x ~> <x x ~ x [x ~] ~ x>")
-    .sound("bass").gate(.7).adsr(0.005, 0.13, 0.42, 0.06)
-    .hpf(42).lpf(540).lpenv(1.7).velocity("1 .8 .9 .85 .75 .8").gain(0.3),
-  0.005, 0.08, 0.97).duck(0.24, 0.12);
+  chord(changes).rootNotes(2).struct("<x ~ x [~ x] x ~ x> <x x ~ x [x ~] ~ x>")
+    .sound("bass").gate(.72).adsr(0.005, 0.13, 0.42, 0.06)
+    .hpf(42).lpf(560).lpenv(1.7).velocity("1 .82 .9 .86 .76 .82").gain(0.38),
+  0.005, 0.08, 0.97).duck(.24, 0.12).during("10-55");
+const bassFifth = feel(
+  chord(changes).rootNotes(2).transpose(7).struct("<~ ~ ~ ~ ~ ~ x ~> <~ ~ ~ x ~ ~ ~ ~>")
+    .sound("bass").gate(.65).adsr(0.005, 0.12, 0.4, 0.05)
+    .hpf(44).lpf(520).lpenv(1.5).velocity(".7 .82").gain(0.2),
+  0.005, 0.08, 1.13).duck(.24, 0.12).during("10-55");
 
+// Kit: party kick, syncopated snare and clap, shaker sixteenths, 5-bar tom fills, crash.
 const kick = feel(
-  sound("kick@3 ~ kick@2 ~").lpf(2600).velocity("1 .88").gain(0.42),
-  0.006, 0.08, 1.21).during("10-24 34-58");
+  stack(
+    sound("<[kick@3 ~ kick@2 ~] [kick@3 ~ kick [~ kick] ~]>").lpf(2600)
+      .velocity("1 .88 .8").gain(0.42),
+    sound("<~ ~ ~ kick>").velocity("~ ~ ~ .38").lpf(2200).gain(0.15),
+  ),
+  0.006, 0.08, 1.21).during("10-30 35-55");
 const snare = feel(
   stack(
-    sound("<~ snareSoft ~ snareSoft>").velocity("~ .85 ~ .95").hpf(320).lpf(9500).gain(0.4),
-    sound("~ cp ~ cp").velocity("~ .55 ~ .6").hpf(650).lpf(7200).gain(0.18),
+    sound("<~ snareSoft ~ ~> <~ ~ snareSoft ~>").velocity("~ .86 ~ ~").hpf(320).lpf(7000).gain(0.34),
+    sound("<~ ~ ~ snareSoft>").velocity("~ ~ ~ .72").hpf(320).lpf(7000).gain(0.22),
   ),
-  0.008, 0.12, 1.47).pan(.52).room(.2).during("10-24 34-58");
+  0.008, 0.12, 1.47).pan(.52).room(.2).during("10-30 35-55");
+const clap = feel(
+  sound("<~ cp ~ cp>").velocity("~ .7 ~ .78").hpf(750).lpf(7200).gain(0.21),
+  0.01, 0.16, 1.83).pan(.58).room(.24).during("35-55");
+const toms = feel(
+  sound("<[~ ~ ~ ~] [~ ~ ~ ~] [~ ~ ~ ~] [~ lt ~ mt] [~ ht mt lt]>")
+    .velocity("~ .75 .84 .88").hpf(90).lpf(4200).gain(0.23),
+  0.012, 0.2, 2.11).pan(.62).room(.34).during("10-30 35-55");
 const shaker = feel(
   stack(
-    sound("[shaker hh:1]*4").velocity(".55 .8 .5 .78").hpf(2900).lpf(14800).gain(0.3),
-    sound("[hh:3 ~ hh:4 ~]*4").velocity(".3 .46").hpf(6500).lpf(15500).gain(0.34),
+    sound("[shaker shaker ~ hh:3]*2").velocity(".62 .84 .5 .9 .6 .8 .48 .86").hpf(2900).lpf(7000).gain(0.27),
+    sound("[hh:4 ~ hh:1 ~]*4").velocity(".28 .44").hpf(6500).lpf(8200).gain(0.19),
   ),
-  0.01, 0.18, 1.61).pan(rand.seed(2.27).range(.58, .74)).room(.18);
-const clap = feel(
-  sound("<~ cp@2 ~ cp@3>").velocity("~ .75 ~ .8").hpf(750).lpf(9500).gain(0.24),
-  0.01, 0.16, 1.83).pan(.58).room(.24).during("34-54");
+  0.01, 0.18, 1.61).pan(rand.seed(2.27).range(.58, .74)).room(.18).during("0-58");
+const crash = feel(
+  sound("crash ~ ~ ~").velocity(".68").hpf(1600).lpf(7600).gain(0.13),
+  0.02, 0.2, 2.53).room(.38).pan(.62).during("35-36 55-56");
 
+// Air: quiet noise above 6 kHz for phone brightness.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 7100)).lpf(14400)
-    .gain(perlin.seed(8).range(0.06, 0.095)),
+  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(8500)
+    .gain(perlin.seed(8).range(0.045, 0.068)),
   0.02, 0.24, 2.87).pan(sine.slow(12).range(.4, .6));
 
 export default song(
   { title: "Confetti in the Kitchen", bpm: 128, bars: 60, seed: 109, each: hall, master },
   {
-    pluck,
-    keys,
-    pad,
-    bass,
-    air,
-    shaker,
+    pluck, keys, pad, sub, bass, bassFifth, air, shaker, crash,
     0.25: { kick },
-    0.4: { snare, clap },
-    0.55: { bell, harp },
+    0.4: { snare, clap, toms },
+    0.55: { bell, bellCall, harp, brass },
   },
 );

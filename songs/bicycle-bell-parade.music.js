@@ -1,86 +1,174 @@
-// Bicycle Bell Parade — happy, G major, 118 bpm, 48 bars (98 s).
+// Bicycle Bell Parade — happy, E major, 114 bpm, 54 bars (113.7 s).
 //
-// A bells-first track: a two-bar vibraphone riff that hops, a glass echo that answers it, a
-// bouncing bass, and a kit that is mostly shaker and rim. Built for a phone speaker, so the
-// top end is the melody and not a decoration.
-// Sections: 0-8 bass and shaker, 8-18 the riff, 18-28 glass answers, 28-42 everything with a
-// clap, 42-48 out.
+// A parade of bells rolling down a sunny street: a bouncy vibraphone hook with a glass echo
+// answering from the right, a bell call in the break and a bell tag in the outro, a bright
+// plucked arpeggio, a bouncing root-fifth-octave bass, a warm pad and sub bed, and a
+// tom-and-clap kit with cowbell and tom fills on the fourth and sixth bars of each six-bar phrase.
+// Six-bar progression (E C#m7 A6 B7 F#m7 B7), ending on B7 so the loop turns over.
+// Sections: 0-6 intro (vibes arp, pluck, pad, shaker, air); 6-18 hook A (vibes riffA, glass
+// echo, keys, bass/fifth/octave, sub, kick, rim, toms); 18-24 break (no kick, rim or toms:
+// bell call over pad, keys, pluck, bass, sub, shaker); 24-36 hook B (vibes riffB, glass
+// echo, clap, brass, cowbell, toms); 36-48 hook A' (vibes riffA, glass echo, clap, brass,
+// cowbell, toms); 48-54 outro (vibes arp, bell tag, pluck, shaker, pad tail, air; bass ends
+// at bar 48; pad and shaker ring to bar 51).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.swing(0.05, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
 const hall = (p) => p.roomsize(2.1).roomlp(5000).roomdim(2000).roompredelay(0.02);
-const comp = { threshold: -20, ratio: 2.5, attack: 0.014, release: 0.17, makeup: 3.3 };
-const master = { gain: 3.1, ceiling: -2.6, compressor: comp };
+const comp = { threshold: -19, ratio: 2.8, attack: 0.012, release: 0.18, makeup: 3.0 };
+const master = { gain: 2.6, ceiling: -2.2, compressor: comp };
 
-const changes = "<G6 Em7 C6 D7>";
-const riff = "8-48";
+const changes = "<E C#m7 A6 B7 F#m7 B7>";
 
-// The riff: vibes, four notes a bar, bouncing between the third and the fifth.
-const vibes = hall(feel(
-  note(`<[b5 g5 d5 g5 b5 g5 d6 b5] [e5 g5 b5 g5 e6 b5 g5 e5] [c6 g5 e5 g5 c6 e5 g5 c6]
-  [d6 a5 f#5 a5 d6 f#5 a5 d6]>`).during(riff).sound("vibraphone").gate(.55).release(.35)
-    .hpf(360).lpf(11000).velocity("1 .7 .85 .7 .95 .7 .85 .7").gain(0.3),
+// Vibraphone: hook A (6 bars), hook B (6 bars, higher), and the broken-chord intro/outro.
+const riffA = note(`<[e5 ~ b5 ~ e6 ~ b5 ~ g#5 ~ e5 b5 ~ e6 ~ b5]
+  [c#5 ~ ~ g#5 c#6 ~ g#5 e5 ~ ~ c#5 ~ g#5 c#6 ~ g#5]
+  [a4 ~ e5 ~ a5 ~ ~ e5 c#5 ~ a4 e5 ~ a5 ~ ~ e5]
+  [b4 ~ f#5 ~ b5 ~ d#5 ~ ~ f#5 b4 ~ d#5 b5 ~ f#5]
+  [f#5 ~ c#6 ~ f#6 ~ c#6 ~ a5 ~ f#5 c#6 ~ f#6 ~ a5]
+  [d#5 ~ b5 ~ d#6 ~ b5 ~ f#5 ~ d#5 b5 ~ d#6 ~ f#5]
+  [e5 ~ ~ b5 e6 ~ b5 g#5 ~ e5 ~ b5 e6 ~ b5 g#5 ~]
+  [c#5 ~ e5 ~ g#5 c#6 ~ g#5 ~ e5 ~ c#5 g#5 c#6 ~ ~]
+  [a4 ~ c#5 a5 ~ e5 ~ a4 ~ c#5 e5 a5 ~ e5 c#5 ~]
+  [b4 ~ d#5 f#5 ~ b5 ~ f#5 ~ d#5 b5 f#5 ~ d#5 ~ b4]
+  [f#5 ~ a5 c#6 ~ f#6 ~ c#6 ~ a5 f#6 c#6 ~ a5 ~ f#5]
+  [d#5 ~ b5 d#6 ~ f#6 ~ b5 ~ d#6 f#6 b5 ~ f#5 ~ d#5]>`);
+const riffB = note(`<[b5 ~ ~ e6 ~ b5 g#5 ~ ~ e6 ~ b5 ~ e6 g#5 ~]
+  [c#6 ~ ~ g#5 ~ e5 g#5 ~ ~ c#6 ~ g#5 ~ e5 c#6 ~]
+  [a5 ~ ~ e6 ~ c#6 a5 ~ ~ e6 ~ c#6 ~ a5 e6 ~]
+  [b5 ~ ~ f#6 ~ d#6 b5 ~ ~ f#6 ~ d#6 ~ b5 f#6 ~]
+  [c#6 ~ ~ f#6 ~ a5 c#6 ~ ~ f#6 ~ a5 ~ c#6 f#6 ~]
+  [b5 ~ ~ d#6 ~ f#6 b5 ~ ~ d#6 ~ f#5 ~ b5 d#6 ~]
+  [b5 ~ e6 ~ ~ b5 ~ g#5 b5 ~ e6 ~ ~ b5 g#5 ~]
+  [c#6 ~ g#5 ~ ~ e5 ~ g#5 c#6 ~ g#5 ~ ~ e5 c#6 ~]
+  [a5 ~ e6 ~ ~ c#6 ~ a5 e6 ~ c#6 ~ ~ a5 e6 ~]
+  [b5 ~ f#6 ~ ~ d#6 ~ b5 f#6 ~ d#6 ~ ~ b5 f#6 ~]
+  [c#6 ~ a5 ~ ~ f#6 ~ c#6 a5 ~ f#6 ~ ~ c#6 a5 ~]
+  [b5 ~ d#6 ~ ~ f#6 ~ b5 d#6 ~ f#6 ~ ~ b5 d#6 ~]>`);
+const vibes = hall(
+  feel(stack(
+    riffA.during("6-18 36-48"),
+    riffB.during("24-36"),
+    chord(changes).voicing("close").anchor("e6")
+      .arp("<[0 2 1 3 2 1 3 2] [3 1 2 0 2 3 1 2] [0 1 2 3 2 1 0 2] [3 2 1 0 1 2 3 2] [1 3 2 0 3 1 2 1] [2 0 3 1 2 3 0 2]>")
+      .during("0-6 48-54"),
+  ).sound("vibraphone").gate(0.6).release(0.32).hpf(360).lpf(8600)
+    .velocity("1 .82 .9 .78 .95 .82").gain(0.36),
   0.008, 0.12, 1.31)).delay(.2).delaysync(3 / 8).delayfeedback(.28).room(.3).pan(.48);
 
-// Glass: an echo of the riff's top note, off to the right.
-const echo = hall(feel(
-  note("<~ g6 ~ d6 ~ b5 ~ d6> <~ b5 ~ g5 ~ e5 ~ g5>").during("18-46").sound("glass")
-    .gate(.35).release(.6).hpf(1500).lpf(14000)
-    .velocity(".55 .7 .5 .65").gain(0.18),
-  0.012, 0.18, 1.73)).delay(.3).delaysync(3 / 8).delayfeedback(.36).room(.42).pan(.7);
+// Glass: off-beat echo of the hook's top notes, answering from the far side.
+const echo = hall(
+  feel(note(`<[~@4 e6 ~ b5] [~@4 c#6 ~ g#5] [~@4 e6 ~ c#5] [~@4 f#6 ~ d#6]
+    [~@4 c#6 ~ a5] [~@4 d#6 ~ b5]>`)
+    .during("6-18 24-48").sound("glass").gate(.32).release(.55).hpf(1400)
+    .lpf(9200).velocity(".58 .72 .52 .67").gain(0.17),
+  0.012, 0.18, 1.73)).delay(.3).delaysync(3 / 8).delayfeedback(.36).room(.42).pan(.72);
 
-// Keys: short off-beat stabs, the chord under the riff.
-const keys = hall(feel(
-  chord(changes).voicing("close").anchor("c5").struct("<~ x ~ x>")
-    .sound("keys").velocity(".7 .9").hpf(300).lpf(5400).gain(0.24),
-  0.009, 0.12, 0.31)).room(.2).pan(.4);
+// Bell: calls in the break and tags the outro.
+const bell = hall(
+  feel(note(`<~ b5 ~ e6 ~ b5 ~ e6> <~ c#6 ~ g#5 ~ c#6 ~ g#5>
+    <~ e6 ~ b5 ~ e6 ~ g#6> <~ f#6 ~ b5 ~ f#6 ~ d#6>
+    <~ c#6 ~ a5 ~ c#6 ~ a5> <~ b5 ~ d#6 ~ b5 ~ f#5>`)
+    .during("18-24 48-54").sound("bell").gate(.35).release(.9).hpf(1100).lpf(8200)
+    .velocity(".72 .9 .65 .85").gain(0.17),
+  0.016, 0.18, 2.19)).delay(.28).delaysync(3 / 8).delayfeedback(.34).room(.38).pan(.66);
 
-// Pad: a light bed, barely audible, keeping the low mids together.
+// Keys: short off-beat chord stabs under the riff, from the first hook to bar 48.
+const keys = hall(
+  feel(chord(changes).voicing("close").anchor("c5").struct("<~ x ~ x ~ x>")
+    .sound("keys").velocity(".75 .95").hpf(300).lpf(4500).gain(0.22),
+  0.009, 0.12, 0.31)).room(.2).pan(.38).during("6-48");
+
+// Pluck: bright sixteenth arpeggio, the pulse of the bicycle chain, all loop.
+const arp = hall(
+  feel(chord(changes).voicing("rootless").anchor("g5").arp("<[0 1 2 3 2 1 2 3]*2>")
+    .sound("pluck").gate(0.5).release(0.14).hpf(600)
+    .lpf(perlin.seed(4).range(2400, 4800)).velocity("[.95 .6 .78 .6 .86 .64]*2")
+    .gain(perlin.seed(5).range(0.15, 0.22)),
+  0.006, 0.1, 1.07)).delay(.2).delaysync(3 / 16).delayfeedback(.28).room(.26).pan(.34);
+
+// Pad: a warm bed all the way to the outro, keeping the mix full and the loop soft.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("pad")
-    .adsr(0.25, 0.4, 0.5, 0.6).gate(0.9).hpf(210).lpf(2400).gain(0.08),
-).room(.28).pan(.52);
+    .adsr(0.3, 0.45, 0.55, 0.7).gate(0.95).hpf(170).lpf(2400).gain(0.14),
+).room(.3).pan(.52).during("0-51");
 
-// Bass: a bouncing root-fifth-sixth walk.
+// Sub: sustained root under the parade, adding weight below the bass.
+const sub = feel(
+  chord(changes).rootNotes(2).sound("sub")
+    .adsr(0.05, 0.25, 0.85, 0.22).gate(0.98).hpf(36).lpf(220).velocity(".8")
+    .gain(0.19),
+  0.004, 0.06, 0.61).duck(.22, 0.13).during("6-48");
+
+// Brass: a short bright stab answering the hook in the lift.
+const brass = hall(
+  feel(chord(changes).voicing("close").anchor("c4").struct("<[~ ~ x@2 ~] [~ ~ x@2 x@2]>")
+    .sound("brassChord").adsr(0.008, 0.16, 0.25, 0.12).gate(0.55)
+    .hpf(360).lpf(5000).velocity(".9 1").gain(0.16),
+  0.007, 0.1, 1.91)).duck(.28, 0.1).room(.24).pan(.58).during("24-48");
+
+// Bass: bouncing root, fifth and octave with syncopated pushes into every bar.
 const bass = feel(
-  chord(changes).rootNotes(2).struct("x ~ x x ~ x x ~")
-    .sound("bass").gate(.75).adsr(0.006, 0.14, 0.45, 0.06)
-    .hpf(42).lpf(520).lpenv(1.6).velocity("1 .82 .9 .8").gain(0.3),
-  0.005, 0.08, 0.97).duck(0.2, 0.12);
+  chord(changes).rootNotes(2).struct("<x ~ ~ x ~ x ~ x> <x ~ x ~ ~ x x ~>")
+    .sound("bass").gate(.74).adsr(0.006, 0.14, 0.45, 0.06)
+    .hpf(42).lpf(560).lpenv(1.6).velocity("1 .84 .92 .8 .88 .78").gain(0.38),
+  0.005, 0.08, 0.97).duck(.28, 0.12).during("6-48");
+const bassFifth = feel(
+  chord(changes).rootNotes(2).transpose(7).struct("<~ x ~ ~ x ~ ~ ~> <~ ~ ~ x ~ ~ ~ x>")
+    .sound("bass").gate(.7).adsr(0.005, 0.12, 0.4, 0.05)
+    .hpf(44).lpf(520).lpenv(1.5).velocity(".72 .84").gain(0.21),
+  0.005, 0.08, 1.13).duck(.28, 0.12).during("6-48");
+const bassOctave = feel(
+  chord(changes).rootNotes(2).transpose(12).struct("<~ ~ x ~ ~ ~ ~ ~> <~ ~ ~ ~ x ~ ~ ~>")
+    .sound("bass").gate(.65).adsr(0.005, 0.11, 0.38, 0.05)
+    .hpf(46).lpf(500).lpenv(1.4).velocity(".68 .8").gain(0.16),
+  0.005, 0.08, 1.29).duck(.28, 0.12).during("6-48");
 
-// Kit: kick on one and three, rim on two and four, shaker eighths, a clap late.
+// Kit: marching kick on one and three, rim/snare, shaker sixteenths, toms every sixth bar.
 const kick = feel(
-  sound("kick@3 ~ kick@2 ~").lpf(2500).velocity("1 .85").gain(0.4),
-  0.006, 0.08, 1.21);
+  stack(
+    sound("<kick ~ kick ~>").lpf(2600).velocity("1 .88").gain(0.42),
+    sound("<~ ~ ~ kickSoft>").lpf(2200).velocity("~ ~ ~ .38").gain(0.15),
+  ),
+  0.006, 0.08, 1.21).during("6-18 24-48");
 const rim = feel(
-  sound("<~ rim ~ rim>").velocity("~ .85 ~ .95").hpf(420).lpf(8200).gain(0.34),
-  0.007, 0.12, 1.47).pan(.42).room(.18);
+  stack(
+    sound("<~ rim ~ rim> <~ rim rim ~>").velocity("~ .85 ~ .95").hpf(420).lpf(8200).gain(0.32),
+    sound("~ snareSoft ~ ~").velocity("~ .58").hpf(220).lpf(9000).gain(0.2),
+  ),
+  0.007, 0.12, 1.47).pan(.46).room(.18).during("6-18 24-48");
+const clap = feel(
+  sound("<~ cp ~ cp>").velocity("~ .72 ~ .8").hpf(700).lpf(9200).gain(0.25),
+  0.01, 0.16, 1.83).pan(.58).room(.24).during("24-48");
+const toms = feel(
+  sound("<~ ~ ~ ~> <~ ~ ~ ~> <~ ~ ~ ~> <~ lt ~ mt> <~ ~ ~ ~> <~ ht mt lt>")
+    .velocity("~ .75 .85 .9").hpf(90).lpf(4600).gain(0.24),
+  0.012, 0.2, 2.11).pan(.62).room(.36).during("6-18 24-48");
+const cowbell = feel(
+  sound("<~ cb ~ cb ~ ~ ~> <~ cb ~ cb ~ cb ~>")
+    .velocity("~ .7 ~ .8").hpf(520).lpf(6200).gain(0.17),
+  0.008, 0.12, 2.33).pan(.64).room(.22).during("24-48");
 const shaker = feel(
   stack(
-    sound("[shaker hh:1]*4").velocity(".55 .8 .5 .75").hpf(2900).lpf(14500).gain(0.3),
-    sound("[hh:2 ~ hh:4 ~]*4").velocity(".3 .44").hpf(6400).lpf(15500).gain(0.34),
+    sound("[shaker hh:1]*4").velocity(".52 .78 .5 .74").hpf(2700).lpf(8600).gain(0.32),
+    sound("[hh:2 ~ hh:4 ~]*4").velocity(".28 .42").hpf(6400).lpf(10800).gain(0.23),
   ),
-  0.01, 0.18, 1.61).pan(rand.seed(2.61).range(.58, .74)).room(.18).during("8-46");
-const clap = feel(
-  sound("<~ ~ ~ cp>").velocity("~ ~ ~ .7").hpf(700).lpf(9000).gain(0.26),
-  0.01, 0.16, 1.83).pan(.56).room(.24).during("28-46");
+  0.01, 0.18, 1.61).pan(rand.seed(2.61).range(.58, .74)).room(.18).during("0-51");
 
+// Air: quiet high noise so the top stays present above 6 kHz on a phone.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 7000)).lpf(14300)
-    .gain(perlin.seed(8).range(0.065, 0.1)),
+  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(10500)
+    .gain(perlin.seed(8).range(0.05, 0.075)),
   0.02, 0.24, 2.87).pan(sine.slow(14).range(.4, .6));
 
 export default song(
-  { title: "Bicycle Bell Parade", bpm: 118, bars: 48, seed: 107, each: hall, master },
+  { title: "Bicycle Bell Parade", bpm: 114, bars: 54, seed: 107, each: hall, master },
   {
-    keys,
-    pad,
-    bass,
-    air,
-    0.25: { vibes },
-    0.4: { kick, rim, shaker, echo },
-    0.55: { clap },
+    keys, pad, bass, bassFifth, bassOctave, sub, arp, air, shaker, echo, bell,
+    0.25: { vibes, kick, rim },
+    0.4: { toms, cowbell },
+    0.55: { clap, brass },
   },
 );

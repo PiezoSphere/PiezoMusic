@@ -1,66 +1,88 @@
-// Harbour Fog — sleep, C major, 56 bpm, 24 bars (103 s).
+// Harbour Fog — sleep, C major, 56 bpm, 32 bars (137.14 s).
 //
-// Almost nothing happens, which is the job: a warm pad that swells for four bars and settles
-// for four, a held "oo" vowel from a choir with no words in it, a sub, and one glass note
-// every six bars. No drum, no transient, no attack anywhere.
-// Sections: 0-8 pad and sub, 8-16 the vowel, 16-22 the glass, 22-24 a fade back to the pad.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// Fog over a sleeping harbour: a wide supersaw pad and a warm pad breathe through an
+// eight-bar progression (Cmaj9 Am9 Fmaj9 G6 Em7 Am9 Dm9 G7sus4), a wordless "oo" choir
+// holds a halo, a six-note harp arpeggio drifts up and down the voicing, and a grand
+// piano plays an eight-bar fragment of rising three-note cells. Glass glints answer in
+// the distance and a quiet band of noise above 6 kHz keeps the top soft but open. No
+// drums, no sharp attacks.
+// Sections: 0-6 pad, warm body, sub and air; 6-13 choir halo (6-28), harp arpeggio
+// (6-27) and glass glints (6-30) enter; 13-21 the grand piano's eight-bar fragment
+// joins; 21-27 the piano is gone and choir, harp and glass hold the peak; 27-28 choir
+// and glass remain; 28-30 glass thins; 30-32 pad, warm body, sub and air hold the loop.
+import { chord, curve, note, perlin, rand, sine, song, sound } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.37).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(6.4).roomlp(2600).roomdim(700).roompredelay(0.06);
-const comp = { threshold: -28, ratio: 1.8, attack: 0.08, release: 0.5, makeup: 3.6 };
-// The fade: the pad breathes in and out across the whole piece, never sharply.
-const breath = curve([0.6, 0.95, 1, 0.9, 1, 0.8, 0.55]).slow(3);
-const master = { gain: 2.4, ceiling: -2.6, compressor: comp };
+const hall = (p) => p.roomsize(6.4).roomlp(3000).roomdim(820).roompredelay(0.07);
+const comp = { threshold: -24, ratio: 3.2, attack: 0.028, release: 0.36, makeup: 4.2 };
+const master = { gain: 2.75, ceiling: -3.0, compressor: comp };
 
-const changes = "<Cmaj9!2 Am9!2 Fmaj9!2 G6!2>";
+const changes = "<Cmaj9 Am9 Fmaj9 G6 Em7 Am9 Dm9 G7sus4>";
+const swell = curve([0.66, 0.9, 1, 0.92, 1, 0.86, 0.64]).slow(4);
 
-// Pad: four bars to arrive, four to leave. Nothing in this track starts suddenly.
+// Pad: a wide supersaw chord, breathing slowly under a moving low-pass.
 const pad = hall(
-  chord(changes).voicing("close").anchor("c4").sound("supersaw").unison(7)
-    .detune(0.12).spread(1).adsr(3.2, 2, 0.9, 5).gate(1.1).hpf(150)
-    .lpf(curve([900, 1400, 2000, 1600, 1100]).slow(6)).gain(0.16),
-).room(.7).pan(.5);
+  chord(changes).voicing("rootless").anchor("c5").sound("supersaw").unison(7)
+    .detune(0.1).spread(1).adsr(2.8, 2, 0.9, 5).gate(1.08).hpf(210)
+    .lpf(curve([1100, 1600, 2300, 1800, 1300]).slow(7)).gain(0.15),
+).room(.68).pan(.5);
 
+// Body: warm pad an octave below, the soft middle of the mix.
 const body = hall(
   chord(changes).voicing("close").anchor("c3").sound("warmPad")
-    .adsr(3, 2, 0.9, 4.5).gate(1.1).hpf(140).lpf(1500).gain(breath.range(0.11, 0.17)),
-).room(.66).pan(.46);
+    .adsr(2.6, 1.8, 0.9, 4.4).gate(1.1).hpf(135).lpf(1500)
+    .gain(swell.range(0.12, 0.18)),
+).room(.64).pan(.46);
 
-// The vowel: a held "oo", tuned to the chord, no words. It reads as a room, not a singer.
-const vowel = hall(
-  chord(changes).voicing("close").anchor("c5").sound("voxOo")
-    .adsr(2.5, 2, 0.9, 4).gate(1.1).hpf(260).lpf(2400).gain(0.1),
-).room(.72).pan(.56).during("8-24");
-
+// Sub: the roots, long, low and never above a murmur.
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@15 ~").sound("sub")
-    .adsr(1.2, 1.6, 0.9, 3).gate(1).velocity(".7 .8").gain(0.2),
-  0.03, 0.2, 0.97).duck(0.06, 0.5);
+  chord(changes).rootNotes(2).struct("x@9 ~ x@6").sound("sub")
+    .adsr(1.3, 1.7, 0.9, 3.2).gate(1.15).velocity(".66 .78").gain(0.2),
+  0.024, 0.18, 1.07).duck(0.05, 0.5);
 
-// Glass: one note every six bars, with a two-second release.
+// Choir halo: a held "oo" above the pad, no words, a room rather than a singer.
+const choir = hall(
+  chord(changes).voicing("rootless").anchor("c5").sound("voxOo")
+    .adsr(2.2, 1.8, 0.9, 4).gate(1.06).hpf(300).lpf(2600)
+    .gain(curve([0.07, 0.1, 0.12, 0.085]).slow(8)),
+).room(.72).pan(.57).during("6-28");
+
+// Harp: a six-note flowing arpeggio that climbs the voicing and falls back.
+const harp = hall(feel(
+  chord(changes).voicing("rootless").anchor("e5")
+    .arp("<[0 2 1 3 2 1] [1 3 2 0 3 2]>")
+    .sound("harp").gate(.78).release(1.4).hpf(330).lpf(8600)
+    .velocity("1 .78 .9 .82 .94 .72").gain(0.18),
+  0.017, 0.22, 1.43)).delay(.22).delaysync(3 / 4).delayfeedback(.3)
+  .room(.58).pan(.42).during("6-27");
+
+// Piano: an eight-bar fragment, rising three-note cells over the first phrase of harmony.
+const piano = hall(feel(
+  note(`<[e5@2 g5@2 a5@3 ~@1] [c5@2 e5@2 ~@1 d5@3]
+  [a4@2 ~@1 c5@2 f5@3] [g4@2 b4@2 d5@2 ~@2]
+  [e5@1 g5@1 b5@3 ~@3] [a5@3 g5@2 e5@2 ~@1]
+  [d5@2 f5@2 ~@1 e5@3] [d5@2 c5@2 g4@3 ~@1]>`)
+    .during("13-21").sound("grand").gate(1).release(2.7)
+    .hpf(230).lpf(7200).velocity(".42 .58 .48 .64").gain(0.26),
+  0.022, 0.28, 2.11)).room(.62).pan(.6);
+
+// Glass: high glints in a six-bar cycle, drifting across the stereo field with the delay.
 const glass = hall(feel(
-  note("<~!5 g6> <~!5 e6> <~!5 d6>").during("16-24").sound("glass")
-    .gate(.2).release(2.6).hpf(1500).lpf(12000)
-    .velocity(".28 .36").gain(0.09),
-  0.03, 0.4, 2.19)).delay(.34).delaysync(3 / 4).delayfeedback(.5).room(.66).pan(.7);
+  note("<~ g6 ~ e6 ~ c6>").during("6-30").sound("glass")
+    .gate(.18).release(2.9).hpf(1600).lpf(12600)
+    .velocity(".3 .38 .34 .42").gain(0.085),
+  0.026, 0.36, 2.57)).delay(.34).delaysync(3 / 4).delayfeedback(.5)
+  .room(.68).pan(.68);
 
-// Air: a very quiet band above 6 kHz, so the track is soft rather than muffled.
+// Air: a quiet band above 6 kHz, slowly panning, so the fog never turns dull.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7400)).lpf(12500)
-    .gain(perlin.seed(8).range(0.24, 0.34)),
-  0.04, 0.4, 2.87).pan(sine.slow(30).range(.42, .58));
+  sound("white*4").hpf(perlin.seed(31).range(6500, 7600)).lpf(13200)
+    .gain(perlin.seed(32).range(0.16, 0.23)),
+  0.03, 0.3, 3.09).pan(sine.slow(24).range(.42, .58));
 
 export default song(
-  { title: "Harbour Fog", bpm: 56, bars: 24, seed: 199, each: hall, master },
-  {
-    pad,
-    body,
-    sub,
-    air,
-    0.35: { vowel },
-    0.6: { glass },
-  },
+  { title: "Harbour Fog", bpm: 56, bars: 32, seed: 199, each: hall, master },
+  { pad, body, sub, air, 0.3: { choir, harp, glass }, 0.55: { piano } },
 );

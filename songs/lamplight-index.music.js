@@ -1,89 +1,152 @@
-// Lamplight Index — focus, C dorian, 96 bpm, 44 bars (110 s).
+// Lamplight Index — focus, C dorian, 104 bpm, 56 bars (129.2 s).
 //
-// One figure, a hundred times: an eight-note pluck arpeggio that turns over every bar, a pad
-// that opens across the whole piece, and nothing else that asks for attention. The marimba
-// answers the figure in the second half, an octave down and always late by an eighth.
-// Sections: 0-8 pad and figure, 8-20 the counter-line, 20-32 the filter opens, 32-42 the
-// full stack, 42-44 out to the pad.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// A warm plucked arpeggio in sixteenths turns over a seven-bar C-dorian progression (Cm9 F9
+// Ebmaj9 Dm7 Gm7 F9 Bbmaj9) between a supersaw pad and a warmPad body. A mobile bass walks
+// root-fifth-colour tones on the eighths, a kalimba counter shadows the arp, and a soft
+// kick/rim/shaker kit keeps a light pulse. The vibraphone lead is a 16-bar tune (tune A 8 bars,
+// tune B 8 bars) built from a long-short-short motif (one long note then two short answers and
+// a rest) with C-dorian Eb colour and borrowed Ab blue notes. The break at 32 is a true
+// dropout: bass, sub, pluck arp, kalimba, kick, rim and shaker all vanish, leaving pad, a sparse
+// vibraphone break tune, bell and pink-noise air before the lift returns at 40. A soft filtered
+// crash marks the break start and the lift.
+// Sections: 0-8 pad, pluck arp and air intro, 8-16 body, mobile bass, sub, soft kit, kalimba
+// counter and shaker enter, 16-32 vibes tune A then tune B, 32-40 dropout break (pad, vibes
+// break, bell, air), 40-52 lift with body, bass, sub, arp, kalimba, kit, vibes tune B/A
+// reprise and bell, 52-56 pad, body, arp, bell and air outro.
+import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(3.6).roomlp(3600).roomdim(1100).roompredelay(0.032);
-const comp = { threshold: -23, ratio: 2.1, attack: 0.03, release: 0.24, makeup: 3 };
-const master = { gain: 3.3, ceiling: -2.5, compressor: comp };
+const hall = (p) =>
+  p.roomsize(3.0).roomlp(4900).roomdim(1800).roompredelay(0.02);
+const comp = { threshold: -18, ratio: 2.9, attack: 0.011, release: 0.14, makeup: 3.5 };
+const master = { gain: 2.8, ceiling: -2.5, compressor: comp };
 
-// Two chords, two bars each. The harmony is a room, not a story: that is the brief.
-const changes = "<Cm9!2 F9!2>";
-// The filter that opens through the middle and closes at the end.
-const opening = curve([1200, 1800, 2800, 3400, 2900, 2000, 1400]).slow(9);
+// Seven bars, one chord a bar: a C-dorian circle that turns every seven bars.
+const changes = "<Cm9 F9 Ebmaj9 Dm7 Gm7 F9 Bbmaj9>";
+const open = curve([1000, 1500, 2400, 3200, 3700, 2900, 2200, 1600]).slow(14);
 
+// Main pad: supersaw, rootless and wide.
 const pad = hall(
   chord(changes).voicing("rootless").anchor("c5").sound("supersaw").unison(7)
-    .detune(0.16).spread(1).adsr(1.6, 1, 0.9, 2.6).gate(1.06).hpf(260)
-    .lpf(opening).chorus(0.3).gain(0.17),
-).room(.5).pan(.5);
+    .detune(0.16).spread(1).adsr(1.2, 0.9, 0.9, 1.6).gate(1.05).hpf(250)
+    .lpf(open).chorus(0.3).gain(0.125),
+).room(.46).pan(.5);
 
-// The body: a warm pad an octave down, so the figure has something to sit on.
+// Body: warmPad close voicing, a soft harmonic bed under the lead.
 const body = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(1.2, 1, 0.9, 2).gate(1.06).hpf(180).lpf(2100).gain(0.13),
-).room(.42).pan(.46).during("8-44");
+    .adsr(1, 0.9, 0.88, 1.6).gate(1.05).hpf(180).lpf(2250).gain(0.095),
+).room(.38).pan(.45).during("8-32 40-56");
 
-// Sub: the floor. It changes note and nothing else, for 110 seconds.
+// Bass: a mobile written line over the seven chords, walking root, fifth and colour tones.
+const bass = feel(
+  note(`<[c2 ~ c2 g2 ~ c2 bb2 c3] [f2 ~ f2 c3 ~ f2 eb3 f3] [eb2 ~ eb2 bb2 ~ eb2 d3 f3]
+  [d2 ~ d2 a2 ~ d2 c3 f3] [g2 ~ g2 d3 ~ g2 f3 bb2] [f2 ~ f2 c3 ~ f2 eb3 g3]
+  [bb2 ~ bb2 f3 ~ bb2 c3 d3]>`)
+    .sound("bass").gate(0.62).adsr(0.006, 0.14, 0.44, 0.07)
+    .hpf(38).lpf(open).lpenv(1.4).velocity("1 .8 .9 .84 .92").gain(0.39),
+  0.005, 0.08, 0.97).duck(0.44, 0.14).during("8-32 40-52");
+
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@3 ~ x@1").sound("sub")
-    .adsr(0.12, 0.5, 0.9, 0.6).gate(1).velocity(".9 1").gain(0.27),
-  0.01, 0.1, 0.97).duck(0.14, 0.3);
+  chord(changes).rootNotes(1).struct("x@4").sound("sub")
+    .adsr(0.12, 0.5, 0.9, 0.7).gate(1).lpf(130).velocity("1").gain(0.12),
+  0.01, 0.1, 1.13).duck(0.2, 0.3).during("8-32 40-52");
 
-// The figure: eight notes a bar, up and back, identical every bar. The whole point.
-const figure = hall(feel(
-  note("<[c5 eb5 g5 bb5 g5 eb5 g5 c5]>").sound("pluck")
-    .gate(.6).release(.22).hpf(380).lpf(6200)
-    .velocity("1 .55 .8 .6 .9 .55 .75 .62").gain(0.32),
-  0.01, 0.14, 1.31)).delay(.24).delaysync(3 / 8).delayfeedback(.3).room(.36).pan(.44);
+// Main ostinato: a plucked arpeggio with a lopsided sixteenth rhythm.
+const arp = hall(feel(
+  chord(changes).voicing("close").anchor("g5")
+    .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]")
+    .arp("0 2 1 3 2 0 3 1 2 3 1 0 2 3 1 2")
+    .sound("pluck").gate(0.55).release(0.2).hpf(380)
+    .lpf(perlin.seed(5).range(5200, 8200))
+    .velocity("1 .58 .82 .64 .92 .58 .78 .64 .9 .58 .8 .62 .88 .58 .78")
+    .gain(0.28),
+  0.009, 0.13, 1.31)).delay(0.24).delaysync(3 / 8).delayfeedback(0.32)
+  .room(.34).pan(.46).during("0-32 40-56");
 
-// The counter-line: the same notes an octave down, on the off-beats, marimba.
-const counter = hall(feel(
-  note("<[~ c4 ~ eb4 ~ g4 ~ eb4]>").during("8-42").sound("marimba")
-    .gate(.8).release(.4).hpf(300).lpf(7000)
-    .velocity(".7 .9 .65 .85").gain(0.26),
-  0.012, 0.16, 1.73)).delay(.2).delaysync(3 / 8).delayfeedback(.26).room(.4).pan(.6);
+// Kalimba counter: an offbeat eighth-note shadow that appears once the groove is set.
+const kalimba = hall(feel(
+  chord(changes).voicing("close").anchor("g5").struct("[x ~ x ~ x x ~ x]")
+    .arp("3 1 2 0 2 1 3").sound("kalimba").gate(0.6).release(0.22)
+    .hpf(460).lpf(7400).velocity(".85 1 .82 .9 .8 .88 .78").gain(0.2),
+  0.01, 0.14, 1.73)).delay(0.26).delaysync(3 / 8).delayfeedback(0.28)
+  .room(.36).pan(.62).during("8-32 40-52");
 
-// Bell: one high note every two bars. A marker for time passing, not a tune.
+// Vibraphone lead: 16 bars (tune A, tune B), the long-short-short motif with Eb/Ab colour.
+const vibes = hall(feel(
+  note(`<[eb5@4 g5 bb5 ~ ~] [d5@4 f5 a5 ~ ~] [g5@4 bb5 d6 ~ ~] [c6@4 a5 g5 ~ ~]
+  [bb5@4 d6 ab5 ~ ~] [c6@4 eb6 g5 ~ ~] [f5@4 a5 c6 ~ ~] [bb5@4 g5 eb5 ~ ~]
+  [a5@4 f5 d5 ~ ~] [bb5@4 g5 d5 ~ ~] [c6@4 a5 f5 ~ ~] [d6@4 bb5 ab5 ~ ~]
+  [c6@4 eb6 d6 ~ ~] [a5@4 c6 f5 ~ ~] [g5@4 bb5 eb6 ~ ~] [d6@4 a5 f5 ~ ~]>`)
+    .during("16-32 40-52").sound("vibraphone").gate(0.9).release(0.52)
+    .hpf(320).lpf(8400).velocity("1 .82 .94 .86 .98 .82 .94 .86").gain(0.28),
+  0.011, 0.15, 1.99)).delay(0.2).delaysync(3 / 8).delayfeedback(0.26)
+  .room(.4).pan(.44);
+
+// Break tune: sparse long-short-short fragments floating through the 32-40 dropout.
+const vibesBreak = hall(feel(
+  note(`<[c6@4 eb6 d6 ~ ~] [~ ~ bb5 g5 ~ ~ ~ ~] [eb6@4 d6 c6 ~ ~] [~ ~ g5 bb5 ~ ~ ~ ~]
+  [f6@4 eb6 d6 ~ ~] [~ ~ c6 g5 ~ ~ ~ ~] [bb5@4 c6 d6 ~ ~] [eb6@4 g5 ~ ~ ~]>`)
+    .during("32-40").sound("vibraphone").gate(0.88).release(0.55)
+    .hpf(320).lpf(8200).velocity("1 .82 .94 .86").gain(0.26),
+  0.012, 0.16, 2.19)).delay(0.22).delaysync(3 / 8).delayfeedback(0.3)
+  .room(.42).pan(.5);
+
+// Bell: a bright C-dorian marker arriving with the dropout and staying through the lift.
 const bell = hall(feel(
-  note("<~!7 g6> <~!7 bb6> <~!7 c6> <~!7 eb6>").during("20-42").sound("bell")
-    .gate(.25).release(1.4).hpf(1300).lpf(12000)
-    .velocity(".5 .7").gain(0.15),
-  0.02, 0.24, 2.19)).delay(.3).delaysync(3 / 4).delayfeedback(.4).room(.5).pan(.68);
+  note(`<[~ ~ c6 ~ g5 ~ ~ ~] [~ ~ eb6 ~ bb5 ~ ~ ~] [~ ~ g6 ~ d6 ~ ~ ~]
+  [~ ~ c6 ~ ab5 ~ ~ ~] [~ ~ f6 ~ c6 ~ ~ ~] [~ ~ bb5 ~ f5 ~ ~ ~]
+  [~ ~ d6 ~ a5 ~ ~ ~]>`)
+    .during("28-56").sound("bell").gate(0.3).release(1.4)
+    .hpf(1300).lpf(12800).velocity(".55 .7").gain(0.13),
+  0.02, 0.24, 2.53)).delay(0.3).delaysync(3 / 4).delayfeedback(0.4)
+  .room(.48).pan(.68);
 
-// Kit: a soft kick on one and three, a shaker on the eighths, hats above 6 kHz.
-const pulse = feel(
-  sound("kickSoft@4 kickSoft@4").lpf(1800).velocity("1 .78").gain(0.3),
-  0.008, 0.1, 1.21).during("20-42");
+// Light kit: a soft syncopated kick, rim off the beat, brushed shaker and a bright hh tick.
+const kick = feel(
+  stack(
+    sound("<[kickSoft ~ ~ ~ ~ kickSoft ~ ~] [kickSoft ~ ~ ~ ~ kickSoft ~ kickSoft]>")
+      .lpf(1850).velocity("1 .8 .72").gain(0.27).during("8-32"),
+    sound("<[kickSoft ~ ~ ~ ~ kickSoft ~ ~] [kickSoft ~ ~ ~ ~ kickSoft ~ kickSoft]>")
+      .lpf(2000).velocity("1 .82 .74").gain(0.3).during("40-52"),
+  ),
+  0.007, 0.09, 1.21);
+
+const rim = feel(
+  sound("<[~ rim ~ ~ ~ rim ~ rim] [~ rim ~ ~ rim ~ ~ rim]>")
+    .velocity(".75 .58 .68 .62").hpf(460).lpf(7200).gain(0.21),
+  0.011, 0.18, 1.47).room(.24).pan(.42).during("8-32 40-52");
+
 const shaker = feel(
   stack(
-    sound("[~ shaker]*4").velocity(".45 .62 .48 .66").hpf(2500).lpf(13000).gain(0.32),
-    sound("[hh:4 hh:2]*4").velocity(".26 .4").hpf(6000).lpf(15200).gain(0.36),
+    sound("[shaker ~ shaker ~ shaker ~ shaker ~ shaker ~ shaker ~ shaker ~ shaker ~]")
+      .velocity(".48 .64 .5 .66 .48 .64 .5 .68").hpf(2600).lpf(13500).gain(0.28),
+    sound("[hh:2 ~ hh:4 ~]*4").velocity(".24 .38").hpf(6300).lpf(15200).gain(0.29),
   ),
-  0.014, 0.26, 1.61).pan(rand.seed(2.61).range(.56, .7)).room(.2).during("14-42");
+  0.013, 0.24, 1.61).pan(rand.seed(2.61).range(.56, .7)).room(.2).during("8-32 40-52");
 
-// Air: the white band above 6 kHz that keeps a steady piece from going grey.
+// Transition: a soft filtered crash marking the break start and the lift (no white riser).
+const crash = hall(feel(
+  sound("crash").velocity(".45").hpf(1600).lpf(8200).gain(0.09),
+  0.02, 0.2, 2.77)).room(.44).pan(.56).during("32-33 40-41");
+
+// Pink-noise air above 6.5 kHz with its own seeds, band and slow pan.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6200, 7400)).lpf(13000)
-    .gain(perlin.seed(8).range(0.13, 0.19)),
-  0.03, 0.3, 2.87).pan(sine.slow(26).range(.38, .62));
+  sound("pink*4").hpf(perlin.seed(21).range(6600, 8000)).lpf(13600)
+    .gain(perlin.seed(22).range(0.045, 0.075)),
+  0.03, 0.3, 2.87).pan(sine.slow(28).range(.38, .62));
 
 export default song(
-  { title: "Lamplight Index", bpm: 96, bars: 44, seed: 79, each: hall, master },
+  { title: "Lamplight Index", bpm: 104, bars: 56, seed: 79, each: hall, master },
   {
     pad,
-    figure,
-    sub,
     air,
-    0.25: { body, shaker },
-    0.4: { counter },
-    0.55: { bell, pulse },
+    bell,
+    arp,
+    0.25: { body, sub, kalimba, shaker },
+    0.35: { bass, kick, rim },
+    0.5: { vibes, vibesBreak, crash },
   },
 );

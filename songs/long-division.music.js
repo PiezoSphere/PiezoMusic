@@ -1,80 +1,173 @@
-// Long Division — focus, D dorian, 92 bpm, 40 bars (104 s).
+// Long Division — focus, D dorian, 84 bpm, 44 bars (125.7 s).
 //
-// A vibraphone ostinato in fifths, a pad that swells on the bar line, a shaker that is
-// barely there, and a marimba answer that only appears in the last third. Modal on purpose:
-// two chords, no cadence, nothing to resolve while you are working.
-// Sections: 0-8 pad alone, 8-20 the vibes, 20-32 the answer, 32-38 everything, 38-40 out.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// A laid-back half-time study in D dorian over four-bar changes (Dm9 G9 Fmaj9 Cmaj9). A
+// spacious sixteenth-note harp ostinato is the spine over a brassChord pad and a quiet warmPad
+// body; a warm two-note bass, soft half-time kick/rim/snap and a kalimba counter settle in
+// beside it. The lead is a marimba descending-sequence motif in 2-bar phrases (each phrase is
+// an answering step lower), doubled one bar later a fourth below by a harp canon. The break at
+// 30 is a true textural drop: bass, sub, kick, rim, snap, shaker, harp ostinato and kalimba all
+// leave, leaving brassChord, glass, a sparse vibraphone root-and-fifth figure and air before
+// the full return at 36 with a six-bar marimba sequence. White-noise air and a soft filtered tom
+// hit mark the lift instead of the common white riser and crash.
+// Sections: 0-8 brassChord pad, harp ostinato, glass and air intro (warmPad body from 4),
+// 8-16 warm bass, sub, half-time kit, kalimba counter, shaker, 16-28 marimba lead A (2-bar
+// descending phrases), 17-29 harp canon a fourth below (bar-28 tail over the groove),
+// 30-36 textural break (brassChord, vibes break, glass, air), 36-42 full lift with marimba
+// lead B and soft tom at 36, 42-44 body, harp ostinato, glass and air outro.
+import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.swing(0.08, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(3.9).roomlp(3700).roomdim(1150).roompredelay(0.034);
-const comp = { threshold: -23, ratio: 2.1, attack: 0.03, release: 0.24, makeup: 3 };
-const master = { gain: 3.35, ceiling: -2.6, compressor: comp };
+const hall = (p) =>
+  p.roomsize(3.3).roomlp(4700).roomdim(1650).roompredelay(0.03);
+const comp = { threshold: -19, ratio: 2.8, attack: 0.014, release: 0.17, makeup: 3.4 };
+const master = { gain: 2.88, ceiling: -2.5, compressor: comp };
 
-// D dorian: two chords, four bars a piece, and the loop never leaves the mode.
-const changes = "<Dm9!4 G9!4>";
-const opening = curve([1400, 2100, 3000, 2700, 1900, 1600]).slow(8);
+// Four bars, one chord a bar: the long division's calm D-dorian cycle.
+const changes = "<Dm9 G9 Fmaj9 Cmaj9>";
+const open = curve([900, 1400, 2300, 3200, 3700, 2900, 2100, 1500]).slow(11);
 
+// Main pad: brassChord, warm and sustained, opening slowly.
 const pad = hall(
-  chord(changes).voicing("rootless").anchor("c5").sound("supersaw").unison(7)
-    .detune(0.17).spread(1).adsr(2, 1.2, 0.9, 2.8).gate(1.06).hpf(250)
-    .lpf(opening).chorus(0.28).gain(0.18),
-).room(.52).pan(.5);
+  chord(changes).voicing("rootless").anchor("c5").sound("brassChord")
+    .adsr(1.2, 0.9, 0.9, 1.7).gate(1.05).hpf(210).lpf(open)
+    .chorus(0.22).gain(0.135),
+).room(.48).pan(.5);
 
+// Body: a quiet warmPad close voicing under the brass.
 const body = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(1.4, 1, 0.9, 2.2).gate(1.06).hpf(180).lpf(2000).gain(0.13),
-).room(.44).pan(.56);
+    .adsr(1, 0.9, 0.88, 1.6).gate(1.05).hpf(180).lpf(2200).gain(0.07),
+).room(.4).pan(.55).during("4-30 36-44");
 
-// The ostinato: six notes, then the same six down a step. Series, not a tune.
-const vibes = hall(feel(
-  note("<[d5 a4 d5 f5 a4 d5] [c5 g4 c5 e5 g4 c5]>").sound("vibraphone")
-    .gate(.7).release(.5).hpf(320).lpf(8800)
-    .velocity("1 .55 .7 .6 .85 .55").gain(0.3),
-  0.01, 0.14, 1.31)).delay(.22).delaysync(3 / 8).delayfeedback(.26).room(.4).pan(.46);
+// Warm bass: two long root notes a bar, leaving the middle of the bar open.
+const bass = feel(
+  chord(changes).rootNotes(2).struct("[x ~ ~ ~ ~ x ~ ~]")
+    .sound("bass").gate(0.78).adsr(0.008, 0.18, 0.52, 0.08)
+    .hpf(36).lpf(open).lpenv(1.35).velocity("1 .84").gain(0.38),
+  0.006, 0.1, 0.97).duck(0.36, 0.16).during("8-30 36-42");
 
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@6 ~").sound("sub")
-    .adsr(0.1, 0.5, 0.9, 0.7).gate(1).velocity(".85 1").gain(0.26),
-  0.01, 0.1, 0.97).duck(0.15, 0.3);
+  chord(changes).rootNotes(1).struct("x@4").sound("sub")
+    .adsr(0.12, 0.5, 0.9, 0.8).gate(1).lpf(125).velocity("1").gain(0.13),
+  0.01, 0.1, 1.13).duck(0.16, 0.3).during("8-30 36-42");
 
-// The answer: marimba, an octave down, on the off-beats. Late by an eighth, always.
-const answer = hall(feel(
-  note("<[~ d4 ~ f4 ~ a4 ~ f4]> <[~ c4 ~ e4 ~ g4 ~ e4]>").during("20-38")
-    .sound("marimba").gate(.75).release(.35).hpf(300).lpf(7200)
-    .velocity(".7 .9 .65 .85").gain(0.24),
-  0.014, 0.16, 1.73)).delay(.2).delaysync(3 / 8).delayfeedback(.24).room(.38).pan(.62);
+// The spine: a spacious harp ostinato with gaps that the lead can breathe through.
+const harpArp = hall(feel(
+  chord(changes).voicing("close").anchor("a5")
+    .struct("[x ~ x x ~ ~ x ~ x ~ x x ~ x ~ x]")
+    .arp("0 1 2 3 2 0 3 1 2 1 3 2 0 3 1")
+    .sound("harp").gate(0.58).release(0.32).hpf(360).lpf(9200)
+    .velocity("1 .62 .84 .68 .92 .62 .8 .66 .88 .62 .82").gain(0.24),
+  0.009, 0.13, 1.31)).delay(0.2).delaysync(3 / 8).delayfeedback(0.26)
+  .room(.38).pan(.42).during("0-30 36-44");
 
-// Shaker and a hat tick: the only percussion, both above the pad.
+// Kalimba counter: a syncopated inner line tucked to the right.
+const kalimba = hall(feel(
+  chord(changes).voicing("close").anchor("a5").struct("[x ~ x x ~ x ~ x]")
+    .arp("1 3 2 0 2 3 1").sound("kalimba").gate(0.55).release(0.22)
+    .hpf(460).lpf(7600).velocity(".82 1 .85 .9 .78").gain(0.18),
+  0.01, 0.14, 2.19)).delay(0.22).delaysync(3 / 8).delayfeedback(0.25)
+  .room(.36).pan(.64).during("8-30 36-42");
+
+// Lead A notes: 12 bars of two-bar descending phrases in D dorian. Each phrase answers the
+// previous one a step lower, with five attacks and a two-eighth rest in every bar.
+const leadANotes = note(`<[d5@2 c5 a4 g4 a4 ~ ~] [c5@2 a4 g4 f4 g4 ~ ~]
+  [a4@2 g4 f4 e4 f4 ~ ~] [g4@2 f4 e4 d4 e4 ~ ~]
+  [a4@2 g4 f4 d4 e4 ~ ~] [f4@2 e4 d4 c4 d4 ~ ~]
+  [g5@2 f5 e5 d5 e5 ~ ~] [e5@2 d5 c5 b4 c5 ~ ~]
+  [d5@2 c5 a4 f4 g4 ~ ~] [c5@2 a4 g4 e4 f4 ~ ~]
+  [a4@2 g4 f4 d4 e4 ~ ~] [g4@2 e4 d4 c4 d4 ~ ~]>`);
+
+// Lead A (marimba): 16-28, the descending sequence in 2-bar phrases.
+const leadA = hall(feel(
+  leadANotes.during("16-28").sound("marimba").gate(0.92).release(0.42)
+    .hpf(300).lpf(8600).velocity("1 .82 .94 .86 .98").gain(0.3),
+  0.011, 0.15, 1.99)).delay(0.2).delaysync(3 / 8).delayfeedback(0.26)
+  .room(.42).pan(.44);
+
+// Lead A canon (harp): the same motif one bar later, a fourth below.
+const canonA = hall(feel(
+  leadANotes.during("17-29").sound("harp").add(-5).gate(0.95).release(0.45)
+    .hpf(240).lpf(5800).velocity("1 .8 .92 .84 .96").gain(0.15),
+  0.012, 0.16, 2.23)).delay(0.22).delaysync(3 / 8).delayfeedback(0.28)
+  .room(.44).pan(.58);
+
+// Lead B (marimba): six bars of the descending sequence for the 36-42 lift.
+const leadB = hall(feel(
+  note(`<[a5@2 g5 f5 e5 f5 ~ ~] [g5@2 f5 e5 d5 e5 ~ ~] [f5@2 e5 d5 c5 d5 ~ ~]
+  [e5@2 d5 c5 a4 c5 ~ ~] [d5@2 c5 a4 g4 a4 ~ ~] [c5@2 a4 g4 f4 g4 ~ ~]>`)
+    .during("36-42").sound("marimba").gate(0.92).release(0.42)
+    .hpf(300).lpf(9000).velocity("1 .82 .94 .86 .98").gain(0.3),
+  0.011, 0.15, 2.31)).delay(0.2).delaysync(3 / 8).delayfeedback(0.26)
+  .room(.42).pan(.56);
+
+// Break figure: sparse vibraphone root-and-fifth pairs floating through 30-36.
+const breakVibes = hall(feel(
+  note(`<[d5@4 a5@4] [g4@4 d5@4] [e5@4 b4@4] [a4@4 e5@4] [d5@4 f5@4] [g4@4 b4@4]>`)
+    .during("30-36").sound("vibraphone").gate(0.9).release(0.65)
+    .hpf(260).lpf(7600).velocity(".9 .8").gain(0.19),
+  0.012, 0.16, 2.11)).delay(0.22).delaysync(1 / 2).delayfeedback(0.24)
+  .room(.44).pan(.48);
+
+// Glass: sparse high D-dorian sparkle, present through the break.
+const glass = hall(feel(
+  note(`<[~ ~ a5 ~ d6 ~ ~ ~] [~ ~ ~ f6 ~ b5 ~ ~] [~ ~ c6 ~ ~ ~ a5 ~] [~ ~ ~ e6 ~ a5 ~ ~]>`)
+    .during("4-44").sound("glass").gate(0.35).release(1.35)
+    .hpf(1400).lpf(12800).velocity(".55 .7").gain(0.13),
+  0.02, 0.24, 2.53)).delay(0.3).delaysync(3 / 4).delayfeedback(0.4)
+  .room(.48).pan(.68);
+
+// Laid-back half-time kit: kick on one and a late pickup, rim on three, snap on two.
+const kick = feel(
+  stack(
+    sound("<[kickSoft ~ ~ ~ ~ ~ ~ kickSoft] [kickSoft ~ ~ ~ ~ ~ kickSoft ~]>")
+      .lpf(1900).velocity("1 .74").gain(0.27).during("8-30"),
+    sound("<[kickSoft ~ ~ ~ ~ ~ ~ kickSoft] [kickSoft ~ ~ ~ ~ ~ kickSoft ~]>")
+      .lpf(2050).velocity("1 .78").gain(0.3).during("36-42"),
+  ),
+  0.007, 0.1, 1.21);
+
+const rim = feel(
+  sound("<[~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~]>")
+    .velocity(".8 .62").hpf(440).lpf(7000).gain(0.23),
+  0.011, 0.18, 1.47).room(.24).pan(.44).during("8-30 36-42");
+
+const snap = feel(
+  sound("<[~ ~ snap ~ ~ ~ ~ ~] [~ ~ snap ~ ~ ~ snap ~]>")
+    .velocity("~ ~ .55 ~ ~ ~ .45 ~").hpf(900).lpf(8400).gain(0.14),
+  0.012, 0.2, 2.07).pan(.54).room(.26).during("8-30 36-42");
+
 const shaker = feel(
   stack(
-    sound("[~ shaker ~ shaker]*2").velocity(".5 .68 .45 .62").hpf(2600)
-      .lpf(13500).gain(0.3),
-    sound("[hh:4 ~ hh:1 ~]*4").velocity(".3 .42").hpf(6100).lpf(15200).gain(0.34),
+    sound("<[shaker ~ ~ shaker ~ shaker ~ ~] [shaker ~ ~ shaker ~ shaker ~ shaker]>")
+      .velocity(".44 .58 .48 .6").hpf(2600).lpf(13200).gain(0.26),
+    sound("[hh:3 ~ hh:1 ~]*4").velocity(".22 .36").hpf(6400).lpf(15200).gain(0.28),
   ),
-  0.013, 0.24, 1.61).pan(rand.seed(2.27).range(.58, .72)).room(.2).during("8-38");
+  0.013, 0.24, 1.61).pan(rand.seed(2.27).range(.56, .7)).room(.2).during("8-30 36-42");
 
-// A kick on one, soft, so the piece has a floor rather than a pulse.
-const pulse = feel(
-  sound("kickSoft@4 kickSoft@4").lpf(1700).velocity("1 .75").gain(0.26),
-  0.008, 0.1, 1.21).during("20-38");
+// Transition: a soft filtered tom hit on the lift only (no white riser).
+const tom = feel(
+  sound("tom").velocity(".4").hpf(130).lpf(3000).gain(0.12),
+  0.02, 0.2, 2.77).room(.42).pan(.58).during("36-37");
 
+// White-noise air above 6 kHz with its own band and slow drift.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6200, 7300)).lpf(13000)
-    .gain(perlin.seed(8).range(0.14, 0.2)),
-  0.03, 0.3, 2.87).pan(sine.slow(30).range(.38, .62));
+  sound("white*4").hpf(perlin.seed(31).range(6000, 7200)).lpf(14000)
+    .gain(perlin.seed(32).range(0.045, 0.075)),
+  0.03, 0.3, 2.87).pan(sine.slow(24).range(.38, .62));
 
 export default song(
-  { title: "Long Division", bpm: 92, bars: 40, seed: 97, each: hall, master },
+  { title: "Long Division", bpm: 84, bars: 44, seed: 97, each: hall, master },
   {
     pad,
-    vibes,
-    sub,
     air,
-    0.25: { body, shaker },
-    0.4: { answer },
-    0.55: { pulse },
+    glass,
+    harpArp,
+    breakVibes,
+    0.25: { body, sub, kalimba, shaker },
+    0.35: { bass, kick, rim, snap },
+    0.5: { leadA, canonA, leadB, tom },
   },
 );

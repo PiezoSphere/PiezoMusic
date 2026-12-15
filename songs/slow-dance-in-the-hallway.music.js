@@ -1,89 +1,359 @@
-// Slow Dance in the Hallway — romantic, C major, 88 bpm, 36 bars (98 s).
+// Slow Dance in the Hallway — romantic, C major, 84 bpm, 44 bars (126 s).
 //
-// The one with a beat: a harp arpeggio in waltz time against a straight four, keys on the
-// off-beats, a soft kick and a rim, and a grand melody that keeps returning to the same three
-// notes. It is meant to be almost a dance, not quite one.
-// Sections: 0-8 harp and keys, 8-18 the kick and the rim, 18-30 the melody, 30-36 out.
+// The danceable one. An eleven-bar C-major cycle
+// (Cmaj9–Am9–Fmaj9–G7sus4–Em7–Dm9–Fmaj9–G7b13–Cmaj9–Am7–G7sus4) carries a
+// syncopated keys melody: off-beat entries, three-note appoggiatura replies and
+// creeping neighbour tones. A lilting 3-3-3-3 harp arpeggio leans against the
+// bar, soft grand chords hold the middle, a warm syncopated bass and long sub
+// carry the floor, and soft kick, brushed rim, sixteenth shaker and bright ticks
+// keep it moving. Brass swells under the peak and vibraphone answers from the
+// far side of the hallway. Glass and air keep the top open above 6 kHz.
+// Sections: 0-4 harp, grand and pad intro, 4-6 bass and sub enter, 6-11 soft kit joins,
+// 11-22 theme A (keys lead, vibes from 16), 22-33 theme B peak with brass,
+// 33-40 theme A reprise with full ensemble, 40-44 harp, grand, pad and air outro.
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
-const feel = (p, t, v, o) =>
-  p.swing(0.13, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+const lilt = (part, loosen, depth, seedOffset) =>
+  part
+    .swing(0.2, 4)
+    .nudge(rand.seed(seedOffset).range(0, loosen))
+    .accent(rand.seed(seedOffset + 0.47).range(1 - depth, 1));
 
-const hall = (p) => p.roomsize(4.1).roomlp(4100).roomdim(1200).roompredelay(0.034);
-const comp = { threshold: -22, ratio: 2.3, attack: 0.025, release: 0.26, makeup: 3.2 };
-const master = { gain: 3.3, ceiling: -2.6, compressor: comp };
+const hallway = (part) =>
+  part.roomsize(3.45).roomlp(4250).roomdim(1320).roompredelay(0.028);
 
-const changes = "<Cmaj7 Am9 Fmaj9 G7sus4>";
+const busComp = {
+  threshold: -19.6,
+  ratio: 2.85,
+  attack: 0.015,
+  release: 0.18,
+  makeup: 3.55,
+};
+const master = { gain: 2.92, ceiling: -2.15, compressor: busComp };
 
-// Harp: three notes on the beat, one off it. The lilt is the point.
-const harp = hall(feel(
-  chord(changes).voicing("rootless").anchor("c5").struct("<x@2 x@2 x@3 x>")
-    .arp("0 1 2 3 2 1 3 2").sound("harp")
-    .gate(.8).release(.45).hpf(360).lpf(10800)
-    .velocity("1 .75 .9 .7").gain(0.32),
-  0.011, 0.16, 0.31)).delay(.2).delaysync(3 / 8).delayfeedback(.28).room(.42).pan(.46);
+// Eleven bars in C major: the hallway's turns.
+const changes =
+  "<Cmaj9 Am9 Fmaj9 G7sus4 Em7 Dm9 Fmaj9 G7b13 Cmaj9 Am7 G7sus4>";
 
-// Keys: two comps, late, soft.
-const keys = hall(feel(
-  chord(changes).voicing("rootless").anchor("c4").struct("<x@2 ~ x@2>")
-    .sound("keys").velocity(".75 .85").hpf(240).lpf(3400).gain(0.26),
-  0.012, 0.18, 0.63)).room(.4).pan(.56);
-
-// Pad: the hallway itself.
-const pad = hall(
-  chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(0.9, 0.8, 0.85, 1.8).gate(1.05).hpf(190).lpf(2200).chorus(0.18).gain(0.14),
-).room(.48).pan(.5);
-
-// Bass: root on one, fifth on three, the simplest possible dance figure.
-const bass = feel(
-  chord(changes).rootNotes(2).struct("x@3 ~ x@3 ~").sound("bass")
-    .gate(.9).adsr(0.008, 0.2, 0.55, 0.09).hpf(36).lpf(420).lpenv(1.2)
-    .velocity("1 .85").gain(0.3),
-  0.007, 0.1, 0.97).duck(0.28, 0.18);
-
-// Kick and rim: one and three, two and four, both soft.
-const kick = feel(
-  stack(
-    sound("kickSoft@3 ~ kickSoft@3 ~").lpf(1700).velocity("1 .7").gain(0.3),
-    sound("[~ ~ ~ shaker ~ ~ ~ shaker]*1").velocity(".5 .66").hpf(2600).lpf(13200).gain(0.24),
+// Harp: a lilting figure in groups of three, nine notes across the bar.
+const harp = hallway(
+  lilt(
+    chord(changes)
+      .voicing("rootless")
+      .anchor("c5")
+      .struct("[x x ~ x x ~ x x ~ x x ~]")
+      .arp("0 2 1 3 2 1 3 2")
+      .sound("harp")
+      .gate(0.68)
+      .release(0.36)
+      .hpf(350)
+      .lpf(10600)
+      .velocity("1 .68 .84 .62 .88 .7 .8 .64")
+      .gain(0.29),
+    0.011,
+    0.14,
+    0.27,
   ),
-  0.008, 0.12, 1.21).during("8-34");
-const rim = feel(
-  stack(
-    sound("<~ rimclick ~ rimclick>").velocity("~ .8 ~ .72").hpf(400).lpf(6800).gain(0.4),
-    sound("[hh:2 ~ hh:4 ~]*4").velocity(".26 .38").hpf(6100).lpf(15200).gain(0.3),
+)
+  .delay(0.21)
+  .delaysync(3 / 8)
+  .delayfeedback(0.29)
+  .room(0.4)
+  .pan(0.46);
+
+// Grand comp: soft legato chords in the middle, under the keys lead.
+const grandComp = hallway(
+  lilt(
+    chord(changes)
+      .voicing("rootless")
+      .anchor("c4")
+      .struct("<[x@2 ~ x x@2 ~ x] [x@2 ~@2 x@2 ~@2 x]>")
+      .sound("grand")
+      .gate(0.98)
+      .release(0.5)
+      .hpf(160)
+      .lpf(5000)
+      .velocity(".76 .9 .7 .84 .78 .88")
+      .gain(0.25),
+    0.012,
+    0.17,
+    0.59,
   ),
-  0.014, 0.22, 1.47).pan(.44).room(.26).during("8-34");
+).room(0.34).pan(0.42);
 
-// The melody: grand, three notes it keeps coming back to.
-const tune = hall(feel(
-  note(`<[~@2 e5 g5@2] [~@2 a5 g5 e5@2] [~@2 f5 a5@2] [~@2 g5 d5@2]>`)
-    .during("18-34").sound("grand").gate(.95).release(.6).hpf(280).lpf(6600)
-    .velocity("1 .85 .9 .8").gain(0.34),
-  0.014, 0.18, 1.73)).delay(.22).delaysync(3 / 8).delayfeedback(.3).room(.46).pan(.62);
+// Pad: the hallway itself, full length.
+const pad = hallway(
+  chord(changes)
+    .voicing("close")
+    .anchor("c4")
+    .sound("warmPad")
+    .adsr(0.95, 0.9, 0.86, 1.9)
+    .gate(1.06)
+    .hpf(180)
+    .lpf(2350)
+    .chorus(0.21)
+    .gain(0.14),
+).room(0.46).pan(0.5);
 
-// A glass note at the turn, upstairs.
-const glass = hall(feel(
-  note("<~!4 g6> <~!4 e6> <~!4 a6>").during("22-36").sound("glass")
-    .gate(.22).release(1.3).hpf(1650).lpf(13400).velocity(".5 .65").gain(0.13),
-  0.02, 0.26, 2.19)).delay(.32).delaysync(3 / 4).delayfeedback(.42).room(.5).pan(.7);
+// Brass: a warm swell through the peak and the reprise.
+const brass = hallway(
+  chord(changes)
+    .voicing("close")
+    .anchor("c4")
+    .sound("brassChord")
+    .adsr(1.2, 1, 0.85, 2.3)
+    .gate(1.06)
+    .hpf(220)
+    .lpf(perlin.seed(5).range(1450, 2550))
+    .gain(0.115),
+).room(0.48).pan(0.52).during("22-40");
 
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6200, 7300)).lpf(13000)
-    .gain(perlin.seed(8).range(0.13, 0.19)),
-  0.03, 0.3, 2.87).pan(sine.slow(18).range(.4, .6));
+// Theme A: syncopated keys melody, eleven bars in chord order.
+// Each phrase enters off the beat; appoggiaturas resolve by step.
+const themeA = hallway(
+  lilt(
+    note(`<[~ e5 g5@3 ~ [a5 g5] e5@2]
+      [~ e5 a5@3 ~ [b5 a5] e5@2]
+      [~ f5 a5@3 ~ [c6 b5] a5@2]
+      [~ d5 g5@3 ~ [a5 g5] f5@2]
+      [~ b4 e5@3 ~ [g5 f#5] e5@2]
+      [~ d5 f5@3 ~ [a5 g5] f5@2]
+      [~ f5 a5@3 ~ [c6 b5] a5@2]
+      [~ d5 g5@3 ~ [ab5 g5] f5@2]
+      [~ e5 g5@3 ~ [a5 g5] e5@2]
+      [~ c5 e5@3 ~ [g5 f5] e5@2]
+      [~ d5 g5@3 ~ [a5 g5] f5@2]>`)
+      .during("11-22 33-40")
+      .sound("keys")
+      .gate(0.92)
+      .release(0.32)
+      .hpf(280)
+      .lpf(8200)
+      .chorus(0.14)
+      .velocity("1 .82 .94 .86 .98 .82 .94 .88 .96 .84")
+      .gain(0.38),
+    0.013,
+    0.16,
+    1.61,
+  ),
+)
+  .delay(0.2)
+  .delaysync(3 / 8)
+  .delayfeedback(0.24)
+  .room(0.38)
+  .pan(0.6);
+
+// Theme B: the peak tune, higher and more urgent, still syncopated.
+const themeB = hallway(
+  lilt(
+    note(`<[g5@3 ~ c6 [d6 c6] ~ b5@2]
+      [a5@3 ~ c6 [d6 c6] ~ b5@2]
+      [a5@3 ~ c6 [d6 c6] ~ g5@2]
+      [g5@3 ~ d6 [c6 b5] ~ c6@2]
+      [b5@3 ~ e6 [d6 c6] ~ b5@2]
+      [a5@3 ~ d6 [e6 d6] ~ c6@2]
+      [a5@3 ~ c6 [d6 c6] ~ a5@2]
+      [g5@3 ~ b5 [c6 bb5] ~ g5@2]
+      [e5@3 ~ g5 [b5 a5] ~ g5@2]
+      [c5@3 ~ e5 [g5 f5] ~ e5@2]
+      [d5@3 ~ g5 [c6 b5] ~ g5@2]>`)
+      .during("22-33")
+      .sound("keys")
+      .gate(0.92)
+      .release(0.32)
+      .hpf(290)
+      .lpf(8500)
+      .chorus(0.16)
+      .velocity("1 .84 .96 .88 .99 .84 .95 .88 .97 .85")
+      .gain(0.41),
+    0.013,
+    0.16,
+    1.73,
+  ),
+)
+  .delay(0.2)
+  .delaysync(3 / 8)
+  .delayfeedback(0.26)
+  .room(0.4)
+  .pan(0.6);
+
+// Vibraphone counter: high answers with their own rests, eleven bars.
+const vibesCounter = hallway(
+  lilt(
+    note(`<[~ ~ g5 a5 ~ ~ e6 ~]
+      [~ ~ e6 c6 ~ ~ a5 ~]
+      [~ ~ a5 c6 ~ ~ f6 ~]
+      [~ ~ d6 c6 ~ ~ g5 ~]
+      [~ ~ b5 e6 ~ ~ d6 ~]
+      [~ ~ a5 f6 ~ ~ d6 ~]
+      [~ ~ c6 a5 ~ ~ f6 ~]
+      [~ ~ d6 eb6 ~ ~ bb5 ~]
+      [~ ~ e6 g5 ~ ~ c6 ~]
+      [~ ~ e6 c6 ~ ~ a5 ~]
+      [~ ~ d6 c6 ~ ~ g5 ~]>`)
+      .during("16-40")
+      .sound("vibraphone")
+      .gate(0.78)
+      .release(0.52)
+      .hpf(500)
+      .lpf(10500)
+      .velocity(".8 .95 .7 .85 .78 .92")
+      .gain(0.22),
+    0.014,
+    0.18,
+    2.19,
+  ),
+)
+  .delay(0.27)
+  .delaysync(3 / 8)
+  .delayfeedback(0.35)
+  .room(0.44)
+  .pan(0.68);
+
+// Bass: a warm syncopated cell, root–fifth–octave–third, one bar per chord.
+const bass = lilt(
+  note(`<[c2 ~ c2 g2 c3 ~ e3 g2]
+    [a2 ~ a2 e3 a3 ~ c3 e3]
+    [f2 ~ f2 c3 f3 ~ a2 c3]
+    [g2 ~ g2 d3 g3 ~ c3 d3]
+    [e2 ~ e2 b2 e3 ~ g2 b2]
+    [d2 ~ d2 a2 d3 ~ f2 a2]
+    [f2 ~ f2 c3 f3 ~ a2 c3]
+    [g2 ~ g2 d3 g3 ~ eb3 d3]
+    [c2 ~ c2 g2 c3 ~ e3 g2]
+    [a2 ~ a2 e3 a3 ~ c3 e3]
+    [g2 ~ g2 d3 g3 ~ c3 d3]>`)
+    .sound("bass")
+    .gate(0.76)
+    .adsr(0.008, 0.17, 0.55, 0.08)
+    .hpf(34)
+    .lpf(perlin.seed(4).range(360, 530))
+    .lpenv(1.4)
+    .velocity("1 .82 .9 .84 .92 .86")
+    .gain(0.32),
+  0.007,
+  0.1,
+  0.91,
+)
+  .duck(0.31, 0.18)
+  .during("4-40");
+
+// Sub: two breathing half-note roots a bar.
+const sub = lilt(
+  chord(changes)
+    .rootNotes(2)
+    .struct("x@2 ~ x@2 ~")
+    .sound("sub")
+    .adsr(0.08, 0.5, 0.9, 0.7)
+    .gate(1)
+    .velocity(".9 1")
+    .gain(0.14),
+  0.01,
+  0.12,
+  0.93,
+)
+  .duck(0.17, 0.28)
+  .during("4-40");
+
+// Soft kit: a dotted, dancy kick, brushed rim, sixteenth shaker and bright ticks.
+const kick = lilt(
+  sound("kickSoft ~ ~ kickSoft ~ ~ kickSoft ~ ~ kickSoft ~ ~ kickSoft ~ kickSoft ~")
+    .lpf(1900)
+    .velocity("1 .82 1 .86 1 .8 .78")
+    .gain(0.35),
+  0.008,
+  0.12,
+  1.17,
+).during("6-40");
+
+const rim = lilt(
+  sound("~ ~ ~ ~ rimclick ~ ~ ~ ~ ~ ~ ~ rimclick ~ rimclick ~")
+    .velocity("~ ~ ~ ~ .88 ~ ~ ~ ~ ~ ~ ~ .8 ~ .7 ~")
+    .hpf(420)
+    .lpf(7200)
+    .gain(0.4),
+  0.012,
+  0.18,
+  1.39,
+)
+  .pan(0.44)
+  .room(0.22)
+  .during("6-40");
+
+const shaker = lilt(
+  stack(
+    sound("shaker*16")
+      .velocity(".56 .8 .5 .74 .6 .82 .52 .76 .58 .8 .5 .74 .6 .84 .54 .76")
+      .hpf(2500)
+      .lpf(13600)
+      .gain(0.3),
+    sound("<[~ hh:4 ~ hh:2 ~ hh:3 ~ hh:1] [~ hh:1 ~ hh:4 ~ hh:2 ~ hh:3]>")
+      .velocity("~ .5 ~ .42 ~ .48 ~ .44 ~ .46 ~ .4 ~ .5 ~ .42")
+      .hpf(6500)
+      .lpf(15600)
+      .gain(0.36),
+  ),
+  0.017,
+  0.22,
+  1.53,
+)
+  .pan(rand.seed(2.61).range(0.58, 0.74))
+  .room(0.24)
+  .during("6-40");
+
+// Glass: high sparkles in the corners, from the peak onward.
+const glass = hallway(
+  lilt(
+    note(`<~ g6 ~ e6> <~ c6 ~ a5> <~ a6 ~ f6> <~ d6 ~ b5>
+      <~ b6 ~ g6> <~ f6 ~ d6> <~ a6 ~ f6> <~ d6 ~ b5>`)
+      .during("22-40")
+      .sound("glass")
+      .gate(0.35)
+      .release(0.9)
+      .hpf(1450)
+      .lpf(13000)
+      .velocity(".55 .7 .5 .65")
+      .gain(0.14),
+    0.02,
+    0.26,
+    2.43,
+  ),
+)
+  .delay(0.31)
+  .delaysync(3 / 4)
+  .delayfeedback(0.4)
+  .room(0.48)
+  .pan(0.72);
+
+// A cymbal swell into the peak and the reprise.
+const swell = sound("~ cymbalSwell")
+  .hpf(1300)
+  .gain(0.075)
+  .room(0.55)
+  .pan(0.6)
+  .during("21-22 32-33");
+
+// Air band above 6 kHz.
+const air = lilt(
+  sound("white*4")
+    .hpf(perlin.seed(7).range(6400, 7400))
+    .lpf(13800)
+    .gain(perlin.seed(8).range(0.06, 0.095)),
+  0.03,
+  0.3,
+  2.87,
+).pan(sine.slow(18).range(0.36, 0.64));
 
 export default song(
-  { title: "Slow Dance in the Hallway", bpm: 88, bars: 36, seed: 137, each: hall, master },
+  { title: "Slow Dance in the Hallway", bpm: 84, bars: 44, seed: 337, each: hallway, master },
   {
     harp,
-    keys,
     pad,
-    bass,
     air,
-    0.25: { kick },
-    0.4: { rim, tune },
-    0.55: { glass },
+    grandComp,
+    shaker,
+    0.25: { bass, sub, kick, rim },
+    0.4: { themeA, brass, vibesCounter, glass, swell },
+    0.55: { themeB },
   },
 );

@@ -1,91 +1,149 @@
-// Graph Paper Sky — focus, B minor, 104 bpm, 50 bars (115 s).
+// Graph Paper Sky — focus, B minor, 92 bpm, 48 bars (125.2 s).
 //
-// For a long task with a visible end: a marimba figure in sixteenths, a pad that never
-// resolves, a rim keeping half-time, and a glass note that marks every eighth bar. The
-// second half adds a second figure a third above, which is all the variation this needs.
-// Sections: 0-10 pad and rim, 10-24 the figure, 24-38 the third above, 38-48 the full
-// stack, 48-50 out.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// Architectural minimalism in B minor over a six-bar progression (Bm9 Gmaj7 Dmaj9 A6 Em9
+// F#7sus4). A measured sixteenth-note marimba grid draws the piece over a synth "pad" pad
+// and soft "keys" chord body, with a spare half-time rim/shaker pulse and a back-loaded bass.
+// The lead is a harp tune with an architectural wide-leap contour (rising and falling 4ths and
+// 5ths) laid out in sparse geometric bars with long rests: hook A 8 bars at 16, hook B 10 bars
+// at 30. The break at 24 is a true no-rhythm drop: bass, kick, rim, shaker and marimba all
+// stop, leaving pad, keys, a sparse glass ping and a low harp root-fifth drone before hook B
+// returns with the full band. White-noise air and a soft gong replace the common riser.
+// Sections: 0-8 pad, marimba grid and glass, 8-16 keys body, bass, kick, rim, shaker, 16-24
+// harp hook A, 24-30 true no-rhythm break (pad, glass, low harp drone, air), 30-40 keys body,
+// full groove and harp hook B with a soft gong at 30, 40-48 pad, keys, glass and marimba outro.
+import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(3.2).roomlp(3900).roomdim(1200).roompredelay(0.03);
-const comp = { threshold: -22, ratio: 2.2, attack: 0.03, release: 0.22, makeup: 3 };
-const master = { gain: 3.4, ceiling: -2.6, compressor: comp };
+const hall = (p) =>
+  p.roomsize(2.6).roomlp(5200).roomdim(1950).roompredelay(0.018);
+const comp = { threshold: -18, ratio: 2.7, attack: 0.011, release: 0.14, makeup: 3.3 };
+const master = { gain: 2.9, ceiling: -2.5, compressor: comp };
 
-// B minor, two bars a chord: a slow descent that never quite lands on the tonic.
-const changes = "<Bm9!2 Gmaj9!2 Em9!2 F#7sus4!2>";
-const opening = curve([1300, 2000, 3000, 2600, 1700, 1500]).slow(11);
+// Six bars, one chord a bar: a measured B-minor arc that never quite settles.
+const changes = "<Bm9 Gmaj7 Dmaj9 A6 Em9 F#7sus4>";
+const open = curve([1000, 1600, 2500, 3300, 3600, 2800, 2000, 1500]).slow(12);
 
+// Main pad: the synth "pad" preset, rootless and slowly opening.
 const pad = hall(
-  chord(changes).voicing("rootless").anchor("c5").sound("supersaw").unison(6)
-    .detune(0.15).spread(.95).adsr(1.8, 1.1, 0.9, 2.6).gate(1.06).hpf(240)
-    .lpf(opening).phaser(0.06, 0.3, 1000, 600).gain(0.17),
-).room(.5).pan(.52);
+  chord(changes).voicing("rootless").anchor("c5").sound("pad")
+    .adsr(1.2, 0.9, 0.9, 1.6).gate(1.05).hpf(240).lpf(open)
+    .chorus(0.24).gain(0.15),
+).room(.46).pan(.52);
 
+// Keys body: a soft close-voiced chord bed under the pad.
 const body = hall(
-  chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(1.2, 1, 0.88, 2).gate(1.06).hpf(180).lpf(2050).gain(0.12),
-).room(.42).pan(.46).during("10-50");
+  chord(changes).voicing("close").anchor("c4").sound("keys")
+    .adsr(1, 0.9, 0.88, 1.6).gate(1.05).hpf(180).lpf(2350).gain(0.08),
+).room(.38).pan(.46).during("8-24 30-48");
 
-// The figure: sixteen marimba notes a bar, four of them accented.
-const figure = hall(feel(
-  note("<[b4 d5 f#5 b5 f#5 d5 b4 f#4 d4 f#4 b4 d5 b4 f#4 d4 b3]>")
-    .sound("marimba").gate(.55).release(.2).hpf(340)
-    .lpf(perlin.seed(3).range(5200, 8000))
-    .velocity("1 .45 .6 .5 .8 .45 .6 .5 .9 .45 .6 .5 .8 .45 .6 .5").gain(0.3),
-  0.007, 0.1, 1.31)).delay(.18).delaysync(1 / 8).delayfeedback(.22).room(.28).pan(.44);
-
-// The third above: the same figure a little to the right and a little later.
-const third = hall(feel(
-  note("<[~ d5 ~ f#5 ~ d5 ~ f#4 ~ d4 ~ f#4 ~ d5 ~ f#4 ~ d4]>").during("24-48")
-    .sound("marimba").gate(.5).release(.2).hpf(420).lpf(7800)
-    .velocity(".7 .85 .7 .9").gain(0.22),
-  0.01, 0.14, 1.73)).delay(.24).delaysync(3 / 8).delayfeedback(.28).room(.4).pan(.64);
-
-// Bass: the root, twice a bar, under the kick.
+// A spare, back-loaded bass: three soft notes an eighth-note grid, leaving air around them.
 const bass = feel(
-  chord(changes).rootNotes(2).struct("x@3 ~ x@2 x").sound("bass")
-    .gate(.85).adsr(0.009, 0.22, 0.5, 0.09).hpf(36).lpf(400).lpenv(1.2)
-    .velocity("1 .85 .92 .8").gain(0.29),
-  0.006, 0.1, 0.97).duck(0.3, 0.16);
+  chord(changes).rootNotes(2).struct("[x ~ ~ x ~ ~ x ~]")
+    .sound("bass").gate(0.66).adsr(0.006, 0.14, 0.42, 0.07)
+    .hpf(38).lpf(open).lpenv(1.35).velocity("1 .8 .9").gain(0.39),
+  0.005, 0.08, 0.97).duck(0.42, 0.14).during("8-24 30-40");
 
-// Rim on three, shaker eighths, one hat tick far up.
+// The grid: an architectural sixteenth-note marimba ostinato in the close voicing.
+const marimba = hall(feel(
+  chord(changes).voicing("close").anchor("f#5")
+    .struct("[x ~ x x ~ ~ x x x ~ x ~ x x ~ x]")
+    .arp("0 2 1 3 2 0 3 1 2 1 3 0 2 1 3")
+    .sound("marimba").gate(0.5).release(0.2).hpf(340)
+    .lpf(perlin.seed(4).range(5200, 7600))
+    .velocity("1 .5 .68 .55 .85 .5 .7 .58 .9 .5 .68 .55 .84 .5 .72 .6")
+    .gain(0.29),
+  0.007, 0.1, 1.31)).delay(0.18).delaysync(1 / 8).delayfeedback(0.22)
+  .room(.3).pan(.46).during("0-24 30-48");
+
+// Harp hook A: eight geometric bars of wide leaps (4ths/5ths) separated by long rests.
+const harpA = hall(feel(
+  note(`<[f#4 ~ ~ b4 ~ ~ ~ e5 ~ ~ ~ a5 ~ ~ ~ ~] [g4 ~ ~ ~ d5 ~ ~ ~ g5 ~ ~ ~ b5 ~ ~ ~]
+  [d4 ~ ~ ~ a4 ~ ~ ~ d5 ~ ~ ~ f#5 ~ ~ ~] [a4 ~ ~ ~ e5 ~ ~ ~ a5 ~ ~ ~ c#6 ~ ~ ~]
+  [e5 ~ ~ a4 ~ ~ ~ d5 ~ ~ ~ g4 ~ ~ ~ ~] [f#4 ~ ~ ~ b4 ~ ~ ~ c#5 ~ ~ ~ f#5 ~ ~ ~]
+  [b4 ~ ~ f#5 ~ ~ ~ b4 ~ ~ ~ e5 ~ ~ ~ ~] [g4 ~ ~ ~ d5 ~ ~ ~ g5 ~ ~ ~ ~ ~ ~ ~]>`)
+    .during("16-24").sound("harp").gate(0.95).release(0.5)
+    .hpf(300).lpf(9200).velocity("1 .82 .94 .86 .98 .82 .94 .86").gain(0.3),
+  0.011, 0.15, 1.99)).delay(0.18).delaysync(3 / 8).delayfeedback(0.24)
+  .room(.38).pan(.42);
+
+// Harp hook B: ten bars that climb to the loop's high point and open the leaps wider.
+const harpB = hall(feel(
+  note(`<[b4 ~ ~ ~ f#5 ~ ~ ~ b5 ~ ~ ~ f#5 ~ ~ ~] [g4 ~ ~ ~ d5 ~ ~ ~ b5 ~ ~ ~ g5 ~ ~ ~]
+  [d5 ~ ~ ~ a4 ~ ~ ~ d5 ~ ~ ~ a5 ~ ~ ~] [a4 ~ ~ e5 ~ ~ ~ a5 ~ ~ ~ c#6 ~ ~ ~ ~]
+  [e5 ~ ~ b4 ~ ~ ~ g5 ~ ~ ~ d5 ~ ~ ~ ~] [f#4 ~ ~ ~ c#5 ~ ~ ~ f#5 ~ ~ ~ b5 ~ ~ ~]
+  [b4 ~ ~ e5 ~ ~ ~ a5 ~ ~ ~ f#5 ~ ~ ~ ~] [g5 ~ ~ ~ d5 ~ ~ ~ g4 ~ ~ ~ b4 ~ ~ ~]
+  [d4 ~ ~ f#4 ~ ~ ~ a4 ~ ~ ~ d5 ~ ~ ~ ~] [a4 ~ ~ ~ e5 ~ ~ ~ a5 ~ ~ ~ ~ ~ ~ ~]>`)
+    .during("30-40").sound("harp").gate(0.95).release(0.5)
+    .hpf(300).lpf(9600).velocity("1 .82 .94 .86 .98 .82 .94 .86").gain(0.31),
+  0.011, 0.15, 2.31)).delay(0.18).delaysync(3 / 8).delayfeedback(0.24)
+  .room(.38).pan(.56);
+
+// Break drone: low harp root-and-fifth pairs that hold the harmony through 24-30.
+const harpBreak = hall(feel(
+  note(`<[b3@4 f#4@4] [g3@4 d4@4] [d4@4 a4@4] [a3@4 e4@4] [e4@4 b4@4] [f#3@4 c#4@4]>`)
+    .during("24-30").sound("harp").gate(1).release(0.9)
+    .hpf(180).lpf(3200).velocity(".9 .8").gain(0.18),
+  0.012, 0.16, 2.11)).delay(0.2).delaysync(1 / 2).delayfeedback(0.2)
+  .room(.44).pan(.46);
+
+// Glass: one sparse high ping a bar on a shifting geometric step, present through the break.
+const glass = hall(feel(
+  note(`<[~ ~ ~ f#6 ~ ~ ~ ~] [~ ~ ~ ~ ~ d6 ~ ~] [~ ~ b6 ~ ~ ~ ~ ~]
+  [~ ~ ~ ~ e6 ~ ~ ~] [~ ~ ~ ~ ~ ~ g6 ~] [~ ~ c#6 ~ ~ ~ ~ ~]>`)
+    .during("0-48").sound("glass").gate(0.3).release(1.5)
+    .hpf(1500).lpf(13000).velocity(".55 .7").gain(0.135),
+  0.02, 0.24, 2.53)).delay(0.3).delaysync(3 / 4).delayfeedback(0.4)
+  .room(.48).pan(.68);
+
+// Half-time kit: kick on one and four, rim on three and the last offbeat, quiet shaker.
+const kick = feel(
+  stack(
+    sound("<[kickSoft ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ kickSoft ~ ~ ~] [kickSoft ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ kickSoft ~ ~ ~]>")
+      .lpf(1850).velocity("1 .78").gain(0.27).during("8-24"),
+    sound("<[kickSoft ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ kickSoft ~ ~ ~] [kickSoft ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ kickSoft ~ ~ ~]>")
+      .lpf(2000).velocity("1 .82").gain(0.3).during("30-40"),
+  ),
+  0.007, 0.09, 1.21);
+
 const rim = feel(
   stack(
-    sound("<~ ~ rim ~>").velocity(".85").hpf(420).lpf(7000).gain(0.44),
-    sound("[shaker ~]*4").velocity(".55 .7 .5 .72").hpf(2700).lpf(13500).gain(0.3),
-    sound("[hh:2 ~ hh:4 ~]*2").velocity(".3 .42").hpf(6200).lpf(15200).gain(0.32),
+    sound("<[~ ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~ ~ ~ rim ~] [~ ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~ ~ rim ~ ~]>")
+      .velocity(".78 .58 .68 .5").hpf(460).lpf(7400).gain(0.21),
+    sound("<[~ ~ ~ ~ ~ ~ ~ ~ rimclick ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ rimclick ~ ~ ~ ~ ~ ~ ~]>")
+      .velocity(".55").hpf(600).lpf(7200).gain(0.15),
   ),
-  0.012, 0.2, 1.47).pan(rand.seed(2.07).range(.4, .54)).room(.22).during("10-48");
+  0.011, 0.18, 1.47).room(.24).pan(.42).during("8-24 30-40");
 
-// Glass: one note every eighth bar, the brightest marker in the piece.
-const glass = hall(feel(
-  note("<f#6!7 a5!7> <d6!7 ~> <b5!7 d6!7>").during("18-48").sound("glass")
-    .gate(.3).release(1.2).hpf(1500).lpf(13000)
-    .velocity(".55 .7").gain(0.17),
-  0.02, 0.24, 2.19)).delay(.32).delaysync(3 / 4).delayfeedback(.42).room(.5).pan(.68);
+const shaker = feel(
+  stack(
+    sound("<[~ ~ ~ shaker ~ ~ ~ shaker ~ ~ ~ shaker ~ ~ ~ shaker] [~ ~ ~ shaker ~ ~ ~ shaker ~ ~ ~ shaker ~ ~ shaker ~ shaker]>")
+      .velocity(".42 .58 .44 .62 .46 .6 .44 .56").hpf(2600).lpf(13500).gain(0.27),
+    sound("[hh:4 ~ hh:2 ~]*4").velocity(".22 .34").hpf(6500).lpf(15200).gain(0.28),
+  ),
+  0.013, 0.24, 1.61).pan(rand.seed(2.07).range(.56, .7)).room(.2).during("8-24 30-40");
 
-// A soft kick on one, so the sixteenths have something to sit on.
-const kick = feel(
-  sound("kickSoft@4 kickSoft@4").lpf(1900).velocity("1 .76").gain(0.28),
-  0.008, 0.1, 1.21).during("24-48");
+// Transition: a soft gong on the lift only (no white-noise riser or crash).
+const swell = hall(feel(
+  sound("<~!7 gong>").velocity(".4").hpf(150).lpf(4200).gain(0.1),
+  0.02, 0.2, 2.77)).room(.42).pan(.58).during("29-31");
 
+// White-noise air above 7 kHz with its own slow filter drift and pan.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6200, 7300)).lpf(12800)
-    .gain(perlin.seed(8).range(0.115, 0.17)),
-  0.03, 0.3, 2.87).pan(sine.slow(28).range(.38, .62));
+  sound("white*4").hpf(perlin.seed(13).range(7000, 8400)).lpf(14200)
+    .gain(perlin.seed(14).range(0.04, 0.068)),
+  0.03, 0.3, 2.87).pan(sine.slow(22).range(.38, .62));
 
 export default song(
-  { title: "Graph Paper Sky", bpm: 104, bars: 50, seed: 89, each: hall, master },
+  { title: "Graph Paper Sky", bpm: 92, bars: 48, seed: 89, each: hall, master },
   {
     pad,
-    figure,
-    bass,
     air,
-    0.25: { body, rim, kick },
-    0.4: { third },
-    0.55: { glass },
+    glass,
+    harpBreak,
+    0.25: { body, marimba },
+    0.35: { bass, kick, rim, shaker },
+    0.5: { harpA, harpB, swell },
   },
 );

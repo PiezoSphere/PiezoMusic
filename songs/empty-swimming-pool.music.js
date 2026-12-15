@@ -1,67 +1,109 @@
-// Empty Swimming Pool — sad, A minor, 66 bpm, 26 bars (95 s).
+// Empty Swimming Pool — sad, A minor, 70 bpm, 32 bars (109.7 s).
 //
-// The sound of a pool in October: a grand playing one note at a time, a low pad that holds
-// the room, a bell that marks the turn of each phrase, and nothing percussive at all. Long
-// releases, a very long reverb, and a great deal of space between the notes.
-// Sections: 0-6 grand and pad, 6-12 the low sub, 12-20 the bell phrases, 20-26 out.
+// A drained pool in October: sparse, widely spaced grand broken chords in the left hand, a
+// warm pad holding the empty room, and a lyrical right-hand melody built on appoggiaturas
+// (a quick upper neighbour falling onto a long note). Harp answers in the gaps, a wordless
+// choir arrives with it, and a brushed shaker and rim only join for the last half. There is
+// no drum kit and no bass guitar: a single held sub per bar is the only floor. The 16-bar
+// harmony turns through Amadd9, Fmaj7, Dm9 and E7sus4 with a Bm7b5 and E7b9 colour.
+// Sections: 0-8 drained intro (grand broken chords, pad, air); 8-16 first swim (grand melody
+// and held sub enter); 16-24 deep end (harp, wordless choir, brushed shaker and rim);
+// 24-28 quiet break (grand, pad, choir, sub; no melody, no harp, no percussion); 28-32 last lap
+// (four-bar coda melody with the full texture).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(5.6).roomlp(3400).roomdim(900).roompredelay(0.05);
-const comp = { threshold: -26, ratio: 1.9, attack: 0.05, release: 0.4, makeup: 3.4 };
+const hall = (p) => p.roomsize(5.4).roomlp(3500).roomdim(1000).roompredelay(0.05);
+const comp = { threshold: -22, ratio: 2.5, attack: 0.03, release: 0.32, makeup: 3.3 };
 const master = { gain: 3.05, ceiling: -2.6, compressor: comp };
 
-// A minor, two bars a chord: the tonic never resolves anywhere, which is the point.
-const changes = "<Am9!2 Fmaj9!2 Cmaj7!2 Em7!2>";
+// A minor, sixteen bars: the tonic colours, iv, V7sus4, a Bm7b5 and an E7b9 turning home.
+const changes =
+  "<Amadd9 Fmaj7 Dm9 E7sus4 Am9 Cmaj7 Fmaj9 E7b9 " +
+  "Dm9 Am9 Bm7b5 E7sus4 Fmaj7 Dm7 E7sus4 E7>";
 
-// Grand: one line, mostly single notes, lots of air. The melody is the harmony here.
-const grand = hall(feel(
-  note(`<[~ e5@3 a4@2] [~@3 a4@2 e4@2] [~ g4@3 c5@2] [~@3 b4@2 e4@2]>
-  <[~ c5@2 b4 a4@2] [~@3 f4@2 a4@2] [~ e4@3 g4@2] [~@3 d4@2 b3@2]>`)
-    .sound("grand").gate(1).release(1.1).hpf(180).lpf(6200)
-    .velocity("1 .8 .9 .75").gain(0.38),
-  0.018, 0.24, 0.31)).room(.55).pan(.48);
+// Grand, left hand: four sparse broken-chord notes a bar, with air between them.
+const grandArp = hall(feel(
+  chord(changes).voicing("rootless").anchor("c5").struct("x ~ x x ~ x ~ ~")
+    .arp("0 1 2 3").sound("grand").gate(.95).release(.75)
+    .hpf(170).lpf(6000).velocity("1 .72 .86 .78").gain(0.25),
+  0.015, 0.22, 0.31)).room(.52).pan(.44);
 
-// Pad: the room, not a chord progression. Two voices, nothing in the middle.
+// Grand, right hand: a lyrical sixteen-bar phrase, quick upper neighbours over long notes.
+const melody = hall(feel(
+  note(`<[~ e5 [b5 a5] g5@2 e5@3] [c5@2 f5@2 a5 [g5 f5] e5@2]
+  [d5@2 f5 [g5 f5] e5@4] [b4@2 e5 [f#5 e5] d5@2 b4@2]
+  [a4@2 c5 e5@2 [f5 e5] c5@2] [g4@2 c5@2 e5 [d5 c5] b4@2]
+  [a4@2 c5 f5 [e5 f5] a5@3] [g#4@2 b4 e5 [f5 e5] d5@3]
+  [d5@2 f5@2 a5 [g5 f5] e5@2] [e5@2 a5 [b5 a5] g5@2 e5@2]
+  [d5@2 f5 [g5 f5] d5 b4@3] [b4@2 e5@2 [f#5 e5] d5@3]
+  [a4@2 c5 f5 [g5 f5] e5@3] [d5@2 f5 [e5 d5] c5@2 d5@2]
+  [e5@2 g5 [a5 g5] e5@2 d5@2] [b4@2 d5 e5 [f5 e5] g#4@3]>`)
+    .sound("grand").gate(1).release(1.35).hpf(220).lpf(7200)
+    .velocity("1 .8 .9 .78 .94 .82 .88 .8").gain(0.4),
+  0.017, 0.24, 1.31)).room(.56).pan(.56).during("8-24");
+
+// Grand coda: four bars that close the last lap and fold the loop back to the top.
+const coda = hall(feel(
+  note(`<[c6@2 a5 f5 [g5 f5] e5@3] [d5@2 f5 e5 d5 c5@3]
+  [b4@2 e5 g5 f5 e5@3] [d5@2 b4 g#4 b4 e5@3]>`)
+    .sound("grand").gate(1).release(1.3).hpf(230).lpf(7200)
+    .velocity(".96 1 .9 .84").gain(0.38),
+  0.017, 0.24, 1.91)).room(.56).pan(.56).during("28-32");
+
+// Pad: the empty room, wide and slow.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(2, 1.4, 0.88, 3.4).gate(1.08).hpf(180).lpf(1900).gain(0.15),
-).room(.6).pan(.52);
+    .adsr(1.7, 1.2, 0.88, 2.7).gate(1.06).hpf(180).lpf(2050)
+    .chorus(0.18).gain(0.15),
+).room(.6).pan(.5);
 
-// Sub: one held note every two bars, the floor of the pool.
+// Choir: a wordless "oo" that enters with the harp and stays through the break.
+const choir = hall(
+  chord(changes).voicing("close").anchor("c5").sound("voxOo")
+    .adsr(2, 1.3, 0.86, 2.8).gate(1.06).hpf(270).lpf(2350).gain(0.085),
+).room(.64).pan(.54).during("16-32");
+
+// Sub: one held root a bar, swelling gently; there is no bass guitar in this pool.
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@7 ~").sound("sub")
-    .adsr(0.4, 1, 0.9, 1.6).gate(1).velocity(".8 1").gain(0.22),
-  0.014, 0.16, 0.97).during("6-26");
+  chord(changes).rootNotes(2).struct("x@8").sound("sub")
+    .adsr(0.35, 0.9, 0.9, 1.3).gate(.98).velocity(".86 1 .9").gain(0.23),
+  0.013, 0.15, 0.97).during("8-32");
 
-// Bell: one note a bar in the middle section, high enough to hang over everything.
-const bell = hall(feel(
-  note(`<~ a5 ~ e6> <~ f5 ~ c6> <~ g5 ~ e6> <~ b5 ~ d5>`).during("12-26").sound("bell")
-    .gate(.25).release(2.2).hpf(1200).lpf(11500)
-    .velocity(".6 .75 .55 .7").gain(0.16),
-  0.024, 0.3, 1.73)).delay(.3).delaysync(3 / 4).delayfeedback(.42).room(.56).pan(.64);
+// Harp: a three-note answering figure in the gaps, late and high behind the piano.
+const harp = hall(feel(
+  chord(changes).voicing("rootless").anchor("e5").struct("<x ~ ~ x ~ x ~ ~>")
+    .arp("0 2 1").sound("harp").gate(.82).release(.6)
+    .hpf(360).lpf(11000).velocity("1 .8 .92").gain(0.2),
+  0.013, 0.19, 1.61)).delay(.24).delaysync(3 / 8).delayfeedback(.34)
+  .room(.48).pan(.63).during("16-24 28-32");
 
-// A glass note once every six bars, at the corners: the only bright thing.
-const glass = hall(feel(
-  note("<~!5 a6> <~!5 e6>").during("14-26").sound("glass")
-    .gate(.2).release(1.6).hpf(1700).lpf(13000).velocity(".4 .55").gain(0.1),
-  0.026, 0.34, 2.19)).delay(.36).delaysync(3 / 4).delayfeedback(.46).room(.58).pan(.74);
+// Brushed shaker and a rare rim, only in the last half: the water moving, not a kit.
+const pulse = feel(
+  stack(
+    sound("shaker*8").velocity(".32 .44 .35 .48 .36 .46 .38 .5")
+      .hpf(4200).lpf(13500).gain(0.12),
+    sound("<[~ ~ ~ ~ ~ ~ ~ rimclick] [~ ~ ~ ~ ~ ~ ~ ~]>")
+      .velocity(".5").hpf(900).lpf(7000).gain(0.19),
+  ),
+  0.011, 0.15, 1.47).pan(.44).room(.28).during("16-24 28-32");
 
+// Air: a quiet band above 6 kHz so the pool reads as soft air, not muffled.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7400)).lpf(12700)
-    .gain(perlin.seed(8).range(0.17, 0.26)),
-  0.03, 0.32, 2.87).pan(sine.slow(26).range(.4, .6));
+  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(13800)
+    .gain(perlin.seed(8).range(0.14, 0.21)),
+  0.03, 0.32, 2.87).pan(sine.slow(32).range(0.4, 0.6));
 
 export default song(
-  { title: "Empty Swimming Pool", bpm: 66, bars: 26, seed: 139, each: hall, master },
+  { title: "Empty Swimming Pool", bpm: 70, bars: 32, seed: 139, each: hall, master },
   {
-    grand,
+    grandArp,
     pad,
     air,
-    0.25: { sub },
-    0.4: { bell },
-    0.55: { glass },
+    0.25: { sub, melody },
+    0.4: { harp, choir },
+    0.55: { pulse, coda },
   },
 );

@@ -9,11 +9,11 @@
     "drone",
     "choir"
   ],
-  "durationSec": 103,
+  "durationSec": 137,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/harbour-fog.mp3",
-    "bytes": 1646592,
+    "bytes": 2195328,
     "format": "mp3"
   },
   "license": {

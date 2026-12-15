@@ -9,11 +9,11 @@
     "ostinato",
     "steady"
   ],
-  "durationSec": 115,
+  "durationSec": 111,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/steady-hands.mp3",
-    "bytes": 1843968,
+    "bytes": 1778688,
     "format": "mp3"
   },
   "license": {

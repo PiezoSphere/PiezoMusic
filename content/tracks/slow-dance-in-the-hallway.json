@@ -9,11 +9,11 @@
     "piano",
     "swing"
   ],
-  "durationSec": 98,
+  "durationSec": 126,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/slow-dance-in-the-hallway.mp3",
-    "bytes": 1571712,
+    "bytes": 2012544,
     "format": "mp3"
   },
   "license": {

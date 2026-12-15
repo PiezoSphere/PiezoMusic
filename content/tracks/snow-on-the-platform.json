@@ -9,11 +9,11 @@
     "bells",
     "winter"
   ],
-  "durationSec": 99,
+  "durationSec": 120,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/snow-on-the-platform.mp3",
-    "bytes": 1582080,
+    "bytes": 1920768,
     "format": "mp3"
   },
   "license": {

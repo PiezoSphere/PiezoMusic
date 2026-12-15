@@ -9,11 +9,11 @@
     "harp",
     "morning"
   ],
-  "durationSec": 96,
+  "durationSec": 114,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/two-cups-one-window.mp3",
-    "bytes": 1536768,
+    "bytes": 1819776,
     "format": "mp3"
   },
   "license": {

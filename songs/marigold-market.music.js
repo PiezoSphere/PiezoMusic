@@ -1,87 +1,182 @@
-// Marigold Market — festive, D major, 112 bpm, 48 bars (103 s).
+// Marigold Market — festive, D major, 116 bpm, 52 bars (107.6 s).
 //
-// Hand drums, a shaker that will not sit still, and a marimba hook that plays against the
-// beat instead of on it. The pattern is Euclidean (five hits in sixteen), so the bar never
-// quite lands where you expect. Bells arrive for the second half.
-// Sections: 0-8 drums and shaker, 8-20 marimba hook, 20-32 bells, 32-44 everything with
-// claps, 44-48 out on the drums.
-import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// A marigold stall at full volume. Toms, congas, rim, claps and a busy shaker drive a
+// straight-ahead market dance while a syncopated marimba hook (rest on the second 8th of
+// every bar) is answered by a kalimba countermelody. A walking bass moves root-fifth-
+// octave-fifth under the groove, brass stabs and a mid-register brass counter lift the
+// second half, and the middle drops to toms, congas, rim, marimba and kalimba before the
+// last full lift.
+// Sections: 0-6 toms, congas, rim and shaker intro, 6-12 groove, walking bass and keys,
+// 12-24 syncopated marimba hook with kalimba answers and claps, 24-36 brass stabs and
+// counter with bells, 36-42 breakdown (toms, congas, rim, marimba, kalimba, shaker and
+// riser into the lift; no kick or bass), 42-48 final lift, 48-52 outro on toms, congas,
+// rim and shaker.
+import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.swing(0.07, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.swing(0.035, 4).nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(2.2).roomlp(5000).roomdim(1900).roompredelay(0.02);
-const comp = { threshold: -19, ratio: 2.7, attack: 0.012, release: 0.15, makeup: 3.4 };
-const master = { gain: 2.5, ceiling: -2.6, compressor: comp };
+const hall = (p) => p.roomsize(1.9).roomlp(5200).roomdim(1900).roompredelay(0.017);
+const comp = { threshold: -18, ratio: 4, attack: 0.008, release: 0.12, makeup: 4.2 };
+const master = { gain: 2.45, ceiling: -3.8, compressor: comp };
 
-const changes = "<D6 Bm7 G6 A7>";
+// Six-bar progression in D major; 52 bars end on the A7 turnaround into D6.
+const changes = "<D6 Bm7 G6 A7 F#m7 Em7>";
+const open = curve([700, 1300, 2500, 3400, 2800, 2000]).slow(7);
 
-// Hand drums: a low tom on the pulse, a high one Euclidean, a conga-ish rim in the gaps.
-const low = feel(
-  stack(
-    sound("tom(5,16) ~").velocity(".9 .75 .85").hpf(60).lpf(3400).gain(0.4),
-    sound("bd ~ ~ bd ~").velocity("1 .8").lpf(2600).gain(0.26),
-  ),
-  0.006, 0.1, 1.21);
-const high = feel(
-  stack(
-    sound("ht(7,16)").velocity(".7 .85 .65").hpf(140).lpf(7200).gain(0.3),
-    sound("lt(3,8)").velocity(".6 .75").hpf(100).lpf(5200).gain(0.24),
-  ),
-  0.008, 0.12, 1.47).pan(.38).room(.2);
+// Shaker and high tick: a busy sixteenth shaker with a syncopated hh answer above 6 kHz.
 const shaker = feel(
   stack(
-    sound("[shaker ~ shaker shaker ~ shaker ~ shaker]*1").velocity(".6 .85 .5 .78")
-      .hpf(2900).lpf(15000).gain(0.32),
-    sound("[hh:2 hh:4 ~ hh:1 ~ hh:3 ~]*1").velocity(".3 .46 .38").hpf(6600).lpf(15800).gain(0.32),
+    sound("[shaker shaker ~ shaker shaker ~ shaker shaker ~ shaker shaker ~ shaker shaker ~]")
+      .velocity(".62 .84 .56 .8 .62 .86 .58 .82").hpf(2400).lpf(8600).gain(0.16),
+    sound("[hh:2 ~ hh:4 hh:1 ~ hh:3 ~ hh:2]").velocity(".32 .45 .36 .48 .34")
+      .hpf(6200).lpf(8400).gain(0.11),
   ),
-  0.01, 0.16, 1.61).pan(rand.seed(2.27).range(.58, .74)).room(.16);
+  0.01, 0.16, 1.61).pan(rand.seed(3.11).range(.58, .74)).room(.16);
 
-// Marimba: the hook, syncopated, four bars long.
-const marimba = hall(feel(
-  note(`<[d5 ~ f#5 a5 ~ f#5 d5 ~] [b4 ~ d5 f#5 ~ d5 b4 ~]
-  [g4 ~ b4 d5 ~ b4 g5 ~] [a4 ~ c#5 e5 ~ c#5 a5 ~]>`).during("8-48").sound("marimba")
-    .gate(.6).release(.25).hpf(330).lpf(9800)
-    .velocity("1 .85 .92 .8 .95 .85").gain(0.34),
-  0.008, 0.12, 1.73)).delay(.18).delaysync(3 / 8).delayfeedback(.24).room(.28).pan(.52);
-
-// Bells: short, high, and they double the hook's last note.
-const bells = hall(feel(
-  note("<~!5 d6 ~!2 a5> <~!5 f#5 ~!2 b5> <~!5 d6 ~!2 g5> <~!5 e5 ~!2 a5>").during("20-48")
-    .sound("bell").gate(.3).release(.7).hpf(1300).lpf(14500)
-    .velocity(".7 .9").gain(0.18),
-  0.01, 0.16, 2.19)).delay(.22).delaysync(3 / 8).delayfeedback(.28).room(.32).pan(.7);
-
-// Bass: root on one, fifth on the and-of-two, and a run into the next bar every fourth.
-const bass = feel(
-  chord(changes).rootNotes(2).struct("<x ~ ~ x ~ x ~ ~> <x ~ ~ x ~ x x ~>")
-    .sound("bass").gate(.7).adsr(0.006, 0.15, 0.42, 0.06)
-    .hpf(42).lpf(500).lpenv(1.6).velocity("1 .85 .9 .8").gain(0.3),
-  0.005, 0.08, 0.97).duck(0.24, 0.13);
-
-// Claps and rim: the crowd in the market, arriving last.
-const claps = feel(
+// Congas and low toms: a dancing sixteenth pattern under everything.
+const lowDrums = feel(
   stack(
-    sound("~ ~ cp ~ ~ cp@2 ~ ~").velocity("~ .8 ~ .85").hpf(600).lpf(9500).gain(0.24),
-    sound("<~ rim ~ rim>").velocity("~ .75 ~ .85").hpf(500).lpf(8600).gain(0.26),
+    sound("<lt ~ lt lt ~ ~ lt ~> <lt ~ ~ lt lt ~ lt ~>").velocity(".84 .98 .78 .9 .86")
+      .hpf(60).lpf(3900).gain(0.33),
+    sound("<cb ~ ~ cb cb ~ ~ cb> <cb ~ cb ~ ~ cb ~ ~>").velocity(".66 .8 .7 .82 .68")
+      .hpf(80).lpf(4500).gain(0.24),
   ),
-  0.01, 0.16, 2.53).pan(.56).room(.24).during("32-46");
+  0.006, 0.1, 1.39);
+const highDrums = feel(
+  stack(
+    sound("<mt ~ ht ~ ~ mt ht ~> <~ mt ~ ht mt ~ ~ ht>").velocity(".68 .86 .64 .8 .82 .66")
+      .hpf(150).lpf(7300).gain(0.26),
+    sound("<ht ~ ~ ~ ht ~ ~ ~> <~ ~ ht ~ ~ ~ ht ~>").velocity(".58 .76 .62")
+      .hpf(150).lpf(7500).gain(0.2),
+  ),
+  0.008, 0.12, 1.47).pan(.38).room(.18);
+
+// Rim: a busy syncopated clatter that stays through the breakdown and outro.
+const rim = feel(
+  sound("<rim ~ ~ rim ~ rim ~ ~> <~ rim ~ ~ rim ~ ~ rim>").velocity(".74 ~ ~ .8 ~ .86 ~ ~ .82")
+    .hpf(520).lpf(8200).gain(0.21),
+  0.01, 0.16, 2.71).pan(.56).room(.22);
+
+// Claps: on two and four, with a pick-up in the second bar, out of the breakdown.
+const claps = feel(
+  sound("<~ ~ cp ~ ~ ~ cp ~> <~ ~ cp ~ cp ~ cp ~>").velocity("~ ~ .9 ~ ~ ~ .94 ~ .88")
+    .hpf(600).lpf(9000).gain(0.28),
+  0.01, 0.16, 2.53).pan(.52).room(.2).during("12-36 42-48");
+
+// Kick: a clipped, bouncing market beat with soft bd pickups, out in the breakdown.
+const kick = feel(
+  stack(
+    sound("<kickSoft ~ kickSoft ~ kickSoft ~ ~ kickSoft> <kickSoft ~ ~ kickSoft ~ kickSoft ~ ~>")
+      .velocity("1 .86 .94 .9 .92 .84").lpf(3100).gain(0.6),
+    sound("<~ ~ ~ ~ ~ bd ~ ~> <~ ~ bd ~ ~ ~ ~ bd>").velocity("~ .66 ~ ~ .68 ~ .7")
+      .lpf(2300).gain(0.21),
+  ),
+  0.005, 0.08, 1.21).during("6-36 42-48");
+
+// Walking bass: root on one, fifth on two, octave on three, fifth on four; silent in the
+// breakdown.
+const bass = feel(
+  stack(
+    chord(changes).rootNotes(2).struct("<x ~ ~ ~ ~ ~ ~ ~> <x ~ ~ ~ x ~ ~ ~>"),
+    chord(changes).rootNotes(2).add(7).struct("<~ ~ x ~ ~ ~ x ~> <~ ~ x ~ ~ ~ x ~>"),
+    chord(changes).rootNotes(2).add(12).struct("<~ ~ ~ ~ x ~ ~ ~> <~ ~ ~ ~ ~ ~ ~ ~>"),
+  ).sound("bass").gate(.72).adsr(0.005, 0.13, 0.42, 0.05)
+    .hpf(40).lpf(open).lpenv(1.7).velocity("1 .86 .94 .82 .9").gain(0.38),
+  0.005, 0.08, 0.97).duck(0.45, 0.12).during("6-36 42-48");
+
+// Keys: warm sustained stabs on the off-beats, out of the breakdown and outro.
+const keys = hall(feel(
+  chord(changes).voicing("rootless").anchor("d5").struct("<x@3 ~ ~ x@3 ~ ~ x@2 ~> <~ x@2 ~ x@2 ~ ~ x@3 ~>")
+    .sound("keys").velocity(".78 1 .86 .9").hpf(280).lpf(6400).gain(0.19),
+  0.008, 0.12, 0.63)).room(.22).pan(.38).during("6-36 42-48");
+
+const pad = hall(
+  chord(changes).voicing("rootless").anchor("d4").sound("warmPad")
+    .adsr(0.45, 0.5, 0.75, 0.9).gate(1.05).hpf(240).lpf(2400).velocity(".8").gain(0.14),
+).room(.36).pan(.52).during("6-36 42-48");
+
+// Marimba: the six-bar syncopated hook. Each bar rests on the second 8th, then walks
+// through chord tones, passing neighbours and ninth colours into the next bar.
+const marimba = hall(feel(
+  note(`<[d5 ~ e5 f#5 ~ a5 f#5 e5] [b4 ~ d5 e5 ~ f#5 d5 c#5]
+  [g4 ~ a4 b4 ~ d5 b4 a4] [a4 ~ c#5 d5 ~ e5 c#5 b4]
+  [f#4 ~ a4 b4 ~ c#5 a4 g4] [e4 ~ g4 a4 ~ b4 g4 f#4]>`)
+    .during("12-36 42-48").sound("marimba").gate(.58).release(.22).hpf(320).lpf(7800)
+    .velocity("1 .8 .9 .78 .94 .86").gain(0.36),
+  0.008, 0.12, 1.73)).delay(.18).delaysync(3 / 8).delayfeedback(.24).room(.28).pan(.54);
+
+// Kalimba: the countermelody, answering on steps 1, 3, 4, 6 and 7 of every bar.
+const kalimba = hall(feel(
+  note(`<[~ a5 ~ b5 a5 ~ f#5 e5] [~ f#5 ~ g5 f#5 ~ d5 e5]
+  [~ b5 ~ c#6 b5 ~ a5 g5] [~ e5 ~ f#5 e5 ~ c#5 d5]
+  [~ c#5 ~ d5 c#5 ~ a4 b4] [~ b4 ~ c#5 b4 ~ g4 a4]>`)
+    .during("12-36 42-48").sound("kalimba").gate(.8).release(.32).hpf(360).lpf(6800)
+    .velocity("1 .8 .9 .76 .93 .86").gain(0.29),
+  0.009, 0.13, 2.19)).delay(.2).delaysync(3 / 8).delayfeedback(.28).room(.3).pan(.44);
+
+// Breakdown marimba: a descending six-bar answer, trading with the kalimba below.
+const breakMarimba = hall(feel(
+  note(`<[a5 ~ ~ f#5 e5 ~ ~ d5] [f#5 ~ ~ d5 c#5 ~ ~ b4]
+  [d5 ~ ~ b4 a4 ~ ~ g4] [e5 ~ ~ c#5 b4 ~ ~ a4]
+  [c#5 ~ ~ a4 g4 ~ ~ f#4] [b4 ~ ~ g4 f#4 ~ ~ e4]>`)
+    .during("36-42").sound("marimba").gate(.55).release(.22).hpf(320).lpf(9800)
+    .velocity("1 .8 .9 .78 .94 .86").gain(0.35),
+  0.008, 0.12, 2.41)).delay(.18).delaysync(3 / 8).delayfeedback(.24).room(.28).pan(.54);
+
+// Breakdown kalimba: a curling counter-figure answering the descending marimba.
+const breakKalimba = hall(feel(
+  note(`<[~ f#5 a5 ~ ~ f#5 e5 ~] [~ d5 f#5 ~ ~ d5 c#5 ~]
+  [~ b4 d5 ~ ~ b4 a4 ~] [~ c#5 e5 ~ ~ c#5 b4 ~]
+  [~ a4 c#5 ~ ~ a4 g4 ~] [~ g4 b4 ~ ~ g4 f#4 ~]>`)
+    .during("36-42").sound("kalimba").gate(.8).release(.32).hpf(360).lpf(6800)
+    .velocity("1 .8 .9 .76 .93 .86").gain(0.3),
+  0.009, 0.13, 2.53)).delay(.2).delaysync(3 / 8).delayfeedback(.28).room(.3).pan(.42);
+
+// Brass stabs: short chord punches on off-beats in the feature and final lift.
+const brass = hall(feel(
+  chord(changes).voicing("close").anchor("c5").struct(
+    "<~ x@2 ~ ~ x@2 ~ x@2 ~> <~ ~ x@2 ~ ~ x@2 x@2 ~>")
+    .sound("brassChord").adsr(0.008, 0.18, 0.3, 0.12).gate(.58)
+    .hpf(420).lpf(6500).velocity(".8 .98 .86").gain(0.17),
+  0.006, 0.1, 1.31)).duck(0.34, 0.1).room(.26).pan(.6).during("24-36 42-48");
+
+// Brass counter: a six-bar mid-register melody with rests and passing notes.
+const counter = hall(feel(
+  note(`<[a5@2 ~ f#5 e5 ~ f#5 a5 ~] [f#5@2 ~ d5 e5 ~ d5 c#5 ~]
+  [b5@2 ~ a5 g5 ~ d5 e5 ~] [e5@2 ~ c#5 b4 ~ c#5 e5 ~]
+  [c#5@2 ~ a4 b4 ~ a4 g4 ~] [b4@2 ~ g4 a4 ~ b4 d5 ~]>`)
+    .during("24-36 42-48").transpose(-12).sound("brassChord").gate(.82).release(.18)
+    .adsr(0.04, 0.25, 0.55, 0.2).hpf(430).lpf(6200)
+    .velocity("1 .84 .9 .86 .94 .88").gain(0.18),
+  0.007, 0.11, 2.31)).delay(.16).delaysync(3 / 8).delayfeedback(.2).room(.3).pan(.48);
+
+// Bells: bright six-bar corner answers from across the market.
+const bells = feel(
+  note(`<[~ ~ [a5 d6] ~ ~ ~ [f#6 d6] ~] [~ ~ [b5 f#6] ~ ~ [d6 a5] ~ ~]
+  [~ ~ [d6 g6] ~ ~ ~ [b5 d6] ~] [~ ~ [c#6 e6] ~ ~ [a5 c#6] ~ ~]
+  [~ ~ [c#6 f#6] ~ ~ ~ [a5 c#6] ~] [~ ~ [b5 e6] ~ ~ [g5 b5] ~ ~]>`)
+    .during("24-36 42-48").sound("bell").gate(.35).release(.85).hpf(1300).lpf(8400)
+    .velocity(".72 .92 .78 .95 .74 .88").gain(0.12),
+  0.012, 0.18, 2.41).delay(.24).delaysync(3 / 8).delayfeedback(.3).room(.34).pan(.68);
+
+const riser = sound("<~!5 white*7>").hpf(saw.exp(700, 9500)).gain(0.15)
+  .during("10-12 40-42 46-48").pan(.5).room(.18);
+const crash = feel(
+  sound("<crash!4 ~> <~ crash!2>").velocity(".7").hpf(1700).lpf(8600).gain(0.09),
+  0.02, 0.2, 2.63).room(.4).pan(.62).during("12-13 24-25 42-43");
 
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6200, 7200)).lpf(15000)
-    .gain(perlin.seed(8).range(0.055, 0.085)),
-  0.02, 0.2, 2.87).pan(sine.slow(11).range(.4, .6));
+  sound("white*5").hpf(perlin.seed(9).range(6400, 7400)).lpf(8800)
+    .gain(perlin.seed(10).range(0.026, 0.04)),
+  0.02, 0.2, 2.87).pan(sine.slow(11).range(.42, .58));
 
 export default song(
-  { title: "Marigold Market", bpm: 112, bars: 48, seed: 181, each: hall, master },
+  { title: "Marigold Market", bpm: 116, bars: 52, seed: 181, each: hall, master },
   {
-    low,
-    high,
-    shaker,
-    bass,
-    air,
-    0.25: { marimba },
-    0.4: { bells },
-    0.55: { claps },
+    shaker, rim, lowDrums, highDrums, claps, kick,
+    bass, keys, pad,
+    marimba, kalimba, breakMarimba, breakKalimba,
+    brass, counter, bells, riser, crash, air,
   },
 );

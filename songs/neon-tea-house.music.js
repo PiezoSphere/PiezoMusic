@@ -1,114 +1,170 @@
-// Neon Tea House — chill, D minor, 76 bpm, 32 bars (101 s).
+// Neon Tea House — chill, D minor, 76 bpm, 40 bars (126.3 s).
 //
-// Slow ambient: a warm pad, a plucked arpeggio that orbits it, a sub bass breathing on the
-// bar line, and a kalimba tune that arrives late. No kit: a soft heartbeat kick, a shaker,
-// and a gong at the two big corners.
-// Sections: 0-8 pad and sub, 8-16 the arpeggio, 16-24 kalimba and the heartbeat,
-// 24-32 everything, thinning out.
-import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// Late-night trip-hop in D minor at a half-time 76 bpm: a four-bar pad-and-sub intro, a
+// 16-bar kalimba hook with rests (hook A 4-12, hook B 12-20 with vibraphone answers), a
+// stripped no-kick break at 20-28 (pad, glass, gong and swell only), the full groove at
+// 28-36 and a pad/glass/air outro at 36-40. A plucked bass syncopates against a held sub, a bright pluck
+// arpeggio and glass accents sit above 6 kHz, and rimclick, sparse hat, shaker and air
+// mark the space instead of a busy kit.
+// Sections: 0-4 pad/sub/body/glass/air intro, 4-12 hook A (kalimba, plucked bass,
+// rim/hat/shaker/air, arp, no kick), 12-20 hook B (vibes answers, soft half-time kick
+// enters), 20-28 no-kick stripped break (pad, glass, gong and swell only; no
+// sub/bass/arp/body/drums/hat), 28-36 full groove (hook + vibes + kick + arp + bass +
+// hat/shaker/air), 36-40 pad/body/glass/air outro (no bass/arp/hook/vibes/sub/drums;
+// gong downbeat).
+import { chord, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
-  p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
+  p.nudge(rand.seed(o + 0.17).range(0, t)).accent(rand.seed(o + 0.71).range(1 - v, 1));
 
-const hall = (p) =>
-  p.roomsize(4.2).roomlp(3800).roomdim(1000).roompredelay(0.035);
-const comp = { threshold: -20, ratio: 1.9, attack: 0.04, release: 0.3, makeup: 3 };
-const master = { gain: 1.85, ceiling: -1.5, compressor: comp };
+const hall = (p) => p.roomsize(3.4).roomlp(4000).roomdim(1200).roompredelay(0.03);
+const comp = { threshold: -19, ratio: 2.9, attack: 0.018, release: 0.2, makeup: 3.5 };
+const master = { gain: 2.95, ceiling: -2.4, compressor: comp };
 
-// D minor with a Bb borrowed from the relative major: two bars each, eight times round.
-const changes = "<Dm9 Bbmaj7 Gm9 A7sus4>";
-const hold = "0-8 24-32";
-const middle = "8-24";
+// D minor, one chord a bar, ten bars round: the late-night changes.
+const changes = "<Dm9 Bbmaj7 Gm9 A7sus4 Fmaj7 Cmaj7 Gm9 A7 Dm9 A7sus4>";
+const kickWindow = "12-20 28-36";
+const grooveWindow = "4-20 28-36";
 
-// Pad: the harmony, wide and slow, its filter opening across the loop and closing again.
+// Pad: the room's neon haze, wide and slow, its filter breathing across the loop.
 const pad = hall(
-  chord(changes).voicing().anchor("c5").sound("supersaw").unison(7).detune(0.2)
-    .spread(0.95).adsr(1.2, 0.8, 0.85, 2.2).gate(1.05).hpf(300)
-    .lpf(sine.slow(32).exp(1300, 4600)).phaser(0.09, 0.35, 900, 500).chorus(0.3)
-    .gain(0.2),
-).room(.5).pan(.5);
+  chord(changes).voicing("rootless").anchor("c5").sound("pad")
+    .adsr(0.9, 0.8, 0.85, 1.8).gate(1.05).hpf(260)
+    .lpf(sine.slow(40).exp(1800, 5200)).chorus(0.3).gain(0.18),
+).room(.48).pan(.5);
 
-// Warm body an octave under the pad's top: the sound of the room, not the notes.
+// Body: a warm pad an octave below the top, the room around the notes.
 const body = hall(
-  chord(changes).voicing("close").anchor("c4").sound("warmPad").adsr(1.6, 1, 0.9, 2.4)
-    .gate(1.05).lpf(2400).hpf(160).gain(0.12),
-).room(.42).pan(.58).during("8-32");
+  chord(changes).voicing("close").anchor("c4").sound("warmPad")
+    .adsr(1.1, 1, 0.9, 2).gate(1.05).lpf(3100).hpf(210).gain(0.085),
+).room(.4).pan(.58).during("0-20 28-40");
 
-// Sub: the root, held; it swells rather than pumps.
+// Sub: the root, held and swelling rather than pumping.
 const sub = feel(
-  chord(changes).rootNotes(1).struct("x@3 ~ x@2").sound("sub")
-    .adsr(0.06, 0.4, 0.9, 0.5).gate(1).gain(0.28),
-  0.01, 0.12, 0.97).duck(0.18, 0.3);
+  chord(changes).rootNotes(2).struct("x@6 ~").sound("sub")
+    .adsr(0.06, 0.4, 0.9, 0.6).gate(1).gain(0.17),
+  0.01, 0.12, 0.97).duck(0.2, 0.3).during("0-20 28-36");
 
-// Arpeggio: the voicing spread over the bar, in the middle of the stereo field, echoed
-// onto a dotted eighth so the repeats land between the notes.
-const arp = hall(
-  feel(note(`<[d4 f4 a4 c5 d5 c5 a4 f4]>`).during(middle)
-    .sound("pluck").gate(0.6).release(0.3).hpf(340).lpf(6500)
-    .velocity("1 .55 .7 .5 .85 .5 .65 .5").gain(0.42),
-  0.012, 0.2, 1.31)).delay(.3).delaysync(3 / 8).delayfeedback(.42).room(.4).pan(.42);
+// Plucked bass: short offbeat root plucks that answer the sub, keeping the break moving.
+const bass = feel(
+  chord(changes).rootNotes(2).struct("<[~ x ~ x ~ ~ x ~] [~ x ~ x ~ x ~ ~]>")
+    .sound("bass").gate(0.42).adsr(0.005, 0.1, 0.3, 0.05)
+    .hpf(36).lpf(perlin.seed(4).range(380, 560)).lpenv(1.5)
+    .velocity("1 .8 .9 .84 .92 .86").gain(0.28),
+  0.008, 0.12, 0.97).duck(0.3, 0.18).during("4-20 28-36");
 
-// A second, slower arpeggio from the other side in the last third.
-const arp2 = hall(
-  feel(note("<[a4 d5 f5 a5 f5 d5]>*2").during("24-32")
-    .sound("glass").velocity(".8 .5 .65 .45 .6 .5").hpf(700).lpf(9000).gain(0.24),
-  0.014, 0.24, 1.67)).delay(.26).delaysync(3 / 4).delayfeedback(.36).room(.46)
-  .pan(.66);
+// Arpeggio: the rootless voicing spread over the bar, climbing and coming back down.
+const arp = hall(feel(
+  chord(changes).voicing("rootless").anchor("c5")
+    .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>")
+    .arp("0 2 1 3 2 1 2 0").sound("pluck")
+    .gate(0.55).release(0.24).hpf(440).lpf(10500)
+    .velocity("1 .55 .7 .5 .86 .55 .66 .5").gain(0.20),
+  0.012, 0.18, 1.31)).delay(.3).delaysync(3 / 8).delayfeedback(.36).room(.38)
+  .pan(.4).during("4-20 28-36");
 
-// Sparkle: a high glass note now and then, the only bright thing in the mix.
-const sparkle = hall(
-  feel(note(`<~ a5 ~ d6 ~ f6 ~ ~> <~ c6 ~ a5 ~ d6 ~ e6>`).during("8-32")
-    .sound("glass").gate(0.5).release(0.8).hpf(1400).lpf(11000)
-    .velocity(".7 .9 .6 .8").gain(0.2),
-  0.02, 0.3, 2.47)).delay(.34).delaysync(3 / 8).delayfeedback(.45).room(.5)
-  .pan(.7);
+// Kalimba hook: sixteen bars with rests, hook A then hook B.
+const hook = hall(feel(
+  note(`<[~ d5 g5 ~ bb5 ~ g5 ~]
+    [~ e5 a5 ~ g5 e5 ~ ~]
+    [d5 f5 a5 ~ f5 ~ d5 ~]
+    [~ a4 d5 ~ e5 ~ a4 ~]
+    [a4 c5 d5 ~ f5 ~ d5 ~]
+    [c5 e5 g5 ~ e5 ~ c5 ~]
+    [bb4 d5 g5 ~ f5 d5 ~ ~]
+    [a4 e5 ~ d5 c5 a4 ~ ~]
+    [d5 f5 a5 ~ f5 ~ d5 ~]
+    [a4 d5 e5 ~ d5 ~ a4 ~]
+    [f5 a5 ~ g5 f5 d5 ~ ~]
+    [bb4 d5 f5 ~ g5 f5 d5 ~]
+    [~ d5 g5 ~ bb5 ~ g5 ~]
+    [~ e5 a5 ~ g5 e5 ~ ~]
+    [a5 ~ c6 ~ a5 f5 ~ ~]
+    [g5 ~ e5 c5 ~ d5 e5 ~]>`).during("4-20 28-36")
+    .sound("kalimba").gate(0.88).release(0.4).hpf(480).lpf(11500)
+    .velocity("1 .82 .92 .78 .9").gain(0.38),
+  0.014, 0.16, 2.19)).delay(.22).delaysync(3 / 8).delayfeedback(.3)
+  .room(.42).pan(.56);
 
-// Kalimba: a four-note phrase, played twice, that answers itself an octave down.
-const tune = hall(
-  feel(note(`<[d5@2 f5@2 e5 a4@3] [~ g4 a4 d5@4] [bb4@2 d5@2 c5 g4@3]
-    [a4@6 ~@2]>`).during("16-32")
-    .sound("kalimba").gate(0.9).release(0.4).hpf(420).lpf(8000)
-    .velocity("1 .8 .9 .7").gain(0.36),
-  0.014, 0.16, 2.19)).delay(.2).delaysync(3 / 8).delayfeedback(.3).room(.44).pan(.56);
+// Vibraphone answers: high, sparse answers to hook B and the full groove.
+const vibes = hall(feel(
+  note(`<[~ ~ d6 ~ a5 ~ ~ f6]
+    [~ ~ f6 ~ d6 ~ ~ a5]
+    [~ ~ g5 ~ d6 ~ ~ bb5]
+    [~ ~ d6 ~ a5 ~ ~ e6]
+    [~ ~ a5 ~ f6 ~ ~ c6]
+    [~ ~ g5 ~ e6 ~ ~ c6]
+    [~ ~ d6 ~ bb5 ~ ~ g5]
+    [~ ~ a5 ~ e6 ~ ~ d6]>`).during("12-20 28-36")
+    .sound("vibraphone").gate(.75).release(.5).hpf(560).lpf(13500)
+    .velocity(".8 .95 .7 .85").gain(0.23),
+  0.016, 0.22, 2.53)).delay(.3).delaysync(3 / 8).delayfeedback(.4)
+  .room(.46).pan(.66);
 
-// Heartbeat: a kick on the one, twice a bar at the corners, and a shaker drifting.
-const pulse = feel(
+// Sparkle: sparse glass accents, the brightest thing in the mix.
+const glass = hall(feel(
+  note(`<[~ ~ d6 ~ a5 ~ f6 ~]
+    [~ ~ bb5 ~ d6 ~ a5 ~]
+    [~ ~ c6 ~ g5 ~ e6 ~]
+    [~ ~ a5 ~ d6 ~ f6 ~]>`).during("0-40")
+    .sound("glass").gate(.5).release(.8).hpf(1900).lpf(14500)
+    .velocity(".7 .9 .6 .8").gain(0.17),
+  0.02, 0.3, 2.47)).delay(.34).delaysync(3 / 8).delayfeedback(.44).room(.5)
+  .pan(.72);
+
+// Half-time kit: soft kick on one and the and-of-three, rim on three, bright hat.
+const kick = feel(
   stack(
-    sound("<kickSoft@3 ~@3>").lpf(1600).velocity("1 .8").gain(0.36),
-    sound("[~ ~ kickSoft@2 ~]*1").lpf(1400).velocity(".6").gain(0.3),
+    sound("<[kickSoft ~ ~ ~ ~ ~ kickSoft ~] [kickSoft ~ ~ ~ ~ ~ ~ ~]>")
+      .lpf(2000).velocity("1 .72 .8 .66").gain(0.38),
+    sound("[~ ~ kickSoft@2 ~ ~ ~ ~ ~]*1").lpf(1300).velocity(".55").gain(0.22),
   ),
-  0.008, 0.12, 1.21).during("8-32");
-const shaker = feel(
+  0.009, 0.14, 1.21).during(kickWindow);
+
+const rim = feel(
+  sound("<[~ ~ ~ rimclick ~ ~ ~ rimclick] [~ ~ ~ rimclick ~ ~ ~ ~]>")
+    .velocity("~ .9 ~ .82 ~ .88 ~ .78").hpf(450).lpf(9500).gain(0.46),
+  0.012, 0.18, 1.47).pan(.44).room(.22).during(grooveWindow);
+
+// Hat and air above 6 kHz.
+const hat = feel(
   stack(
-    sound("[~ shaker ~ shaker ~ shaker ~ ~]*1").velocity(".5 .8 .55 .7 .45 .75")
-      .hpf(2000).lpf(13000).gain(0.55),
-    // A quiet eighth-note tick far up: presence on a phone speaker, not a beat.
-    sound("[hh:4 hh:2]*4").velocity(".4 .58").hpf(6300).lpf(15600).gain(0.42),
+    sound("<[hh:1 ~ ~ hh:3 ~ hh:2 ~ hh:4] [~ hh:2 ~ hh:1 hh:4 ~ hh:3 ~]>")
+      .velocity(".3 .44 .32 .46 .28 .42 .34 .48").hpf(6800).lpf(15800).gain(0.44),
+    sound("<[shaker ~ shaker shaker ~ shaker ~ shaker] [shaker shaker ~ shaker ~ shaker shaker ~]>")
+      .velocity(".55 .78 .5 .74 .58 .8 .52 .76").hpf(3200).lpf(14000).gain(0.17),
+    sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(14500)
+      .gain(perlin.seed(8).range(0.048, 0.075)),
+    sound("pink*4").hpf(perlin.seed(3).range(3200, 5600)).lpf(15000)
+      .gain(perlin.seed(4).range(0.035, 0.07)),
   ),
-  0.02, 0.3, 1.53).pan(rand.seed(2.61).range(.6, .74)).room(.3).during("8-32");
+  0.022, 0.28, 1.61).pan(rand.seed(2.61).range(.58, .74)).room(.24)
+  .during(grooveWindow);
 
-// Corners: a gong at bar 8 and 24, a cymbal swell into the last section.
-const gong = sound("<~!7 gong>").hpf(90).lpf(5200).gain(0.16).room(.55).pan(.5);
-const swell = sound("<~!7 cymbalSwell>").hpf(1200).gain(0.1).room(.6).pan(.62)
-  .during("16-24");
-
-// Air: a slow pink wash and a whisper of crackle, so the quiet bars still move.
+// Air: a quiet high noise bed outside the break, the room's neon hum above 6 kHz.
 const air = feel(
-  stack(
-    sound("pink*4").hpf(perlin.seed(3).range(2600, 5200)).lpf(13000)
-      .gain(perlin.seed(4).range(0.03, 0.08)),
-    sound("[~ ~ crackle ~]*1").hpf(1400).lpf(9000).gain(0.16),
-  ),
-  0.04, 0.4, 2.71).pan(sine.slow(16).range(.3, .7));
+  sound("white*4").hpf(perlin.seed(11).range(6400, 7600)).lpf(14500)
+    .gain(perlin.seed(12).range(0.025, 0.047)),
+  0.024, 0.32, 2.87).pan(sine.slow(16).range(.38, .62))
+  .during("0-20 28-40");
+
+// Corners: a gong on the intro, break and outro downbeats, and a cymbal swell into the lift.
+const gong = feel(
+  sound("<gong!7 ~>").hpf(90).lpf(7000).gain(0.13),
+  0.02, 0.2, 2.19).room(.55).pan(.5).during("0-1 20-21 36-37");
+const swell = sound("<~!7 cymbalSwell>").hpf(1200).gain(0.08).room(.6).pan(.62)
+  .during("27-28");
 
 export default song(
-  { title: "Neon Tea House", bpm: 76, bars: 32, seed: 33, each: hall, master },
+  { title: "Neon Tea House", bpm: 76, bars: 40, seed: 33, each: hall, master },
   {
     pad,
+    body,
     sub,
     air,
-    0.25: { arp, body, sparkle },
-    0.4: { pulse, tune, gong },
-    0.55: { arp2, shaker, swell },
+    hat,
+    0.25: { arp, glass, bass, rim },
+    0.4: { hook, gong },
+    0.55: { kick, vibes, swell },
   },
 );

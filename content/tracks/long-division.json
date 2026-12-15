@@ -9,11 +9,11 @@
     "modal",
     "steady"
   ],
-  "durationSec": 104,
+  "durationSec": 126,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/long-division.mp3",
-    "bytes": 1670400,
+    "bytes": 2012544,
     "format": "mp3"
   },
   "license": {

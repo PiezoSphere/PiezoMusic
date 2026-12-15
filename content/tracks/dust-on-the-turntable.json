@@ -9,11 +9,11 @@
     "vibraphone",
     "crackle"
   ],
-  "durationSec": 97,
+  "durationSec": 143,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/dust-on-the-turntable.mp3",
-    "bytes": 1557888,
+    "bytes": 2284032,
     "format": "mp3"
   },
   "license": {

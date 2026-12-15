@@ -9,11 +9,11 @@
     "ostinato",
     "pad"
   ],
-  "durationSec": 115,
+  "durationSec": 125,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/graph-paper-sky.mp3",
-    "bytes": 1847040,
+    "bytes": 2004480,
     "format": "mp3"
   },
   "license": {

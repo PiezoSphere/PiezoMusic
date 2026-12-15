@@ -1,61 +1,95 @@
-// Postcard Never Sent — sad, B minor, 72 bpm, 29 bars (97 s).
+// Postcard Never Sent — sad, B minor, 72 bpm, 36 bars (120.0 s).
 //
-// Written but never posted: a grand playing a slow two-bar phrase, a harp that answers with
-// the same shape higher and quieter, and a sub that only arrives for the last third. The
-// reverb is long enough that the phrase keeps sounding after the piano has stopped.
-// Sections: 0-8 grand and pad, 8-16 the harp answer, 16-26 the sub and the phrase together,
-// 26-29 out on the pad.
+// A postcard written and never posted: the grand rolls six-note waltz-like broken chords
+// (three pairs to the bar), the concert harp carries the wistful recurring falling motif,
+// and the vibraphone answers high above it. A warm pad is the paper, a subtle bass lilt and
+// a soft brush kit keep time, and the three bars before the reprise drop every drum. The
+// twelve-bar progression turns Bm9, G6, D/F#, A7sus4, Em9, F#7sus4, a passing C#m7b5 and
+// F#7, then comes around three times (36 bars).
+// Sections: 0-12 prelude and stanza A (waltz grand arpeggios, pad, air; the harp motif
+// enters at 4); 12-30 full waltz (vibes counter, subtle bass and brush enter at 12);
+// 30-33 no-drums break (grand, pad, harp, vibes; no bass or percussion); 33-36 reprise and
+// tail (bass and brush return).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(5.7).roomlp(3300).roomdim(880).roompredelay(0.052);
-const comp = { threshold: -26, ratio: 1.9, attack: 0.05, release: 0.4, makeup: 3.5 };
+const hall = (p) => p.roomsize(4.9).roomlp(3700).roomdim(1000).roompredelay(0.045);
+const comp = { threshold: -22, ratio: 2.5, attack: 0.03, release: 0.3, makeup: 3.3 };
 const master = { gain: 3.05, ceiling: -2.6, compressor: comp };
 
-const changes = "<Bm9 Gmaj7!2 Dmaj9 A7sus4>";
+// B minor, twelve bars: i, VI, III, VIIsus4, iv, Vsus4, i, bVI, iv, iiø, Vsus4, V.
+const changes =
+  "<Bm9 G6 D/F# A7sus4 Em9 F#7sus4 Bm9 Gmaj7 Em9 C#m7b5 F#7sus4 F#7>";
 
-const grand = hall(feel(
-  note(`<[~ f#4 b3@2] [~@2 d4 f#4@2] [~@2 b4 f#4@2] [~@2 a4 e4@2]>`)
-    .sound("grand").gate(1).release(1.25).hpf(180).lpf(6200)
-    .velocity("1 .82 .9").gain(0.37),
-  0.02, 0.26, 0.31)).room(.55).pan(.46);
+// Grand: six rolling notes a bar in three pairs, a lilting waltz inside four-four.
+const grandArp = hall(feel(
+  chord(changes).voicing("rootless").anchor("c5").struct("[x x x x x x]")
+    .arp("0 2 1 3 2 1").sound("grand").gate(.88).release(.6)
+    .hpf(170).lpf(6200).velocity("1 .74 .88 .78 .92 .76").gain(0.26),
+  0.014, 0.2, 0.31)).room(.52).pan(.44);
 
+// Harp: the recurring twelve-bar postcard melody; bars 4 and 8 carry the falling sigh motif.
+const harp = hall(feel(
+  note(`<[f#5@2 b5 c#6 b5 a5] [g5@2 b5 d6 b5 a5]
+  [f#5@2 a5 b5 a5 g5] [e5@2 a5 b5 a5 g5]
+  [b5 a5 g5 f#5 e5@2] [c#5@2 f#5 g5 f#5 e5]
+  [d5@2 f#5 b5 a5 f#5] [b4@2 d5 g5 b5 a5]
+  [e5 g5 b5 a5 g5@2] [c#5@2 e5 g5 f#5 e5]
+  [f#5@2 b5 c#6 b5 a5] [e5 c#5 a4 c#5 f#4@2]>`)
+    .sound("harp").gate(.92).release(.9).hpf(260).lpf(10500)
+    .velocity("1 .78 .9 .72 .94 .8 .86 .74").gain(0.32),
+  0.016, 0.23, 1.31)).delay(.26).delaysync(3 / 8).delayfeedback(.34)
+  .room(.54).pan(.56).during("4-36");
+
+// Pad: the card and the light on it, warm and slow behind everything.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(1.9, 1.4, 0.88, 3.2).gate(1.08).hpf(178).lpf(1820).gain(0.16),
-).room(.6).pan(.54);
+    .adsr(1.5, 1.15, 0.88, 2.5).gate(1.06).hpf(180).lpf(2150)
+    .chorus(0.2).gain(0.16),
+).room(.6).pan(.5);
 
-// Harp: the same shape as the piano, an octave up and half a bar behind.
-const harp = hall(feel(
-  note(`<[~ f#5 b4@2] [~@2 d5 f#5@2] [~@2 b5 f#5@2] [~@2 a5 e5@2]>`).during("8-27")
-    .sound("harp").gate(.85).release(1).hpf(340).lpf(10800)
-    .velocity(".85 1 .9").gain(0.28),
-  0.022, 0.28, 1.31)).delay(.3).delaysync(3 / 8).delayfeedback(.4).room(.54).pan(.62);
+// Vibes: a sparse high four-bar counter, two notes at a time above the harp.
+const vibes = hall(feel(
+  note(`<[~ f#6@2 ~ d6@2] [~ b5@2 ~ e6@2]
+  [~ a6@2 ~ f#6@2] [~ d6@2 ~ a5@2]>`)
+    .sound("vibraphone").gate(.9).release(1.7).hpf(320).lpf(10400)
+    .velocity(".78 1 .86 .72").gain(0.22),
+  0.021, 0.27, 1.73)).delay(.28).delaysync(3 / 8).delayfeedback(.38)
+  .room(.54).pan(.64).during("12-36");
 
-const sub = feel(
-  chord(changes).rootNotes(2).struct("x@7 ~").sound("sub")
-    .adsr(0.5, 1.2, 0.9, 1.8).gate(1).velocity(".8 1").gain(0.21),
-  0.016, 0.18, 0.97).during("16-29");
+// Subtle bass: a three-note waltz lilt, never busy, silent in the break.
+const bass = feel(
+  chord(changes).rootNotes(2).struct("x ~ x ~ ~ x").sound("bass")
+    .gate(.66).adsr(0.01, 0.22, 0.55, 0.1).hpf(38).lpf(510).lpenv(1.2)
+    .velocity("1 .84 .92").gain(0.19),
+  0.01, 0.13, 0.97).duck(0.3, 0.18).during("12-30 33-36");
 
-const bell = hall(feel(
-  note("<~!9 f#5> <~!9 b5>").during("18-29").sound("bell")
-    .gate(.2).release(2.2).hpf(1280).lpf(11300).velocity(".45 .6").gain(0.12),
-  0.026, 0.32, 1.73)).delay(.34).delaysync(3 / 4).delayfeedback(.46).room(.58).pan(.7);
+// Three soft brush hits a bar: a waltz kick, an offbeat shaker and a rare rim.
+const pulse = feel(
+  stack(
+    sound("<kickSoft ~ ~ ~ kickSoft ~>").velocity(".78 .62").lpf(1700).gain(0.25),
+    sound("<~ shaker ~ shaker ~ shaker>").velocity(".38 .46 .42")
+      .hpf(3900).lpf(14200).gain(0.13),
+    sound("<[~ ~ rimclick ~ ~ ~] [~ ~ ~ ~ ~ ~]>").velocity(".46")
+      .hpf(850).lpf(7200).gain(0.19),
+  ),
+  0.011, 0.14, 1.47).pan(.48).room(.26).during("12-30 33-36");
 
+// Air: a quiet band above 6 kHz.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7450)).lpf(12600)
-    .gain(perlin.seed(8).range(0.19, 0.28)),
-  0.03, 0.32, 2.87).pan(sine.slow(26).range(.4, .6));
+  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(13800)
+    .gain(perlin.seed(8).range(0.14, 0.21)),
+  0.03, 0.32, 2.87).pan(sine.slow(36).range(0.4, 0.6));
 
 export default song(
-  { title: "Postcard Never Sent", bpm: 72, bars: 29, seed: 157, each: hall, master },
+  { title: "Postcard Never Sent", bpm: 72, bars: 36, seed: 157, each: hall, master },
   {
-    grand,
+    grandArp,
     pad,
     air,
-    0.25: { harp },
-    0.4: { sub, bell },
+    0.25: { bass, vibes },
+    0.4: { harp, pulse },
   },
 );

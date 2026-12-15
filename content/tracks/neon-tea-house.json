@@ -9,11 +9,11 @@
     "night",
     "glass"
   ],
-  "durationSec": 101,
+  "durationSec": 126,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/neon-tea-house.mp3",
-    "bytes": 1617792,
+    "bytes": 2022144,
     "format": "mp3"
   },
   "license": {

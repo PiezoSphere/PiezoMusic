@@ -1,69 +1,109 @@
-// Snow on the Platform — sad, D minor, 68 bpm, 28 bars (99 s).
+// Snow on the Platform — sad, D minor, 68 bpm, 34 bars (120.0 s).
 //
-// A station at night, nobody on it: a grand with the sustain pedal down, a single high bell
-// every other bar, a pad that sounds like cold air, and a sub you feel rather than hear.
-// The middle section is piano alone with the reverb doing the work.
-// Sections: 0-8 grand and pad, 8-16 bell and sub, 16-24 the phrase twice, 24-28 out.
-import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+// The last train has gone: slow quarter-note grand broken chords, a falling right-hand
+// melody built on wide descending steps (sevenths and fourths falling into long notes),
+// cold bells and glass like light on the rails, a low warm pad and sub, and almost no
+// percussion at all — one soft rim every other bar. The seventeen-bar progression turns
+// Dm, DmM7, Dm7, Bbmaj7, Gm9, A7sus4, A7/C#, Dm, Fmaj7, Bm7b5, Em7b5, A7b9, Bbmaj7,
+// Gm/Bb, Asus4, A7 and Dm, then comes around twice (34 bars).
+// Sections: 0-5 cold open (slow grand broken chords, pad, air); 5-9 first fall (falling
+// grand melody and sub enter); 9-17 bell joins the first fall; 17-22 glass counter (bass and
+// sparse rim enter); 22-26 quiet platform break (grand, pad, sub, bell, glass; no melody,
+// bass or percussion); 26-34 final fall and tail (melody, bass and rim return).
+import { chord, note, perlin, rand, sine, song, sound } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
 
-const hall = (p) => p.roomsize(5.9).roomlp(3200).roomdim(850).roompredelay(0.055);
-const comp = { threshold: -26, ratio: 1.9, attack: 0.05, release: 0.42, makeup: 3.5 };
+const hall = (p) => p.roomsize(5.6).roomlp(3300).roomdim(920).roompredelay(0.054);
+const comp = { threshold: -22, ratio: 2.4, attack: 0.032, release: 0.33, makeup: 3.3 };
 const master = { gain: 3.05, ceiling: -2.6, compressor: comp };
 
-// D minor, one chord a bar, the last chord a suspension that never lifts.
-const changes = "<Dm9 Bbmaj7 Gm9 A7sus4>";
+// D minor, seventeen bars: i, i(maj7), i7, bVI, iv, Vsus4, V7/C#, i, III, iiø, iiø,
+// V7b9, bVI, iv6, Vsus4, V7, i.
+const changes =
+  "<Dm DmM7 Dm7 Bbmaj7 Gm9 A7sus4 A7/C# Dm Fmaj7 Bm7b5 Em7b5 A7b9 " +
+  "Bbmaj7 Gm/Bb Asus4 A7 Dm>";
 
-const grand = hall(feel(
-  chord(changes).voicing("rootless").anchor("c5").struct("<x@3 ~ x@2 x@3>")
-    .arp("0 2 1 3").sound("grand").gate(1).release(1.2)
-    .hpf(170).lpf(6000).velocity("1 .8 .85").gain(0.36),
-  0.018, 0.24, 0.31)).room(.56).pan(.46);
+// Grand, left hand: four slow quarter-note broken-chord tones a bar, ringing under the tune.
+const grandArp = hall(feel(
+  chord(changes).voicing("rootless").anchor("c5").struct("[x ~ x ~ x ~ x ~]")
+    .arp("0 1 2 3").sound("grand").gate(.96).release(.85)
+    .hpf(165).lpf(5800).velocity("1 .76 .88 .8").gain(0.28),
+  0.016, 0.22, 0.31)).room(.54).pan(.44);
 
+// Grand, right hand: the long falling melody, from d6 down through b4, wide steps and rests.
+const melody = hall(feel(
+  note(`<[d6@2 c6 bb5] [a5@2 f5 e5] [d5 f5 c5 a4]
+  [bb4@2 d5 e5] [g5@2 bb5 d5] [e5@3 d5]
+  [c#5 e5 g5 c#5] [d5@2 a4 d5] [f5@2 a5 e5]
+  [d5@2 f5 b4] [e5@3 d5] [bb5@2 a5 g5]
+  [bb5@2 a5 f5] [g5@2 f5 d5] [a4@2 e5 d5]
+  [g5@2 e5 c#5] [d5@3 a4]>`)
+    .sound("grand").gate(1).release(1.4).hpf(220).lpf(7400)
+    .velocity("1 .82 .92 .78 .95 .84 .9 .8").gain(0.4),
+  0.02, 0.26, 1.31)).room(.57).pan(.56).during("5-22 26-34");
+
+// Pad: cold air under the piano, darker than the other sad rooms.
 const pad = hall(
   chord(changes).voicing("close").anchor("c4").sound("warmPad")
-    .adsr(2.2, 1.6, 0.88, 3.6).gate(1.08).hpf(170).lpf(1800).gain(0.15),
-).room(.62).pan(.54);
+    .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(180).lpf(1850)
+    .chorus(0.12).gain(0.16),
+).room(.62).pan(.5);
 
-// The phrase: piano again, an octave up, arriving in the second half.
-const phrase = hall(feel(
-  note(`<[~@2 d5 f5@2] [~@2 f5 d5@2] [~@2 g5 bb5@2] [~@2 a5 e5@2]>`).during("16-28")
-    .sound("grand").gate(1).release(1.4).hpf(240).lpf(6600)
-    .velocity("1 .85 .9").gain(0.3),
-  0.02, 0.26, 1.31)).room(.52).pan(.6);
-
+// Sub: a long-held root that lifts a little before the next bar.
 const sub = feel(
-  chord(changes).rootNotes(2).struct("x@7 ~").sound("sub")
-    .adsr(0.5, 1.2, 0.9, 1.8).gate(1).velocity(".8 1").gain(0.22),
-  0.014, 0.16, 0.97).during("8-28");
+  chord(changes).rootNotes(2).struct("x@5 ~ x@2").sound("sub")
+    .adsr(0.35, 0.9, 0.9, 1.3).gate(.98).velocity(".84 1").gain(0.23),
+  0.014, 0.16, 0.97).during("5-34");
 
-// Bell: one note every two bars, very high, very long.
+// Bass: two slow notes a bar, only once the bells arrive and again in the final fall.
+const bass = feel(
+  chord(changes).rootNotes(2).struct("x@3 ~ x@4").sound("bass")
+    .gate(.74).adsr(0.01, 0.22, 0.55, 0.1).hpf(36).lpf(490).lpenv(1.2)
+    .velocity("1 .86").gain(0.17),
+  0.012, 0.14, 0.97).duck(0.24, 0.18).during("17-22 26-34");
+
+// Bell: a cold four-bar phrase, two far-back notes per bar, starting as the snow settles.
 const bell = hall(feel(
-  note("<~!7 d6> <~!7 a5> <~!7 bb5> <~!7 f5>").during("8-28").sound("bell")
-    .gate(.2).release(2.4).hpf(1250).lpf(11200)
-    .velocity(".55 .7").gain(0.15),
-  0.026, 0.32, 1.73)).delay(.32).delaysync(3 / 4).delayfeedback(.44).room(.58).pan(.68);
+  note(`<[~ ~ d6 ~ a5 ~ ~ ~] [~ ~ f6 ~ c6 ~ ~ ~]
+  [~ ~ bb5 ~ d6 ~ ~ ~] [~ ~ a5 ~ e5 ~ ~ ~]>`)
+    .sound("bell").gate(.28).release(2.4).hpf(1200).lpf(11800)
+    .velocity(".55 .68").gain(0.15),
+  0.025, 0.3, 1.73)).delay(.32).delaysync(3 / 4).delayfeedback(.44)
+  .room(.58).pan(.68).during("9-34");
 
+// Glass: one icy note at the end of every other bar, the light on the rails.
 const glass = hall(feel(
-  note("<~!9 f6> <~!9 d7>").during("18-28").sound("glass")
-    .gate(.18).release(1.8).hpf(1750).lpf(12800).velocity(".38 .5").gain(0.1),
-  0.028, 0.36, 2.19)).delay(.38).delaysync(3 / 4).delayfeedback(.48).room(.6).pan(.76);
+  note(`<[~ ~ ~ ~ ~ ~ ~ a7] [~ ~ ~ ~ ~ ~ ~ ~]
+  [~ ~ ~ ~ ~ ~ ~ d7] [~ ~ ~ ~ ~ ~ ~ ~]
+  [~ ~ ~ ~ ~ ~ ~ f7] [~ ~ ~ ~ ~ ~ ~ ~]
+  [~ ~ ~ ~ ~ ~ ~ bb6] [~ ~ ~ ~ ~ ~ ~ ~]>`)
+    .sound("glass").gate(.22).release(2).hpf(1700).lpf(13000)
+    .velocity(".44 .58").gain(0.09),
+  0.028, 0.34, 2.19)).delay(.36).delaysync(3 / 4).delayfeedback(.46)
+  .room(.6).pan(.74).during("17-34");
 
+// Percussion: a single soft rim every other bar, no kick and no shaker.
+const rim = feel(
+  sound("<[~ ~ ~ ~ rimclick ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~]>")
+    .velocity(".42").hpf(800).lpf(7200).gain(0.16),
+  0.016, 0.2, 1.47).pan(.58).room(.34).during("17-22 26-34");
+
+// Air: a quiet band above 6 kHz so the cold reads as air, not muffling.
 const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6300, 7500)).lpf(12600)
-    .gain(perlin.seed(8).range(0.17, 0.245)),
-  0.03, 0.32, 2.87).pan(sine.slow(28).range(.4, .6));
+  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(13800)
+    .gain(perlin.seed(8).range(0.15, 0.22)),
+  0.03, 0.32, 2.87).pan(sine.slow(34).range(0.4, 0.6));
 
 export default song(
-  { title: "Snow on the Platform", bpm: 68, bars: 28, seed: 149, each: hall, master },
+  { title: "Snow on the Platform", bpm: 68, bars: 34, seed: 149, each: hall, master },
   {
-    grand,
+    grandArp,
     pad,
     air,
-    0.25: { sub, bell },
-    0.4: { phrase },
-    0.55: { glass },
+    0.25: { sub, melody },
+    0.4: { bell, bass },
+    0.55: { glass, rim },
   },
 );

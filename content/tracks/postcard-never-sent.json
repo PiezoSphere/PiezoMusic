@@ -9,11 +9,11 @@
     "harp",
     "slow"
   ],
-  "durationSec": 97,
+  "durationSec": 120,
   "kind": "walzer",
   "audio": {
     "url": "http://localhost:4321/audio/postcard-never-sent.mp3",
-    "bytes": 1547520,
+    "bytes": 1920768,
     "format": "mp3"
   },
   "license": {
