@@ -33,7 +33,6 @@ export async function getStaticPaths() {
   const all = entries.map((entry) => ({
     slug: entry.id,
     title: entry.data.title,
-    titleLocal: entry.data.titleLocal,
     mood: entry.data.mood,
     language: entry.data.language,
     tags: entry.data.tags,
@@ -66,7 +65,6 @@ export async function getStaticPaths() {
 interface TrackView {
   slug: string;
   title: string;
-  titleLocal?: string;
   mood: Mood;
   language: string;
   tags: string[];
@@ -94,6 +92,7 @@ const structuredData = trackSchema({
   mood: track.mood,
   durationSec: track.durationSec,
   description,
+  language: track.language,
   datePublished: track.createdOn,
   audioUrl: track.kind === 'walzer' ? track.audio : undefined,
   embedUrl: track.kind === 'embed' ? track.embedUrl : undefined,
@@ -102,9 +101,53 @@ const structuredData = trackSchema({
 // tags: lofi, rain, swung" — a third duration, an ALL-CAPS language code, a
 // field label and a bullet list. The duration and mood chips are already on the
 // page above this line.
+//
+// SPEC §5 requires the track's language in this short text, and ADR-017 forbids
+// shipping it as a code: "EN" is an ISO tag, not a word. A small map turns the
+// codes this catalog can carry into English names, and anything unmapped falls
+// back to the raw tag lowercased as-is rather than being shouted in caps.
+const LANGUAGE_NAMES: Record<string, string> = {
+  am: 'Amharic',
+  ar: 'Arabic',
+  bn: 'Bengali',
+  de: 'German',
+  en: 'English',
+  es: 'Spanish',
+  fa: 'Persian',
+  fr: 'French',
+  ha: 'Hausa',
+  hi: 'Hindi',
+  id: 'Indonesian',
+  ig: 'Igbo',
+  it: 'Italian',
+  ja: 'Japanese',
+  ko: 'Korean',
+  nl: 'Dutch',
+  pa: 'Punjabi',
+  pl: 'Polish',
+  pt: 'Portuguese',
+  ru: 'Russian',
+  sv: 'Swedish',
+  sw: 'Swahili',
+  ta: 'Tamil',
+  te: 'Telugu',
+  th: 'Thai',
+  tr: 'Turkish',
+  ur: 'Urdu',
+  vi: 'Vietnamese',
+  yo: 'Yoruba',
+  zh: 'Chinese',
+};
+
+/** `en-GB` -> `English`; an unknown tag is printed as the tag itself, lowercased. */
+function languageName(tag: string): string {
+  const base = tag.toLowerCase().split('-')[0] ?? '';
+  return LANGUAGE_NAMES[base] ?? base;
+}
+
 const kindLine = track.kind === 'walzer' ? 'Instrumental' : 'Plays in an embedded player';
 const tagLine = track.tags.length > 0 ? ` Tagged ${sentenceList(track.tags)}.` : '';
-const hint = `${kindLine}.${tagLine}`;
+const hint = `${kindLine}, in ${languageName(track.language)}.${tagLine}`;
 ---
 
 <Base
@@ -127,7 +170,6 @@ const hint = `${kindLine}.${tagLine}`;
       track.kind === 'embed' && track.provider && track.embedUrl ? (
         <EmbedFacade
           title={track.title}
-          titleLocal={track.titleLocal}
           mood={track.mood}
           durationSec={track.durationSec}
           cover={track.cover}
@@ -140,7 +182,6 @@ const hint = `${kindLine}.${tagLine}`;
         <NowPlaying
           slug={track.slug}
           title={track.title}
-          titleLocal={track.titleLocal}
           mood={track.mood}
           durationSec={track.durationSec}
           cover={track.cover}

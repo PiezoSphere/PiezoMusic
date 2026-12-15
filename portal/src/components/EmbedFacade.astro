@@ -5,13 +5,14 @@
 // the page requests nothing from the provider on load.
 //
 // ADR-017: copy is English only, sentence case, and the button says what happens
-// ("Play"), while its accessible name names the track and the provider.
+// ("Play"), while its accessible name names the track and the provider. The
+// facade renders no `titleLocal` line either: the field stays in the schema so a
+// future language needs no migration, but v1 never prints it.
 import { formatDuration, type Mood } from '../../../shared/tracks.ts';
 import MoodChip from './MoodChip.astro';
 
 interface Props {
   title: string;
-  titleLocal?: string | undefined;
   mood: Mood;
   durationSec: number;
   cover: string;
@@ -22,7 +23,7 @@ interface Props {
   url: string;
 }
 
-const { title, titleLocal, mood, durationSec, cover, aiLabel, provider, providerName, url } = Astro.props;
+const { title, mood, durationSec, cover, aiLabel, provider, providerName, url } = Astro.props;
 ---
 
 <section aria-labelledby="track-title" data-now-playing>
@@ -33,7 +34,6 @@ const { title, titleLocal, mood, durationSec, cover, aiLabel, provider, provider
   </div>
 
   <h1 class="track-title" id="track-title">{title}</h1>
-  {titleLocal && <p class="track-title-local">{titleLocal}</p>}
 
   <div class="track-meta">
     <MoodChip mood={mood} href={`/mood/${mood}/`} />

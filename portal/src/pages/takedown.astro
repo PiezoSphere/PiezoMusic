@@ -5,6 +5,7 @@
 // is a reserved .example address: the build prints a WARNING and Docs/TODO.md
 // carries the launch item, so this page cannot quietly ship a dead address.
 import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
 import { contactEmailFromEnv } from '../../../tools/config.mjs';
 
 const { email: contactEmail, placeholder } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_EMAIL);
@@ -85,4 +86,6 @@ const description = 'How to report a track on PochiMusic, what to include, and t
       has its own reporting route for the upload itself.
     </p>
   </div>
+
+  <AdSlot />
 </Base>

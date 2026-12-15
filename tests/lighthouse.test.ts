@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { NO_CHROME_MESSAGE, findChrome, wslProfileDirs } from '../tools/lighthouse.mjs';
+import { NO_CHROME_MESSAGE, DEFAULT_PORT, ORIGIN, PORT, findChrome, ownershipMatches, wslProfileDirs } from '../tools/lighthouse.mjs';
 
 // `npm run check:lighthouse` (tools/lighthouse.mjs + lighthouserc.cjs) is the
 // SPEC §4 gate. The measurement itself needs a browser and a server, so this
@@ -57,6 +57,10 @@ describe('lighthouse browser resolution', () => {
 
 describe('lighthouserc.cjs', () => {
   const config = require('../lighthouserc.cjs') as {
+    DEFAULT_PORT: number;
+    PORT: number;
+    originFor: (port: number) => string;
+    urlsFor: (port: number) => string[];
     ci: {
       collect: { url: string[]; settings: Record<string, unknown>; numberOfRuns: number };
       assert: {
@@ -66,6 +70,32 @@ describe('lighthouserc.cjs', () => {
       upload: { target: string; outputDir: string };
     };
   };
+
+  it('has one port for the wrapper, the server and every measured URL (B5)', () => {
+    // The review: LIGHTHOUSE_PORT was honoured by tools/lighthouse.mjs but not by
+    // this file, so one env var measured a hard-coded port instead.
+    expect(config.DEFAULT_PORT).toBe(DEFAULT_PORT);
+    expect(config.PORT).toBe(PORT);
+    expect(ORIGIN).toBe(config.originFor(PORT));
+    for (const url of config.ci.collect.url) expect(new URL(url).origin).toBe(ORIGIN);
+    // …and the builder moves every URL with the port, so a future default change
+    // cannot leave one of the three behind.
+    for (const url of config.urlsFor(5001)) expect(new URL(url).port).toBe('5001');
+    expect(config.urlsFor(5001).map((url) => new URL(url).pathname)).toEqual(
+      config.ci.collect.url.map((url) => new URL(url).pathname),
+    );
+  });
+
+  it('rejects a document that did not come from the server this run spawned', () => {
+    // The token is the ownership proof; a foreign server on the same port cannot
+    // answer with it.
+    expect(ownershipMatches('run-token\n', 'run-token')).toBe(true);
+    expect(ownershipMatches('run-token ', 'run-token')).toBe(true);
+    expect(ownershipMatches('another-server', 'run-token')).toBe(false);
+    expect(ownershipMatches('', 'run-token')).toBe(false);
+    expect(ownershipMatches('run-token', '')).toBe(false);
+    expect(ownershipMatches(undefined, 'run-token')).toBe(false);
+  });
 
   it('measures the three page shapes, on the mobile configuration', () => {
     const urls = config.ci.collect.url;
@@ -128,8 +158,11 @@ describe('lighthouserc.cjs', () => {
     expect(assertions['categories:accessibility']).toEqual(['error', { minScore: 0.95 }]);
     expect(assertions['categories:best-practices']).toEqual(['warn', { minScore: 0.9 }]);
     expect(assertions['categories:seo']).toEqual(['warn', { minScore: 0.9 }]);
-    expect(assertions['largest-contentful-paint']).toEqual(['error', { maxNumericValue: 2500 }]);
-    expect(assertions['cumulative-layout-shift']).toEqual(['error', { maxNumericValue: 0.05 }]);
+    // SPEC §9 says LCP < 2.5 s and CLS < 0.05; lhci compares `<=`. 2499 ms and
+    // 0.0499 are the largest values it accepts while keeping the strict reading,
+    // so a run that lands exactly on the SPEC number fails the gate.
+    expect(assertions['largest-contentful-paint']).toEqual(['error', { maxNumericValue: 2499 }]);
+    expect(assertions['cumulative-layout-shift']).toEqual(['error', { maxNumericValue: 0.0499 }]);
     expect(assertions['total-blocking-time']).toEqual(['error', { maxNumericValue: 200 }]);
   });
 

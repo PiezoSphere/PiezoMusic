@@ -228,16 +228,20 @@
   color: var(--sun-ink);
 }
 
-.search-empty .chips {
-  margin-top: var(--s3);
-}
+/* The chips row inside the empty-search box needs no margin override: `.chips`
+   already carries the gap, and the ring room is padding, not spacing. */
 
 /* ---------- Mood chips ---------- */
 .chips {
   display: flex;
   gap: var(--s2);
-  margin-top: var(--s3);
-  padding: 2px 2px 6px;
+  /* Room for the focus ring, not breathing space: the ring is 3px at a 2px
+     offset, so it needs 5px outside the chip's border box and `overflow-x:
+     auto` clips anything that leaves the padding box. With the old 2px/6px
+     padding the top and left of the ring were cut off on a focused chip. The
+     margin is reduced by the extra top padding so the visual gap is unchanged. */
+  margin-top: calc(var(--s3) - 4px);
+  padding: 6px 5px 9px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -286,13 +290,9 @@
   color: var(--sun-ink);
 }
 
-.dot {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--mood);
-}
+/* (.dot was dead CSS: no page or script ever rendered it. A mood is named by a
+   chip, never by a bare colour dot — DESIGN §2 forbids a mood colour without its
+   name next to it, so a dot could not be used honestly anyway.) */
 
 /* ---------- Rails (DESIGN §5: horizontal scroll, snap, 12px peek) ---------- */
 .rail {
@@ -363,12 +363,11 @@
 .tilt-e { --tilt: 1deg; }
 
 /* Tilt straightens and lifts 2px only where a pointer can hover; a touch
-   screen never sees a half-applied state. */
+   screen never sees a half-applied state. DESIGN §4: a card straightens and
+   lifts, and is *never animated* — the old `transition: transform 120ms ease`
+   made the straighten a performance instead of a state, which is exactly what
+   the rule forbids. */
 @media (pointer: fine) {
-  .sleeve-card {
-    transition: transform 120ms ease;
-  }
-
   .sleeve-card:hover,
   .sleeve-card:focus-within {
     transform: rotate(0deg) translateY(-2px);
@@ -396,7 +395,7 @@
      presentational hints that would otherwise pin the box to 400px tall. */
   height: auto;
   aspect-ratio: 1 / 1;
-  border: 3px solid #fff;
+  border: var(--sleeve-edge);
   border-radius: var(--radius-thumb);
   background: var(--paper);
 }
@@ -536,10 +535,11 @@
 
 /* ---------- Desktop (>=1024): the layout DESIGN §6 promises ---------- */
 @media (min-width: 1024px) {
-  /* The header pill spans the same measure as the content it introduces: a
-     narrower stadium read as an island floating above a 1200px page. */
+  /* DESIGN §6: the header pill stops at 720px and centres. It used to span the
+     full 1200px wrap, which read as a bar laid over the page rather than the
+     ancestor's stadium-shaped pill. */
   .header-bar {
-    max-width: var(--maxw);
+    max-width: 720px;
     margin-inline: auto;
   }
 
@@ -631,13 +631,6 @@
   text-wrap: balance;
 }
 
-.track-title-local {
-  margin-top: var(--s2);
-  color: var(--muted);
-  font-size: var(--type-heading);
-  font-weight: 600;
-}
-
 .track-meta {
   display: flex;
   flex-wrap: wrap;
@@ -676,7 +669,7 @@
   aspect-ratio: 1 / 1;
   justify-self: start;
   margin-left: 2%;
-  border: 3px solid #fff;
+  border: var(--sleeve-edge);
   border-radius: var(--radius-card);
   background: var(--paper);
 }
@@ -1030,7 +1023,7 @@ html[data-playing="false"] .eq-bar {
   width: 44px;
   height: 44px;
   flex: 0 0 auto;
-  border: 2px solid #fff;
+  border: var(--sleeve-edge);
   border-radius: 10px;
   background: var(--paper);
 }
@@ -1166,9 +1159,11 @@ html[data-playing="false"] .eq-bar {
   justify-content: center;
   gap: var(--s2);
   width: 100%;
-  /* Fixed reserved height: the space a banner will take, held open so filling
-     the slot cannot shift the page (SPEC §10, CLS budget). */
-  min-height: 100px;
+  /* A fixed reserved height, not `min-height`: a slot that grows when a network
+     fills it moves everything below it, which is the one thing SPEC §10 and the
+     CLS budget forbid. `height` also means a taller creative is clipped rather
+     than allowed to push the footer down (`overflow: hidden` below). */
+  height: 100px;
   margin-top: var(--s6);
   overflow: hidden;
   border: 2px dashed var(--ink);
@@ -1176,9 +1171,11 @@ html[data-playing="false"] .eq-bar {
 }
 
 .ad-note {
+  /* `--type-label`, not `--type-label-mini`: the mini step belongs to ALL-CAPS
+     pills (DESIGN §3), and this is a sentence in the reading column. */
   color: var(--muted);
-  font-size: var(--type-label-mini);
-  letter-spacing: 0.04em;
+  font-size: var(--type-label);
+  letter-spacing: 0;
 }
 
 .ad-label {
@@ -1200,11 +1197,14 @@ html[data-playing="false"] .eq-bar {
 }
 
 /* An empty mood page must not be a heading on a blank sheet: the box holds the
-   explanation and the two ways out (DESIGN §8 voice). */
+   explanation and the two ways out (DESIGN §8 voice). The boundary is `--border`
+   (2px ink), not `--hairline`: a hairline measures 1.44:1 and DESIGN §2 says it
+   is a divider, not a UI boundary — a box drawn in it looked like a rendering
+   accident at 1.45:1. */
 .empty-state {
   margin-top: var(--s5);
   padding: var(--s5) var(--s4);
-  border: 2px solid var(--hairline);
+  border: var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
 }

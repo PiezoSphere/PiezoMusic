@@ -3,11 +3,19 @@
 // (defaults: portal/dist on 127.0.0.1:4321). Use it for a preview, an e2e run or a
 // Lighthouse pass; it is not a production server and sets no cache headers.
 //
-// Path containment is done by path arithmetic, not string prefix: a request for
-// /../portal/dist-copy/x must not resolve inside a sibling directory whose name
-// happens to share the prefix.
+// Path containment is done by path arithmetic *and* a realpath check: a request
+// for /../portal/dist-copy/x must not resolve inside a sibling directory whose
+// name happens to share the prefix, and a symlink inside the built tree must not
+// escape it either. Both are 403, never a read.
+//
+// Two conveniences make the file pleasant to drive from a gate:
+//   PM_SERVE_TOKEN  when set, `GET /_pm-token` answers with it (and only it), so
+//                   tools/lighthouse.mjs can prove the server answering the port
+//                   is the one it spawned, not a leftover preview on the same port;
+//   a bind failure (EADDRINUSE) is one clean line naming the port and the way out,
+//                   instead of an unhandled 'error' event stack trace.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +23,19 @@ import { fileURLToPath } from 'node:url';
 const DIR = process.argv[2] ?? 'portal/dist';
 const PORT = Number(process.argv[3] ?? process.env.PORT ?? 4321);
 const ROOT = resolve(DIR);
+
+/** The env var lighthouse.mjs sets, and the one route this server adds for it. */
+export const TOKEN_ENV = 'PM_SERVE_TOKEN';
+export const TOKEN_PATH = '/_pm-token';
+const TOKEN = (process.env[TOKEN_ENV] ?? '').trim();
+
+/** The line printed when the port already belongs to another process. */
+export function addressInUseMessage(port, dir) {
+  return (
+    `serve FAILED: http://127.0.0.1:${port} is already in use by another process, so ${dir} was not served. ` +
+    'Stop that process, or pick another port: node tools/serve.mjs <dir> <port>'
+  );
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -31,7 +52,77 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-const server = createServer(async (req, res) => {  let path;
+/**
+ * The file a request path may read, or `{ problem }`.
+ *
+ * Two containment checks run: the arithmetic one (the resolved path stays under
+ * root, and no dot-file), then the realpath one (whatever symlink chain the path
+ * takes still lands under the real root). A symlink out of the tree is
+ * `forbidden`, not a read and not a 404 that leaks whether the target exists.
+ *
+ * @returns {Promise<{file: string} | {problem: 'forbidden'} | {problem: 'missing', file: string}>}
+ */
+export async function resolveRequest(root, pathname) {
+  const base = resolve(root);
+  const file = resolve(base, `.${pathname}`);
+  const rel = relative(base, file);
+  if (rel.startsWith('..') || isAbsolute(rel) || basename(file).startsWith('.')) {
+    return { problem: 'forbidden' };
+  }
+  let real;
+  try {
+    real = await realpath(file);
+  } catch {
+    // Not there (or a dangling symlink): the caller answers 404 with 404.html.
+    return { problem: 'missing', file };
+  }
+  let realBase;
+  try {
+    realBase = await realpath(base);
+  } catch {
+    realBase = base;
+  }
+  const realRel = relative(realBase, real);
+  if (realRel.startsWith('..') || isAbsolute(realRel) || basename(real).startsWith('.')) {
+    return { problem: 'forbidden' };
+  }
+  return { file: real };
+}
+
+/**
+ * `bytes=start-end`, `bytes=start-` and `bytes=-suffix` for a file of `size`
+ * bytes.
+ *
+ * Returns `null` for a header that is not a byte range this server understands
+ * (RFC 7233 says to ignore it and answer 200), `'unsatisfiable'` for a
+ * syntactically valid range that cannot be met (`bytes=999-1000` on a 10-byte
+ * file), and `{start, end}` otherwise. The caller answers `unsatisfiable` with
+ * 416 and `Content-Range: bytes *&#47;size`, which is what tells a media element
+ * to seek instead of truncating.
+ *
+ * @returns {null | 'unsatisfiable' | {start: number, end: number}}
+ */
+export function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header ?? '').trim());
+  if (!match) return null;
+  const [, rawStart, rawEnd] = match;
+  if (rawStart === '' && rawEnd === '') return null;
+  if (size === 0) return 'unsatisfiable';
+  if (rawStart === '') {
+    const suffix = Number(rawEnd);
+    if (!Number.isFinite(suffix)) return null;
+    if (suffix <= 0) return 'unsatisfiable';
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(rawStart);
+  const end = rawEnd === '' ? size - 1 : Number(rawEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  if (start >= size || start > end) return 'unsatisfiable';
+  return { start, end: Math.min(end, size - 1) };
+}
+
+const server = createServer(async (req, res) => {
+  let path;
   try {
     path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
   } catch {
@@ -39,11 +130,18 @@ const server = createServer(async (req, res) => {  let path;
     res.end('bad request');
     return;
   }
+
+  // The gate's ownership probe: only this process can answer with its token.
+  if (TOKEN && path === TOKEN_PATH) {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(`${TOKEN}\n`);
+    return;
+  }
+
   if (path.endsWith('/')) path += 'index.html';
 
-  const file = resolve(ROOT, `.${path}`);
-  const rel = relative(ROOT, file);
-  if (rel.startsWith('..') || isAbsolute(rel) || basename(file).startsWith('.')) {
+  const resolved = await resolveRequest(ROOT, path);
+  if (resolved.problem === 'forbidden') {
     res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('forbidden');
     return;
@@ -52,12 +150,14 @@ const server = createServer(async (req, res) => {  let path;
   let body;
   let status = 200;
   let extra = {};
+  let file = resolved.file;
   try {
     body = await readFile(file);
   } catch {
     status = 404;
+    file = join(ROOT, '404.html');
     try {
-      body = await readFile(join(ROOT, '404.html'));
+      body = await readFile(file);
     } catch {
       body = Buffer.from('not found');
     }
@@ -69,6 +169,17 @@ const server = createServer(async (req, res) => {  let path;
   // answers 206, so the preview should too.
   if (status === 200 && typeof req.headers.range === 'string') {
     const range = parseRange(req.headers.range, body.length);
+    if (range === 'unsatisfiable') {
+      res.writeHead(416, {
+        'content-type': 'text/plain; charset=utf-8',
+        'content-range': `bytes */${body.length}`,
+        'accept-ranges': 'bytes',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      });
+      res.end();
+      return;
+    }
     if (range) {
       extra = {
         'content-range': `bytes ${range.start}-${range.end}/${body.length}`,
@@ -88,27 +199,6 @@ const server = createServer(async (req, res) => {  let path;
   });
   res.end(body);
 });
-
-/**
- * `bytes=start-end`, `bytes=start-` and `bytes=-suffix` for a file of `size`
- * bytes. Returns null for anything unreadable or unsatisfiable, which the caller
- * answers with the whole file rather than a broken partial response.
- */
-function parseRange(header, size) {
-  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  if (!match || size === 0) return null;
-  const [, rawStart, rawEnd] = match;
-  if (rawStart === '' && rawEnd === '') return null;
-  if (rawStart === '') {
-    const suffix = Number(rawEnd);
-    if (!Number.isFinite(suffix) || suffix <= 0) return null;
-    return { start: Math.max(0, size - suffix), end: size - 1 };
-  }
-  const start = Number(rawStart);
-  const end = rawEnd === '' ? size - 1 : Math.min(Number(rawEnd), size - 1);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) return null;
-  return { start, end };
-}
 
 /**
  * Warn when the built tree plays audio from a *different* loopback port than the
@@ -143,6 +233,14 @@ export function audioOriginWarning(html, port) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // A bind failure is the gate's second failure mode (after "no Chrome"): one
+  // line naming the port and the way out, then exit 1. Without this the http
+  // server's 'error' event is unhandled and the gate dies on a stack trace.
+  server.on('error', (error) => {
+    if (error?.code === 'EADDRINUSE') console.error(addressInUseMessage(PORT, DIR));
+    else console.error(`serve FAILED: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  });
   server.listen(PORT, '127.0.0.1', () => {
     console.log(`serving ${DIR} on http://127.0.0.1:${PORT}`);
     try {

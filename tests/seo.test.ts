@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { MOODS } from '../shared/tracks.ts';
 import {
   absoluteUrl,
+  creditSchema,
   isoDuration,
   ldJson,
   robotsTxt,
+  SITE_DESCRIPTION,
   sitemapEntries,
   sitemapXml,
   trackSchema,
@@ -14,9 +16,9 @@ import {
 } from '../shared/seo.ts';
 import { sitemapPaths, walk } from '../tools/budgets.mjs';
 import { htmlPaths } from '../tools/headers.mjs';
+import { requireBuiltTree } from './global-setup';
 
 const DIST = 'portal/dist';
-const built = existsSync(join(DIST, 'index.html'));
 const ORIGIN = 'https://pochimusic.example.test';
 
 const catalog = readdirSync('content/tracks')
@@ -31,6 +33,17 @@ function structuredData(html: string): Record<string, unknown>[] {
     JSON.parse(match[1] as string),
   );
   return blocks.flatMap((block) => (Array.isArray(block) ? block : [block])) as Record<string, unknown>[];
+}
+
+/** The built `<title>` is HTML-escaped (`&amp;`, `&#39;`) while JSON-LD carries
+ *  the raw name, so the two are only comparable after decoding. */
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
 }
 
 describe('isoDuration', () => {
@@ -69,7 +82,7 @@ describe('websiteSchema', () => {
 
   it('is a URL the site really answers: search.ts reads ?q= back', () => {
     // The template above is only honest while /?q=rain filters the home page, and
-    // the parameter is read by queryFromSearch (tests/search-core.test.ts).
+    // the parameter is read by queryFromSearch (tests/analytics.test.ts).
     expect((schema.potentialAction as Record<string, unknown>).target).toBeTruthy();
   });
 });
@@ -96,10 +109,32 @@ describe('trackSchema', () => {
     expect(recording.duration).toBe('PT2M5S');
     expect(recording.genre).toBe('chill');
     expect(recording.inLanguage).toBe('en');
-    expect(recording.isFamilyFriendly).toBe(true);
     expect(recording.datePublished).toBe('2026-12-14');
     expect((recording.audio as Record<string, unknown>).contentUrl).toBe(`${ORIGIN}/audio/a-track.mp3`);
     expect((recording.audio as Record<string, unknown>).encodingFormat).toBe('audio/mpeg');
+  });
+
+  it('declares the track’s own language, not the site’s (B22)', () => {
+    const [recording] = trackSchema({
+      origin: ORIGIN,
+      slug: 'ek-chai',
+      title: 'Ek Chai',
+      mood: 'chill',
+      durationSec: 125,
+      description: 'd',
+      datePublished: '2026-12-14',
+      language: 'hi',
+      audioUrl: `${ORIGIN}/audio/ek-chai.mp3`,
+    });
+    expect(recording?.inLanguage).toBe('hi');
+    // The site language is only a fallback for a caller with no track language.
+    expect(schema[0]?.inLanguage).toBe('en');
+  });
+
+  it('makes no blanket isFamilyFriendly claim', () => {
+    // REVIEW B22 nit: a hard-coded `isFamilyFriendly: true` is a claim nothing in
+    // the content model justifies. If a track is ever certified, it is opt-in.
+    expect(schema[0]).not.toHaveProperty('isFamilyFriendly');
   });
 
   it('uses embedUrl instead of a contentUrl when the track is somebody else’s player', () => {
@@ -123,6 +158,30 @@ describe('trackSchema', () => {
     expect(items.map((item) => item.name)).toEqual(['PochiMusic', 'Chill', 'A Track']);
     expect(items.map((item) => item.position)).toEqual([1, 2, 3]);
     expect(items[1]?.item).toBe(`${ORIGIN}/mood/chill/`);
+  });
+});
+
+describe('creditSchema', () => {
+  it('describes the publisher at organisation level, not with the page summary', () => {
+    // REVIEW nit: the /credits meta description says "Third-party notices for
+    // PochiMusic…", which describes the page, not the organisation. JSON-LD on
+    // that page is the Organization node, so it gets a description of the site.
+    const [organization] = creditSchema({
+      origin: ORIGIN,
+      email: 'hello@example.test',
+      description: 'Third-party notices for PochiMusic',
+    });
+    expect(organization?.['@type']).toBe('Organization');
+    expect(organization?.description).toBe(SITE_DESCRIPTION);
+    expect(String(organization?.description)).not.toContain('Third-party notices');
+    expect(organization?.email).toBe('hello@example.test');
+    expect(organization?.url).toBe(`${ORIGIN}/`);
+  });
+
+  it('still emits the site node a crawler attaches the catalog to', () => {
+    const nodes = creditSchema({ origin: ORIGIN, email: 'hello@example.test' });
+    expect(nodes.map((node) => node['@type'])).toEqual(['Organization', 'WebSite']);
+    expect(nodes[1]?.inLanguage).toBe('en');
   });
 });
 
@@ -167,9 +226,11 @@ describe('robots.txt', () => {
 });
 
 describe('the built tree', () => {
-  const builtPages = built ? walk(DIST, ['.html']) : [];
+  beforeAll(() => requireBuiltTree('tests/seo.test.ts'));
 
-  it.skipIf(!built)('has a sitemap listing every built page exactly once', () => {
+  const builtPages = walk(DIST, ['.html']);
+
+  it('has a sitemap listing every built page exactly once', () => {
     const paths = sitemapPaths(readFileSync(join(DIST, 'sitemap.xml'), 'utf8'));
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
@@ -182,7 +243,7 @@ describe('the built tree', () => {
     expect(paths.sort()).toEqual(pages.sort());
   });
 
-  it.skipIf(!built)('has a robots.txt that points at that sitemap', () => {
+  it('has a robots.txt that points at that sitemap', () => {
     const robots = readFileSync(join(DIST, 'robots.txt'), 'utf8');
     const sitemapUrl = /^Sitemap: (.+)$/m.exec(robots)?.[1] ?? '';
     expect(sitemapUrl).not.toBe('');
@@ -190,9 +251,12 @@ describe('the built tree', () => {
     expect(robots).toContain('Allow: /');
   });
 
-  it.skipIf(!built)('gives every page one canonical and one og:title', () => {
+  it('gives every page one canonical and one og:title', () => {
     for (const file of builtPages) {
       const html = readFileSync(file, 'utf8');
+      // The 404 is the one exception: it must not be indexed, so it carries no
+      // canonical and no og:url, and says `noindex` instead. Asserted below.
+      if (file.endsWith('/404.html')) continue;
       expect((html.match(/<link[^>]*rel="canonical"/g) ?? []).length, file).toBe(1);
       expect((html.match(/property="og:title"/g) ?? []).length, file).toBe(1);
       const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] ?? '';
@@ -200,14 +264,23 @@ describe('the built tree', () => {
     }
   });
 
-  it.skipIf(!built)('parses every JSON-LD block and ties it to the page it sits on', () => {
+  it('keeps the 404 out of the index', () => {
+    // A page served for a missing path has no URL worth claiming: no canonical,
+    // no og:url, and `noindex` so a crawler that reaches it drops it.
+    const html = page('404.html');
+    expect(html).not.toMatch(/<link[^>]*rel="canonical"/);
+    expect(html).not.toContain('property="og:url"');
+    expect(html).toContain('<meta name="robots" content="noindex">');
+  });
+
+  it('parses every JSON-LD block and ties it to the page it sits on', () => {
     // Every data block must be JSON (the budget gate re-checks this in CI), and
     // the names in it must belong to the page: a recording named after the track,
     // the site named on the site's own pages.
     for (const file of builtPages) {
       const html = readFileSync(file, 'utf8');
       const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-      const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+      const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '');
       for (const block of blocks) expect(() => JSON.parse(block[1] as string), file).not.toThrow();
       if (blocks.length === 0) continue;
       const names = structuredData(html)
@@ -218,7 +291,7 @@ describe('the built tree', () => {
     }
   });
 
-  it.skipIf(!built)('emits the nodes the pages are supposed to carry', () => {
+  it('emits the nodes the pages are supposed to carry', () => {
     const home = structuredData(page('index.html')).map((node) => node['@type']);
     expect(home).toContain('WebSite');
     expect(page('index.html')).toContain('SearchAction');
@@ -233,7 +306,7 @@ describe('the built tree', () => {
     expect(structuredData(page('mood/chill/index.html'))).toEqual([]);
   });
 
-  it.skipIf(!built)('gives a track page a recording with the audio the page plays', () => {
+  it('gives a track page a recording with the audio the page plays', () => {
     const html = page('track/rain-on-the-coromandel/index.html');
     const recording = structuredData(html).find((node) => node['@type'] === 'MusicRecording') as Record<string, unknown>;
     expect(recording.name).toBe('Rain on the Coromandel');
@@ -246,7 +319,7 @@ describe('the built tree', () => {
     expect(html).toContain(`property="og:image" content="${origin}/og/track-rain-on-the-coromandel.png"`);
   });
 
-  it.skipIf(!built)('ships an Open Graph PNG for the site and for every track', () => {
+  it('ships an Open Graph PNG for the site and for every track', () => {
     expect(existsSync(join(DIST, 'og/site.png'))).toBe(true);
     for (const track of catalog) {
       const file = join(DIST, 'og', `track-${track.slug}.png`);
@@ -256,7 +329,7 @@ describe('the built tree', () => {
     }
   });
 
-  it.skipIf(!built)('never points og:image at a data URL (crawlers refuse those)', () => {
+  it('never points og:image at a data URL (crawlers refuse those)', () => {
     for (const file of builtPages) {
       const html = readFileSync(file, 'utf8');
       const image = /property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? '';

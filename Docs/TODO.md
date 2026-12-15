@@ -46,6 +46,14 @@ a later reader can check the claim instead of trusting this list.
    enforces it). That is correct, not broken — but a "playable embeds" launch needs
    the owner to read each provider's terms and set `adsAllowed` (ADR-011).
 
+   The embed path is therefore **shipped but unexercised**: 0 providers are
+   `adsAllowed: true` and 0 tracks are `kind: "embed"`, so `EmbedFacade.astro`,
+   `portal/src/scripts/embed.ts`, the ledger gate and the `frame-src` half of the
+   generated CSP have never run against a real provider in a real page. Nothing
+   about that path can be validated end to end until one row is cleared, so treat
+   the first cleared provider as a feature launch of its own (tap → iframe, cookie
+   copy, CSP origin, keyboard path), not as a config flip.
+
 ## Later / not blocking
 
 9. The Open Graph cards carry no text (ADR-020). If shares need the track title

@@ -7,12 +7,22 @@
 // The copy is the empty-state voice from DESIGN §8: say what happened, do not
 // blame the reader, and offer the one way back. Same `.empty-state` box and sun
 // pill as an empty mood page, so a dead link does not invent a new look.
+//
+// The page also carries the reserved ad slot, because SPEC §10 says one banner
+// slot per page (a trust/error page with no reserved space is the layout the
+// next page silently disagrees with).
+//
+// It is also the one page that must not be indexed: `noindex` drops the
+// `canonical` and `og:url` tags and adds `<meta name="robots" content="noindex">`
+// (Docs/REVIEW B23), because a canonical URL for a URL that is not a page is a
+// wrong answer a crawler will keep.
 import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
 
 const description = 'That page is not here. Everything PochiMusic has is on the home page.';
 ---
 
-<Base title="Page not found — PochiMusic" description={description} canonical="/404/">
+<Base title="Page not found — PochiMusic" description={description} noindex>
   <div class="page-head">
     <p class="eyebrow">Not found</p>
     <h1 class="display display-2">That page isn't here.</h1>
@@ -26,4 +36,6 @@ const description = 'That page is not here. Everything PochiMusic has is on the 
       <a class="pill-btn sun" href="/">Browse all music</a>
     </p>
   </section>
+
+  <AdSlot />
 </Base>

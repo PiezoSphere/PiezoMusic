@@ -108,6 +108,45 @@ const SLUG = /^[a-z0-9][a-z0-9-]{1,63}$/;
 const LANGUAGE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const HTTP_URL = /^https?:\/\/[^\s"'<>]+$/;
 
+/** The patterns the Astro schema in portal/src/content.config.ts imports too, so
+ *  the two gates cannot disagree about what a date, slug, language tag or URL is
+ *  (the three-place rule: shared/tracks.ts, content.config.ts, tests). */
+export const TRACK_PATTERNS = { date: DATE, slug: SLUG, language: LANGUAGE, httpUrl: HTTP_URL } as const;
+
+/** The fields a track file may carry. `content.config.ts` rejects anything else
+ *  with `.strict()`; this list is what lets the Zod-free validator say the same,
+ *  instead of silently stripping a mistyped field. */
+const TRACK_FIELDS = [
+  'id',
+  'slug',
+  'title',
+  'titleLocal',
+  'mood',
+  'language',
+  'tags',
+  'durationSec',
+  'kind',
+  'audio',
+  'embed',
+  'license',
+  'songSource',
+  'aiLabel',
+  'createdOn',
+] as const;
+const AUDIO_FIELDS = ['url', 'bytes', 'format'] as const;
+const EMBED_FIELDS = ['provider', 'url'] as const;
+const LICENSE_FIELDS = ['type', 'sourceUrl', 'checkedOn'] as const;
+
+/** Today in UTC. Content dates are written as `YYYY-MM-DD`, which sorts
+ *  lexicographically, so a plain string compare is the whole rule. */
+export function todayISO(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+function unknownKeys(record: Record<string, unknown>, allowed: readonly string[]): string[] {
+  return Object.keys(record).filter((key) => !allowed.includes(key));
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -130,6 +169,7 @@ export function validateTrack(value: unknown, slug = ''): string[] {
   const p = slug ? `${slug}: ` : '';
   if (!isRecord(value)) return [`${p}not an object`];
   const t = value;
+  const today = todayISO();
 
   const id = trimmed(t.id);
   if (!id || id.length > TRACK_LIMITS.id || !SLUG.test(id)) errs.push(`${p}id must match ${SLUG} and be <=${TRACK_LIMITS.id} chars`);
@@ -166,6 +206,7 @@ export function validateTrack(value: unknown, slug = ''): string[] {
 
   if (typeof t.aiLabel !== 'boolean') errs.push(`${p}aiLabel must be a boolean`);
   if (!DATE.test(trimmed(t.createdOn))) errs.push(`${p}createdOn must be YYYY-MM-DD`);
+  else if (trimmed(t.createdOn) > today) errs.push(`${p}createdOn must not be in the future (today is ${today})`);
 
   const kind = t.kind;
   if (kind !== 'walzer' && kind !== 'embed') {
@@ -175,6 +216,7 @@ export function validateTrack(value: unknown, slug = ''): string[] {
     if (!isRecord(t.audio)) errs.push(`${p}kind=walzer requires audio{url,bytes,format}`);
     else {
       const audio = t.audio;
+      for (const key of unknownKeys(audio, AUDIO_FIELDS)) errs.push(`${p}unknown field audio.${key}`);
       if (!HTTP_URL.test(trimmed(audio.url))) errs.push(`${p}audio.url must be an http(s) URL`);
       else if (slug && !trimmed(audio.url).endsWith(`/${slug}.mp3`)) errs.push(`${p}audio.url must end with /${slug}.mp3`);
       if (typeof audio.bytes !== 'number' || !Number.isInteger(audio.bytes) || audio.bytes < 1) errs.push(`${p}audio.bytes must be a positive whole number`);
@@ -188,6 +230,7 @@ export function validateTrack(value: unknown, slug = ''): string[] {
     if (!isRecord(t.embed)) errs.push(`${p}kind=embed requires embed{provider,url}`);
     else {
       const embed = t.embed;
+      for (const key of unknownKeys(embed, EMBED_FIELDS)) errs.push(`${p}unknown field embed.${key}`);
       const provider = trimmed(embed.provider);
       // The provider is a ledger id (content/providers.json), not a display name:
       // `npm run check:embeds` resolves it, and a name like "Bandcamp" would not.
@@ -206,10 +249,14 @@ export function validateTrack(value: unknown, slug = ''): string[] {
     errs.push(`${p}license must be {type,sourceUrl,checkedOn}`);
   } else {
     const license = t.license;
+    for (const key of unknownKeys(license, LICENSE_FIELDS)) errs.push(`${p}unknown field license.${key}`);
     if (!trimmed(license.type)) errs.push(`${p}license.type must be a non-empty string`);
     if (!HTTP_URL.test(trimmed(license.sourceUrl))) errs.push(`${p}license.sourceUrl must be an http(s) URL`);
     if (!DATE.test(trimmed(license.checkedOn))) errs.push(`${p}license.checkedOn must be YYYY-MM-DD`);
+    else if (trimmed(license.checkedOn) > today) errs.push(`${p}license.checkedOn must not be in the future (today is ${today})`);
   }
+
+  for (const key of unknownKeys(t, TRACK_FIELDS)) errs.push(`${p}unknown field "${key}"`);
 
   return errs;
 }

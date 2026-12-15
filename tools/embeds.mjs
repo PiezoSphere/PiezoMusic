@@ -42,6 +42,46 @@ export function daysBetween(from, to) {
   return Math.round((b - a) / DAY_MS);
 }
 
+/** The registrable-ish domain of a host: its last two labels. Enough for every
+ *  provider in the ledger (`bandcamp.com`, `soundcloud.com`, `youtube.com`), and
+ *  documented as such: a multi-part public suffix would need the PSL, and an
+ *  embed host outside it is named explicitly in the row's `embedHosts`. */
+export function registrableHost(host) {
+  const labels = String(host ?? '').trim().toLowerCase().replace(/\.$/, '').split('.').filter(Boolean);
+  return labels.length >= 2 ? labels.slice(-2).join('.') : labels.join('.');
+}
+
+/** The hosts an embed URL may name for this provider: the terms page's host,
+ *  its registrable domain (so `w.soundcloud.com` is SoundCloud) and any host the
+ *  row lists in `embedHosts` (for `www.youtube-nocookie.com`, which is not under
+ *  `youtube.com`). */
+export function allowedEmbedHosts(provider) {
+  const hosts = new Set();
+  let termsHost = '';
+  try {
+    termsHost = new URL(String(provider?.termsUrl ?? '')).hostname.toLowerCase();
+  } catch {
+    termsHost = '';
+  }
+  if (termsHost) {
+    hosts.add(termsHost);
+    hosts.add(registrableHost(termsHost));
+  }
+  if (Array.isArray(provider?.embedHosts)) {
+    for (const host of provider.embedHosts) {
+      if (typeof host === 'string' && host.trim()) hosts.add(host.trim().toLowerCase());
+    }
+  }
+  return [...hosts].filter(Boolean);
+}
+
+/** True when `host` is one of the allowed hosts or a subdomain of one. */
+export function embedHostAllowed(host, provider) {
+  const value = String(host ?? '').trim().toLowerCase();
+  if (!value) return false;
+  return allowedEmbedHosts(provider).some((allowed) => value === allowed || value.endsWith(`.${allowed}`));
+}
+
 /** Problems with a single ledger row; empty means usable. */
 export function auditProvider(provider, index = 0, today = todayUtcString()) {
   const problems = [];
@@ -58,6 +98,29 @@ export function auditProvider(provider, index = 0, today = todayUtcString()) {
   else if (provider.checkedOn > today) problems.push(`${where} (${id}): checkedOn ${provider.checkedOn} is in the future`);
   if (!ADS_STATUS.includes(provider.adsAllowed)) problems.push(`${where} (${id}): adsAllowed must be true, false or "unverified"`);
   if (typeof provider.notes !== 'string' || !provider.notes.trim()) problems.push(`${where} (${id}): notes must say what was checked`);
+  if (provider.embedHosts !== undefined) {
+    const hosts = provider.embedHosts;
+    if (!Array.isArray(hosts) || hosts.length === 0) {
+      problems.push(`${where} (${id}): embedHosts must be a non-empty array of host names when present`);
+    } else {
+      for (const host of hosts) {
+        if (typeof host !== 'string' || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host) || host.includes('..')) {
+          problems.push(`${where} (${id}): embedHosts entry ${JSON.stringify(host)} must be a lowercase host name (no scheme or path)`);
+        }
+      }
+    }
+  }
+  // SPEC §8 wants a *fresh* check for every row, not only rows an embed track
+  // happens to use: an unused row that went stale is the one nobody notices, and
+  // the first track to point at it would ship on a year-old reading.
+  if (typeof provider.checkedOn === 'string' && DATE.test(provider.checkedOn) && provider.checkedOn <= today) {
+    const age = daysBetween(provider.checkedOn, today);
+    if (age !== null && age > STALE_DAYS) {
+      problems.push(
+        `${where} (${id}): checkedOn ${provider.checkedOn} is ${age} days old (limit ${STALE_DAYS}) — re-read ${provider.termsUrl ?? 'the terms'} and update the date`,
+      );
+    }
+  }
   return problems;
 }
 
@@ -111,6 +174,33 @@ export function auditEmbeds({ tracks = [], ledger = null, today = todayUtcString
       continue;
     }
     const name = typeof provider.name === 'string' && provider.name ? provider.name : providerId;
+
+    // Bind the iframe URL to the provider it claims. Without this a track could
+    // say `provider: bandcamp` and point the facade at any host at all, which is
+    // the one thing the ledger exists to prevent.
+    const embedUrl = typeof track.embed?.url === 'string' ? track.embed.url : '';
+    if (!embedUrl) {
+      failures.push(`${slug}: kind=embed without embed.url`);
+    } else {
+      let parsed = null;
+      try {
+        parsed = new URL(embedUrl);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed) {
+        failures.push(`${slug}: embed.url "${embedUrl}" is not a URL`);
+      } else if (parsed.protocol !== 'https:') {
+        failures.push(`${slug}: embed.url "${embedUrl}" must be https`);
+      } else if (!embedHostAllowed(parsed.hostname, provider)) {
+        const allowed = allowedEmbedHosts(provider).join(', ');
+        failures.push(
+          `${slug}: embed.url host ${parsed.hostname} is not ${name}'s (expected ${allowed || 'the terms page host'}). ` +
+            'If the player really is served from another domain, add it to that row\'s "embedHosts" in content/providers.json',
+        );
+      }
+    }
+
     if (provider.adsAllowed === false) {
       failures.push(`${slug}: provider "${providerId}" (${name}) is marked adsAllowed: false — its terms do not allow ads beside the player, so SPEC §8 forbids this source`);
     } else if (provider.adsAllowed === 'unverified' || provider.adsAllowed === undefined) {

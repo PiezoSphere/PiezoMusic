@@ -5,6 +5,7 @@
 // (tools/config.mjs). One localStorage key, named and described, and the exact
 // list of what analytics would measure.
 import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
 import { contactEmailFromEnv, gaIdFromEnv } from '../../../tools/config.mjs';
 
 const { email: contactEmail } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_EMAIL);
@@ -53,6 +54,10 @@ const description = analyticsOn
       <li>
         An embedded track's player is created only after you tap Play, and it loads from the provider named on its
         track page.
+      </li>
+      <li>
+        The reserved advertising box where a page carries one is markup, not an ad: it makes no request, sets nothing
+        and loads no script.
       </li>
     </ul>
 
@@ -105,12 +110,17 @@ const description = analyticsOn
       )
     }
 
-    <h2>When advertising arrives</h2>
+    <h2>Advertising</h2>
     <p>
-      There is no ad network on the site in this build. One banner slot is reserved per page (its height is fixed, so it
-      can never shift the page), and it stays empty and off until there is real traffic. When an ad network is switched
-      on, this page will name the network and say what it stores — and the ad script will follow the same rule as
-      everything else here: loaded only after you tap Play, never before.
+      There is no ad network on the site in this build. Each page reserves one banner slot — a labelled, dashed box
+      with a fixed height, so it can never shift the page — and that box is a placeholder: it makes no network request,
+      sets no cookie and carries no script. It is there so the space advertising would take is visible and planned for,
+      not so something can be loaded behind your back.
+    </p>
+    <p>
+      When an ad network is switched on, this page will name the network and say what it stores, and the ad script will
+      follow the same rule as everything else here: loaded only after you tap Play, never before. Turning the slot off
+      is a build option, not something you have to ask for.
     </p>
 
     <h2>Server logs</h2>
@@ -128,4 +138,6 @@ const description = analyticsOn
       answer arrives within 48 hours and the <a href="/takedown/">takedown page</a> says what to include.
     </p>
   </div>
+
+  <AdSlot />
 </Base>

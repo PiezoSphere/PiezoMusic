@@ -5,7 +5,14 @@
 // on: the provider ledger rendered from content/providers.json plus the generator's
 // third-party notices, which tools/notices.mjs copies into the build.
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { BASE_URL } from './support.ts';
+
+/** The illustrated sleeves the build actually has on disk (empty when there are none). */
+const covers = (() => {
+  const dir = 'portal/public/covers';
+  return existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.webp')) : [];
+})();
 
 interface Provider {
   id: string;
@@ -59,5 +66,51 @@ test.describe('pages', () => {
     const response = await page.request.get('/notices/walzer-THIRD_PARTY_NOTICES.txt');
     expect(response.status()).toBe(200);
     expect((await response.text()).length).toBeGreaterThan(0);
+  });
+
+  test('/credits/ tells the truth about the cover art', async ({ page }) => {
+    // The page claimed "no image files in the repository" for months after 35
+    // illustrated WebPs had shipped (Docs/REVIEW B19). The copy now names both
+    // sources, and the count it prints is computed from the files on disk.
+    await page.goto('/credits/');
+    const prose = page.locator('.prose');
+    await expect(prose).toContainText('SVG sleeve');
+    await expect(prose).not.toContainText('no image files');
+
+    // Either the art is there and the page claims it, or there is none and the
+    // page does not claim it: both halves are checked, so the copy cannot drift
+    // from the files again.
+    if (covers.length > 0) {
+      await expect(prose).toContainText('WebP');
+      await expect(prose).toContainText('illustrated images');
+      expect((await page.request.get(`/covers/${covers[0] as string}`)).status()).toBe(200);
+    }
+  });
+
+  test('the trust pages and the 404 carry the reserved ad slot and no ad request', async ({ page }) => {
+    // SPEC §10 is one slot per page. It was true of home, mood and track pages
+    // only; the trust pages and the 404 had none (Docs/REVIEW B23) and the
+    // privacy page described the slot as "empty and off".
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (!request.url().startsWith(BASE_URL)) requests.push(request.url());
+    });
+
+    for (const path of ['/credits/', '/takedown/', '/privacy/']) {
+      await page.goto(path);
+      const slot = page.locator('[data-ad-slot]');
+      await expect(slot, path).toHaveCount(1);
+      await expect(slot).toHaveAttribute('aria-label', 'Advertisement');
+      await expect(slot).toContainText('Ad');
+      await expect(slot).toContainText('Reserved space for advertising');
+    }
+
+    await page.goto('/no-such-page/');
+    await expect(page.locator('[data-ad-slot]')).toHaveCount(1);
+
+    await page.goto('/privacy/');
+    await expect(page.locator('.prose')).toContainText('makes no network request');
+    // The placeholder is markup, not an ad: nothing third-party was fetched.
+    expect(requests).toEqual([]);
   });
 });

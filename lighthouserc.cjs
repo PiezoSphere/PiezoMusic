@@ -7,23 +7,43 @@
 // static server is not used, so what is measured is the same zero-dependency
 // server the preview and the browser suite use.
 //
+// Port: the default lives here and nowhere else (`DEFAULT_PORT`), and
+// `LIGHTHOUSE_PORT` overrides it. tools/lighthouse.mjs imports both, so the port
+// it waits on, the port it passes to tools/serve.mjs and the URLs below cannot
+// disagree — the review found the wrapper honouring the variable while these URLs
+// stayed hard-coded on 4382, which is a measurement of the wrong tree under one
+// env var.
+//
 // MOBILE: this is Lighthouse's *default* configuration, not an option.
 // `--preset=mobile` does not exist (`cli-flags.js` accepts only perf, experimental
 // and desktop; the mobile "preset" IS core/config/default-config.js, and desktop
 // overrides it). The mobile settings are therefore pinned explicitly below, so a
 // future Lighthouse version cannot quietly widen the viewport and turn this into
 // a desktop gate that passes for the wrong reason.
+
+/** The port tools/serve.mjs is started on; the single source for the URLs below. */
+const DEFAULT_PORT = 4382;
+const PORT = Number(process.env.LIGHTHOUSE_PORT ?? DEFAULT_PORT);
+
+const originFor = (port) => `http://127.0.0.1:${port}`;
+
+/** The three URLs, all on `port`. Home, the one long track page, and the mood
+ *  page with the most sleeves: the three layouts, and the only ones with a
+ *  player, a rail and a grid respectively. */
+const urlsFor = (port) => [
+  `${originFor(port)}/`,
+  `${originFor(port)}/track/rain-on-the-coromandel/`,
+  `${originFor(port)}/mood/chill/`,
+];
+
 module.exports = {
+  DEFAULT_PORT,
+  PORT,
+  originFor,
+  urlsFor,
   ci: {
     collect: {
-      // Home, the one long track page, and the mood page with the most sleeves:
-      // the three layouts, and the only ones with a player, a rail and a grid
-      // respectively. Port 4382 keeps this off the dev port and off the e2e port.
-      url: [
-        'http://127.0.0.1:4382/',
-        'http://127.0.0.1:4382/track/rain-on-the-coromandel/',
-        'http://127.0.0.1:4382/mood/chill/',
-      ],
+      url: urlsFor(PORT),
       // Three runs, asserted on the median: a performance score is a range, not a
       // point, and the first CI run measured 0.85/448 ms TBT on a shared runner
       // while the same tree measured 0.97/69 ms locally. A single run is a coin
@@ -65,10 +85,15 @@ module.exports = {
         // The category score is a weighted average; a single metric can be well
         // past its own ceiling while the average still passes. These three say
         // which metric failed, in milliseconds, so a failure explains itself.
-        // SPEC §9: LCP < 2.5 s, CLS < 0.05; TBT is the main-thread budget behind
-        // the (deprecated) TTI score.
-        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.05 }],
+        //
+        // SPEC §9 writes "LCP < 2.5 s" and "CLS < 0.05" with a *strict* `<`;
+        // lhci's `maxNumericValue` compares `measured <= value`. 2499 and 0.0499
+        // are the largest values lhci can accept while still enforcing the
+        // strict reading, so a run that lands exactly on the SPEC number fails.
+        // TBT is this repo's own main-thread budget (not a SPEC number), stated
+        // as a ceiling (`<= 200`), so it is left at 200.
+        'largest-contentful-paint': ['error', { maxNumericValue: 2499 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.0499 }],
         'total-blocking-time': ['error', { maxNumericValue: 200 }],
       },
     },

@@ -9,6 +9,8 @@ export declare const CACHE: {
   asset: string;
   font: string;
   image: string;
+  media: string;
+  script: string;
   index: string;
   text: string;
   none: string;

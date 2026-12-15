@@ -12,6 +12,9 @@
 //  - the AI statement is a claim, so tests/seo.test.ts fails if any published
 //    track record stops being AI-composed: the sentence cannot quietly become false.
 import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { getCollection } from 'astro:content';
+import { COVER_URL_PREFIX, coverUrl } from '../../../shared/cover-source.ts';
 import providersFile from '../../../content/providers.json';
 import { LICENSE_URL, NOTICE_URL } from '../../../tools/notices.mjs';
 import { contactEmailFromEnv } from '../../../tools/config.mjs';
@@ -44,6 +47,13 @@ function adsStatus(provider: Provider): string {
 }
 
 const description = 'Third-party notices for PochiMusic: fonts, music generator, licence checks, embed providers and cover art.';
+// How many sleeves are illustrated files rather than generated fallbacks. Read
+// from the build (the same helper the pages use), not typed in: this page used to
+// claim "no image files" long after 35 WebPs had shipped, and a hard-coded count
+// would rot the same way.
+const illustrated = (await getCollection('tracks')).filter(
+  (entry) => coverUrl(entry.id, entry.data.mood).startsWith(COVER_URL_PREFIX),
+).length;
 const structuredData = creditSchema({
   origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
   email: contactEmail,
@@ -79,7 +89,10 @@ const structuredData = creditSchema({
     <ul>
       <li>Music: generated with Walzer, MIT-licensed. The samples it plays are CC0, MIT or Unlicense.</li>
       <li>Fonts: Archivo Black and Inter, both SIL Open Font License 1.1, self-hosted.</li>
-      <li>Cover art and share cards: generated at build time, no image files and no stock photography.</li>
+      <li>
+        Cover art and share cards: illustrated sleeves made for this site, a generated SVG sleeve where a track has no
+        illustrated file, and share cards rendered from the same palette. No stock photography.
+      </li>
     </ul>
     <p>
       This page is a record of third-party material only. Nothing here grants a licence to the site's own code, and no
@@ -136,9 +149,14 @@ const structuredData = creditSchema({
 
     <h2>Cover art</h2>
     <p>
-      Every sleeve is generated at build time from the track's slug and mood colour as an SVG, and every share preview
-      is a flat raster image rendered from the same seed. There are no image files in the repository and no stock
-      photography on this site.
+      Sleeves are illustrated images made for each track where that art exists: square WebP files painted from a
+      palette built on the track's mood colour, {illustrated} of them in this build. A track whose illustrated file is
+      not in yet gets a square SVG sleeve drawn at build time from its slug and mood instead, so adding a track never
+      waits for its art and never leaves a blank cover. Share previews are flat PNG cards rendered at build time.
+    </p>
+    <p>
+      No stock photography is used, and no image on this site comes from a source that needs crediting: the illustrated
+      sleeves and the generated ones are made for PochiMusic, not photographed or licensed from anyone.
     </p>
 
     <h2>Corrections and takedowns</h2>
@@ -147,4 +165,6 @@ const structuredData = creditSchema({
       or use the <a href="/takedown/">takedown page</a>. Reported content comes down within 48 hours.
     </p>
   </div>
+
+  <AdSlot />
 </Base>

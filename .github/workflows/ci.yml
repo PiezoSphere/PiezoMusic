@@ -84,6 +84,12 @@ jobs:
     env:
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
       PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
+      # The same four PUBLIC_* variables the build and the deploy carry. The
+      # lighthouse job builds its own tree, so an analytics/contact build flag
+      # omitted here measured a *different* document than the one that ships
+      # (B8: the gate would have stayed green after analytics turned on).
+      PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -210,8 +216,10 @@ jobs:
             echo "no Cloudflare secrets configured - skipping deploy (see Docs/DEPLOY.md)"
             exit 0
           fi
-          if [ -z "$PUBLIC_SITE_ORIGIN" ] || [ -z "$PUBLIC_AUDIO_ORIGIN" ]; then
-            echo "PUBLIC_SITE_ORIGIN / PUBLIC_AUDIO_ORIGIN are unset: the deployed tree would point at localhost"
-            exit 1
-          fi
+          # B3: the origins and the *bytes about to be uploaded* are the deploy
+          # gate. `-z` alone accepted `http://localhost:4321` and a scheme-less
+          # origin, which shipped loopback canonicals and audio URLs; a build that
+          # still contains localhost/127.0.0.1 is refused here, not discovered by
+          # a reader. The rules are unit-tested in tests/budgets.test.ts.
+          node tools/budgets.mjs --deploy
           npx --no-install wrangler pages deploy portal/dist --project-name pochimusic-portal

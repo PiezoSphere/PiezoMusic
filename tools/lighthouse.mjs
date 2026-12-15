@@ -13,19 +13,35 @@
 //      budgets and writes the HTML/JSON reports into .lighthouseci/;
 //   5. stops the server and exits with lhci's status.
 //
+// Ownership (B5): "the port answers" is not the same as "our server answers". A
+// leftover preview on the same port satisfies a health check, and then Lighthouse
+// measures a tree this run never built. So the wrapper (a) requires its child to
+// print the bind-confirmation line before anything is measured, and (b) gives the
+// child a per-run token via PM_SERVE_TOKEN, which tools/serve.mjs answers only at
+// GET /_pm-token. A foreign server cannot return this run's token, so the race the
+// old `serverExited` check lost is closed.
+//
 // SKIP_LIGHTHOUSE=1 is the only way to pass without measuring, and it says so on
 // stdout, so a skipped gate is visible in the log rather than implied. The pure
-// parts (candidate order, "is this a usable binary") are imported by
-// tests/lighthouse.test.ts; only a direct invocation runs the gate.
+// parts (candidate order, "is this a usable binary", the token comparison) are
+// imported by tests/lighthouse.test.ts; only a direct invocation runs the gate.
 import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readdirSync, rmSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TOKEN_ENV, TOKEN_PATH } from './serve.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const require = createRequire(import.meta.url);
+/** The port has one source: lighthouserc.cjs (default + env override + URLs). */
+const lhci = require('../lighthouserc.cjs');
+
 export const DIST = resolve(ROOT, 'portal/dist');
-export const PORT = Number(process.env.LIGHTHOUSE_PORT ?? 4382);
+export const DEFAULT_PORT = lhci.DEFAULT_PORT;
+export const PORT = Number(process.env.LIGHTHOUSE_PORT ?? DEFAULT_PORT);
 export const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 /** The single line printed when the gate cannot find a browser. */
@@ -109,13 +125,25 @@ export function wslProfileDirs(dir = ROOT) {
   }
 }
 
-/** Polls the gate's own origin until tools/serve.mjs answers, or gives up. */
-export async function waitForServer(timeoutMs = 10_000) {
+/** True when the response body is this run's token. Exported because the race this
+ *  replaces was invisible without a test that can feed it two bodies. */
+export function ownershipMatches(body, token) {
+  return typeof body === 'string' && Boolean(token) && body.trim() === token;
+}
+
+/**
+ * Proves that the process answering `origin` is the child that was spawned:
+ * it must answer GET /_pm-token with the per-run token. A foreign static server
+ * answers 404 (or its own 200 without the token) and this returns false.
+ */
+export async function waitForOwnServer(token, { origin = ORIGIN, timeoutMs = 10_000 } = {}) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`${ORIGIN}/`, { redirect: 'manual' });
-      if (response.status === 200) return true;
+      const response = await fetch(`${origin}${TOKEN_PATH}`, { redirect: 'manual' });
+      // Anything but our token means somebody else owns this port; waiting
+      // longer cannot fix that.
+      return response.status === 200 && ownershipMatches(await response.text(), token);
     } catch {
       /* not listening yet */
     }
@@ -149,28 +177,44 @@ async function main() {
 
   // See wslProfileDirs: recorded before the run so only this run's junk is removed.
   const profilesBefore = new Set(wslProfileDirs());
-
+  const token = randomUUID();
   const server = spawn(process.execPath, [join(ROOT, 'tools/serve.mjs'), 'portal/dist', String(PORT)], {
     cwd: ROOT,
-    stdio: ['ignore', 'ignore', 'inherit'],
+    stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, [TOKEN_ENV]: token, LIGHTHOUSE_PORT: String(PORT) },
   });
   let serverExited = false;
+  let bound = false;
+  let serverOutput = '';
   server.on('exit', () => {
     serverExited = true;
   });
+  server.stdout?.on('data', (chunk) => {
+    serverOutput += String(chunk);
+    // serve.mjs prints this from its listen callback: the bind succeeded, on this
+    // port, for this process.
+    if (/^serving .* on http:\/\/127\.0\.0\.1:/m.test(serverOutput)) bound = true;
+  });
 
   try {
-    if (!(await waitForServer())) {
-      console.error(`check:lighthouse FAILED: tools/serve.mjs did not answer on ${ORIGIN} (is port ${PORT} in use?)`);
+    const bindDeadline = Date.now() + 10_000;
+    while (!bound && !serverExited && Date.now() < bindDeadline) {
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    if (!bound) {
+      console.error(
+        `check:lighthouse FAILED: tools/serve.mjs never confirmed it bound ${ORIGIN}` +
+          `${serverExited ? ' (it exited: is port ' + PORT + ' already in use?)' : ' (timed out)'}. ` +
+          'Nothing was measured.',
+      );
       return 1;
     }
-    // `waitForServer()` is satisfied by *anything* listening on that port, so a
-    // leftover preview server would be measured instead of this build. If our own
-    // server has already exited, the tree being priced is somebody else's.
-    if (serverExited) {
+
+    // Bind confirmation says *a* server is up; the token says it is ours.
+    if (!(await waitForOwnServer(token))) {
       console.error(
-        `check:lighthouse FAILED: tools/serve.mjs exited immediately, so ${ORIGIN} is answered by another ` +
-          'process and the scores would describe a tree this run never built',
+        `check:lighthouse FAILED: ${ORIGIN}${TOKEN_PATH} did not answer with this run's token, so the tree ` +
+          'being priced is not the one this run started (another server owns the port). Nothing was measured.',
       );
       return 1;
     }
@@ -179,7 +223,7 @@ async function main() {
     const status = spawnSync('npx', ['--no-install', 'lhci', 'autorun'], {
       cwd: ROOT,
       stdio: 'inherit',
-      env: { ...process.env, CHROME_PATH: chrome },
+      env: { ...process.env, CHROME_PATH: chrome, LIGHTHOUSE_PORT: String(PORT) },
     }).status ?? 1;
 
     if (status !== 0) {

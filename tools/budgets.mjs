@@ -9,19 +9,37 @@
 //
 // Coverage is part of the gate: every track JSON must have a built page, every
 // mood present in the catalog must have one, no page may carry inline CSS or
-// inline JS, and every internal <a href> must resolve to a file the build
-// produced. The shipped CSP is script-src 'self' and style-src 'self' with no
-// 'unsafe-inline', so an inline <style>, an inline <script> or a style="..."
-// attribute would be blocked in production rather than merely discouraged.
+// inline JS, every internal <a href> must resolve to a file the build produced,
+// and every emitted fetch-bearing `<link href>` (stylesheet, preload, prefetch,
+// icon, manifest, apple-touch-icon, modulepreload), `<img src>`, srcset/source,
+// video poster and `<script src>` must resolve too. The initial-JS budget is
+// measured on the *static import closure*
+// of the home page's entry scripts, because a module's own bytes are only part of
+// what the browser fetches: the review found the old sum under-counted a build by
+// 33% by ignoring `import` statements. The shipped CSP is script-src 'self' and
+// style-src 'self' with no 'unsafe-inline', so an inline <style>, an inline
+// <script> or a style="..." attribute would be blocked in production rather than
+// merely discouraged.
+//
+// `--deploy` turns the same walk into the deploy guard: it validates
+// PUBLIC_SITE_ORIGIN / PUBLIC_AUDIO_ORIGIN and refuses a built tree that still
+// carries a loopback origin (see deployAudit).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { cacheControlFor, htmlPaths, parseHeaderBlocks } from './headers.mjs';
+import { cacheControlFor, htmlPaths, parseHeaderBlocks, SECURITY_HEADERS } from './headers.mjs';
 
-const KB = 1024;
-
-/** SPEC §9 / §10 budgets, in bytes. */
+/** SPEC §9 / §10 budgets, in bytes.
+ *
+ * SPEC §9 states two of these as "30 KB gzip" and "50 KB gzip". They are read
+ * as binary kilobytes, exactly as before: 30 KB = 30 × 1024 = 30,720 bytes and
+ * 50 KB = 51,200 bytes. That is the *stricter* reading of the two (30,720 >
+ * 30,000), so it is not a loosened limit, and it is the number the shipped
+ * comments and tests have always meant. The comparison is `<=` because SPEC §9
+ * writes "<= 30 KB gzip"; it is not a `<`. Limits that SPEC does not state are
+ * the same kind of byte count so no budget is a rounded display value. */
+export const KB = 1024;
 export const LIMITS = {
   /** Home HTML, gzip. */
   homeHtml: 30 * KB,
@@ -116,6 +134,151 @@ export function resolves(root, path) {
   return candidates.some((candidate) => existsSync(join(base, candidate)) && statSync(join(base, candidate)).isFile());
 }
 
+/** True when the built tree holds this exact file (no directory-index guessing).
+ *  Assets are served literally, so `/covers/x.webp` must be that file. */
+export function fileResolves(root, path) {
+  const clean = path.split('#')[0].split('?')[0].replace(/^\/+/, '');
+  if (!clean) return false;
+  const file = join(root, DIST, clean);
+  return existsSync(file) && statSync(file).isFile();
+}
+
+const FETCH_LINK_RELS = new Set([
+  'stylesheet',
+  'preload',
+  'modulepreload',
+  'prefetch',
+  'icon',
+  'manifest',
+  'apple-touch-icon',
+]);
+
+/** Attributes of one tag (lower-cased names, parsed whether quoted or bare). */
+function tagAttributes(tag) {
+  const attrs = {};
+  for (const match of String(tag).matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+    const name = match[1]?.toLowerCase();
+    if (!name || Object.hasOwn(attrs, name)) continue;
+    attrs[name] = match[2] ?? match[3] ?? match[4] ?? '';
+  }
+  return attrs;
+}
+
+/** Candidate URLs in a `srcset`: comma-separated, each URL then an optional descriptor. */
+function srcsetUrls(value) {
+  return String(value ?? '')
+    .split(',')
+    .map((candidate) => candidate.trim().split(/\s+/)[0])
+    .filter(Boolean);
+}
+
+/**
+ * Every stylesheet, fetch link, image and script a built document asks the
+ * browser to fetch.
+ *
+ * The review's B2: the gate counted HTML and JS but never checked that a
+ * referenced asset existed, so deleting the stylesheet (or a cover, or a
+ * non-home `<script src>`) still printed `ok`. Round 2 extended that hole to
+ * preloaded fonts and the favicon: a `<link rel=preload>` or `<link rel=icon>`
+ * that names a deleted file is just as broken. Paths are returned verbatim; the
+ * caller decides which ones are self-hosted.
+ */
+export function referencedAssets(html) {
+  const source = String(html);
+  const stylesheets = [];
+  const links = [];
+  for (const match of source.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = tagAttributes(match[0]);
+    const href = attrs.href;
+    if (!href) continue;
+    const rels = (attrs.rel ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (rels.includes('stylesheet')) stylesheets.push(href);
+    // modulepreload is part of the initial script payload and lives in scripts.
+    else if (rels.some((rel) => FETCH_LINK_RELS.has(rel) && rel !== 'modulepreload')) links.push(href);
+  }
+  const images = [];
+  for (const match of source.matchAll(/<(img|source|video)\b[^>]*>/gi)) {
+    const tag = match[1]?.toLowerCase();
+    const attrs = tagAttributes(match[0]);
+    if (tag === 'video') {
+      if (attrs.poster) images.push(attrs.poster);
+      continue;
+    }
+    if (attrs.src) images.push(attrs.src);
+    if (attrs.srcset) images.push(...srcsetUrls(attrs.srcset));
+  }
+  return {
+    stylesheets,
+    links,
+    images,
+    scripts: referencedScripts(source),
+  };
+}
+
+/**
+ * Static `import`/`export ... from` specifiers in a built module, in source order.
+ * Minified Astro/Vite output is one line, so this is a token scan rather than a
+ * parser: `from "..."`, `from '...'` and the side-effect form `import "..."`.
+ * Dynamic `import(...)` is deliberately not matched — it is fetched on demand,
+ * not as part of the initial payload.
+ */
+export function moduleImports(source) {
+  const found = [];
+  for (const pattern of [/\bfrom\s*["']([^"']+)["']/g, /\bimport\s*["']([^"']+)["']/g]) {
+    for (const match of String(source).matchAll(pattern)) if (match[1]) found.push(match[1]);
+  }
+  return [...new Set(found)];
+}
+
+/** Resolves an import specifier against the importing module's request path, or
+ *  null when it is not a same-origin relative module (`./x.js`, `../y.js`). */
+export function importedPath(importerPath, specifier) {
+  if (!specifier.startsWith('.') && !specifier.startsWith('/')) return null;
+  try {
+    return new URL(specifier, `http://pm.invalid${importerPath}`).pathname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The static import closure of a set of entry scripts, as built files.
+ *
+ * B1: summing the `<script src>`/`modulepreload` URLs measured a fraction of what
+ * a phone actually downloads. Astro splits the client into entry chunks that
+ * import `router.*.js` and `store.*.js`, so the real initial payload is the whole
+ * graph reachable through static imports. `maxFiles` is a runaway guard: a
+ * self-referential or enormous graph is reported, never silently summed.
+ *
+ * @returns {{ files: {path: string, file: string}[], missing: string[] }}
+ */
+export function scriptClosure(root, entries, { maxFiles = 250 } = {}) {
+  const queue = [...new Set(entries)];
+  const visited = new Set();
+  const files = [];
+  const missing = [];
+  while (queue.length > 0) {
+    const path = queue.shift();
+    if (visited.has(path)) continue;
+    if (visited.size >= maxFiles) {
+      missing.push(`${path} (static import graph exceeded ${maxFiles} files)`);
+      break;
+    }
+    visited.add(path);
+    const file = join(root, DIST, path.replace(/^\/+/, ''));
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      missing.push(path);
+      continue;
+    }
+    files.push({ path, file });
+    for (const specifier of moduleImports(readFileSync(file, 'utf8'))) {
+      const next = importedPath(path, specifier);
+      if (next && !visited.has(next)) queue.push(next);
+    }
+  }
+  return { files, missing };
+}
+
 /** The catalog as the build sees it: file name is the slug (SPEC §6). */
 export function catalog(root = '.') {
   const dir = join(root, TRACKS);
@@ -131,9 +294,17 @@ export function catalog(root = '.') {
 
 /** Script sources the browser fetches for this document (module + modulepreload). */
 export function referencedScripts(html) {
+  const source = String(html);
   const found = [];
-  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) found.push(match[1]);
-  for (const match of html.matchAll(/<link\b[^>]*\brel=["']modulepreload["'][^>]*\bhref=["']([^"']+)["']/gi)) found.push(match[1]);
+  for (const match of source.matchAll(/<script\b[^>]*>/gi)) {
+    const attrs = tagAttributes(match[0]);
+    if (attrs.src) found.push(attrs.src);
+  }
+  for (const match of source.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = tagAttributes(match[0]);
+    const rels = (attrs.rel ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (rels.includes('modulepreload') && attrs.href) found.push(attrs.href);
+  }
   return [...new Set(found)];
 }
 
@@ -164,8 +335,20 @@ export function inlineViolations(html) {
     }
     if (body !== '') problems.push('inline <script> with body');
   }
-  if (/\sstyle\s*=\s*["']/i.test(html)) problems.push('style="" attribute');
-  return problems;
+  // The tag scan runs on a copy with the JSON-LD data blocks removed: a
+  // structured-data body is not markup the browser parses, so a `"style="` or an
+  // `"onClick"` inside a JSON string is not an inline sink. (B6: the old check
+  // only looked for quoted style attributes, missing `style=color:red` and every
+  // `onclick=`. The CSP blocks both at runtime, so the gate has to name them.)
+  const markup = html.replace(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
+  for (const match of markup.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    const tag = match[0];
+    if (/(^|\s)style\s*=\s*["']/i.test(tag)) problems.push('style="" attribute');
+    else if (/(^|\s)style\s*=\s*[^"'\s>]/i.test(tag)) problems.push('unquoted style= attribute');
+    const handler = /(^|\s)(on[a-z]+)\s*=/i.exec(tag);
+    if (handler) problems.push(`inline ${handler[2].toLowerCase()} handler`);
+  }
+  return [...new Set(problems)];
 }
 
 /** Canonical hrefs in a document: exactly one is the contract. */
@@ -187,6 +370,41 @@ export function sitemapPaths(xml) {
       return match[1];
     }
   });
+}
+
+/**
+ * Problems with a `_headers` file, as the gate sees it.
+ *
+ * Split out of `audit` so the failure modes that need a built tree can still be
+ * proven from a string: B7 is a zero-byte file that skipped the CSP *and* the
+ * cache walk, and B4 is an asset family with no rule. `pageFiles` are dist-relative
+ * HTML names, `assetPaths` are every other served request path.
+ * @returns {string[]}
+ */
+export function headersProblems({ headersText = '', pageFiles = [], assetPaths = [] } = {}) {
+  const problems = [];
+  const headerBlocks = parseHeaderBlocks(headersText);
+  if (String(headersText).trim() === '') {
+    problems.push('FAIL _headers is missing or empty — the shipped CSP and cache policy were never written (run node tools/headers.mjs)');
+  } else {
+    const global = headerBlocks.find((block) => block.pattern === '/*');
+    if (!headerBlocks.some((block) => block.headers['content-security-policy'])) {
+      problems.push('FAIL _headers has no Content-Security-Policy block — the shipped policy is missing');
+    }
+    for (const [name, value] of SECURITY_HEADERS) {
+      if (!global || global.headers[name.toLowerCase()] !== value) problems.push(`FAIL _headers does not ship ${name} on /*`);
+    }
+  }
+  const missing = [...htmlPaths(pageFiles), ...assetPaths]
+    .sort()
+    .filter((path) => cacheControlFor(path, headerBlocks) === null);
+  for (const path of missing.slice(0, 25)) {
+    problems.push(`FAIL ${path} has no Cache-Control rule in _headers — add its route family to tools/headers.mjs`);
+  }
+  if (missing.length > 25) {
+    problems.push(`FAIL ${missing.length - 25} further built file(s) have no Cache-Control rule in _headers (first 25 named above)`);
+  }
+  return problems;
 }
 
 /**
@@ -225,10 +443,39 @@ export function audit(root = '.', report = () => {}) {
   }
 
   // ---- no inline CSS/JS ----------------------------------------------------
-  const pages = walk(join(root, DIST), ['.html']);
+  const base = join(root, DIST);
+  const relPath = (file) => file.slice(base.length + 1).split('\\').join('/');
+  const pages = walk(base, ['.html']);
   for (const page of pages) {
     const html = readFileSync(page, 'utf8');
-    for (const problem of inlineViolations(html)) fail(`FAIL inline sink in ${page}: ${problem}`);
+    for (const problem of inlineViolations(html)) fail(`FAIL inline sink in ${relPath(page)}: ${problem}`);
+  }
+
+  // ---- every referenced asset resolves ------------------------------------
+  // B2: deleting the stylesheet used to print `ok CSS total (gz), 0 file(s)`.
+  // A built page that names a file the build did not emit is a broken page at the
+  // edge, whether it is CSS, a cover or a script on a track page, so every
+  // emitted reference is resolved here instead of only links between pages.
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    const assets = referencedAssets(html);
+    const groups = [
+      ['stylesheet', assets.stylesheets],
+      ['link', assets.links],
+      ['image', assets.images],
+      ['script', assets.scripts],
+    ];
+    for (const [kind, urls] of groups) {
+      for (const url of urls) {
+        const clean = url.split('#')[0].split('?')[0];
+        if (clean.startsWith('data:')) continue; // inline SVG sleeves are data, not files
+        if (!clean.startsWith('/') || clean.startsWith('//')) {
+          fail(`FAIL ${kind} ${url} in ${relPath(page)} is not a self-hosted path — a built page must not request another origin`);
+          continue;
+        }
+        if (!fileResolves(root, clean)) fail(`FAIL ${kind} ${url} in ${relPath(page)} has no built file`);
+      }
+    }
   }
 
   // ---- no dead links -------------------------------------------------------
@@ -239,7 +486,7 @@ export function audit(root = '.', report = () => {}) {
   for (const page of pages) {
     const html = readFileSync(page, 'utf8');
     for (const href of internalLinks(html)) {
-      if (!resolves(root, href)) fail(`FAIL dead link in ${page.slice(join(root, DIST).length + 1)}: ${href} has no built file`);
+      if (!resolves(root, href)) fail(`FAIL dead link in ${relPath(page)}: ${href} has no built file`);
     }
   }
 
@@ -247,23 +494,29 @@ export function audit(root = '.', report = () => {}) {
   // The SEO contract is one canonical and one og:title per document, and a
   // sitemap that lists every page the build produced exactly once. Like the dead
   // link walk above, these are cheap greps with expensive failure modes.
-  const headersText = existsSync(join(root, DIST, '_headers')) ? readFileSync(join(root, DIST, '_headers'), 'utf8') : '';
-  const headerBlocks = parseHeaderBlocks(headersText);
-  if (headersText && !headerBlocks.some((block) => block.headers['content-security-policy'])) {
-    fail('FAIL _headers has no Content-Security-Policy block — the shipped policy is missing');
-  }
-  const pageFiles = pages.map((page) => page.slice(join(root, DIST).length + 1).split('\\').join('/'));
+  const headersText = existsSync(join(base, '_headers')) ? readFileSync(join(base, '_headers'), 'utf8') : '';
+  const pageFiles = pages.map(relPath);
+  // Every path the tree can serve needs a Cache-Control rule, not just the HTML
+  // pages: B4 found `/covers/*` (35 WebPs) and `/scripts/*` (the render-blocking
+  // theme boot) shipping with no rule at all because the gate only walked HTML.
+  const assetPaths = walk(base)
+    .filter((file) => !file.endsWith('.html'))
+    .map((file) => `/${relPath(file)}`);
+  for (const problem of headersProblems({ headersText, pageFiles, assetPaths })) fail(problem);
+
   for (const page of pages) {
     const html = readFileSync(page, 'utf8');
-    const name = page.slice(join(root, DIST).length + 1);
-    if (canonicalHrefs(html).length !== 1) fail(`FAIL ${name} has ${canonicalHrefs(html).length} canonical link(s), expected exactly 1`);
-    if (ogTitles(html).length !== 1) fail(`FAIL ${name} has ${ogTitles(html).length} og:title tag(s), expected exactly 1`);
-  }
-  for (const path of htmlPaths(pageFiles)) {
-    if (!headersText) break;
-    if (cacheControlFor(path, headerBlocks) === null) {
-      fail(`FAIL ${path} has no Cache-Control rule in _headers — add its route family to tools/headers.mjs`);
+    const name = relPath(page);
+    // The 404 is the one deliberate exception: it must not be indexed, so it
+    // carries `noindex` and no canonical (a canonical would advertise a URL that
+    // returns 404). Every other page still needs exactly one.
+    if (name === '404.html') {
+      if (canonicalHrefs(html).length !== 0) fail(`FAIL ${name} is the 404 and must not carry a canonical link`);
+      if (!/<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["'][^"']*\bnoindex\b/i.test(html)) fail(`FAIL ${name} is the 404 and must carry a robots noindex meta`);
+    } else if (canonicalHrefs(html).length !== 1) {
+      fail(`FAIL ${name} has ${canonicalHrefs(html).length} canonical link(s), expected exactly 1`);
     }
+    if (ogTitles(html).length !== 1) fail(`FAIL ${name} has ${ogTitles(html).length} og:title tag(s), expected exactly 1`);
   }
   const sitemapFile = join(root, DIST, 'sitemap.xml');
   if (existsSync(sitemapFile)) {
@@ -295,23 +548,22 @@ export function audit(root = '.', report = () => {}) {
   }
 
   // ---- bytes ---------------------------------------------------------------
-  const home = join(root, DIST, 'index.html');
+  const home = join(base, 'index.html');
   if (existsSync(home)) check('home HTML (gz)', gz(home), LIMITS.homeHtml);
 
+  // B1: the initial payload is the static import closure of the entry scripts,
+  // not the entry scripts alone. Astro's entry chunk imports router.*.js and
+  // store.*.js, which the browser fetches before the page is interactive.
   if (existsSync(home)) {
     const html = readFileSync(home, 'utf8');
-    let initial = 0;
-    for (const src of referencedScripts(html)) {
-      const file = join(root, DIST, src.replace(/^\//, ''));
-      if (!existsSync(file)) {
-        fail(`FAIL home page references a script that was not built: ${src}`);
-        continue;
-      }
-      initial += gz(file);
-    }
-    check('initial JS (gz)', initial, LIMITS.initialJs);
+    const { files, missing } = scriptClosure(root, referencedScripts(html));
+    for (const path of missing) fail(`FAIL home page's static import graph references ${path}, which the build did not emit`);
+    check('initial JS (gz)', files.reduce((sum, entry) => sum + gz(entry.file), 0), LIMITS.initialJs);
   }
 
+  if (cssFiles.length === 0) {
+    fail(`FAIL no CSS files in ${DIST} — every page needs its stylesheet, and 0 files must never satisfy a byte budget`);
+  }
   const cssTotal = cssFiles.reduce((sum, file) => sum + gz(file), 0);
   check(`CSS total (gz), ${cssFiles.length} file(s)`, cssTotal, LIMITS.css);
 
@@ -326,14 +578,134 @@ export function audit(root = '.', report = () => {}) {
   check(`fonts total (raw), ${fontFiles.length} file(s)`, fontFiles.reduce((sum, file) => sum + raw(file), 0), LIMITS.fonts);
 
   for (const page of pages) {
-    check(`page ${page.slice(join(root, DIST).length + 1)} HTML+CSS (gz)`, gz(page) + cssTotal, LIMITS.pageHtmlCss);
+    check(`page ${relPath(page)} HTML+CSS (gz)`, gz(page) + cssTotal, LIMITS.pageHtmlCss);
   }
 
   return { failures };
 }
 
+// ---- deploy guard -----------------------------------------------------------
+// B3: the deploy step only tested `-z`, so `http://localhost:4321` or a
+// scheme-less origin passed and every canonical/audio URL shipped loopback. The
+// rules live here, as an exported function the CI step calls and the unit suite
+// can exercise without a network.
+
+/** Loopback and wildcard hosts a deploy must never name. */
+export function isLoopbackHost(host) {
+  const value = String(host ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!value) return false;
+  if (value === 'localhost' || value.endsWith('.localhost')) return true;
+  if (value === '::1' || value === '0.0.0.0' || value === '::') return true;
+  return /^127\./.test(value);
+}
+
+/**
+ * Problems with one `PUBLIC_*_ORIGIN` value. `allowPath` is for the audio origin,
+ * whose value legitimately carries a `/audio` prefix; the canonical origin must be
+ * a bare origin.
+ * @returns {string[]}
+ */
+export function originProblems(name, raw, { allowPath = false } = {}) {
+  const problems = [];
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) {
+    problems.push(`${name} is unset — the deployed tree would carry the loopback default`);
+    return problems;
+  }
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    problems.push(`${name} "${value}" is not a URL`);
+    return problems;
+  }
+  if (url.protocol !== 'https:') {
+    problems.push(`${name} "${value}" must use https:// — the shipped canonical and audio URLs are https`);
+  }
+  if (isLoopbackHost(url.hostname)) {
+    problems.push(`${name} "${value}" points at loopback (${url.hostname}) — a deploy must name the public origin`);
+  }
+  if (url.username || url.password) problems.push(`${name} "${value}" must not carry credentials`);
+  if (url.search || url.hash) {
+    problems.push(`${name} "${value}" must be an origin${allowPath ? ' (optionally with a path prefix)' : ''}, not a query or fragment`);
+  }
+  if (!allowPath && url.pathname !== '/') {
+    problems.push(`${name} "${value}" must be a bare origin such as https://pochimusic.com`);
+  }
+  return problems;
+}
+
+/** Problems with the two deploy origins, in a stable order. */
+export function deployOriginProblems(env = process.env) {
+  return [
+    ...originProblems('PUBLIC_SITE_ORIGIN', env.PUBLIC_SITE_ORIGIN),
+    ...originProblems('PUBLIC_AUDIO_ORIGIN', env.PUBLIC_AUDIO_ORIGIN, { allowPath: true }),
+  ];
+}
+
+/** Extensions whose bytes are not text; a loopback string inside a WebP or an mp3
+ *  is not a shipped URL, and decoding them would be noise. */
+const BINARY_EXT = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif', '.avif', '.ico', '.mp3', '.m4a', '.wav', '.ogg', '.woff2', '.woff']);
+const LOOPBACK_TEXT = /localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]/i;
+
+/** Files in the built tree that still mention a loopback origin, with the match. */
+export function loopbackHits(root = '.') {
+  const distDir = join(root, DIST);
+  if (!existsSync(distDir)) return [];
+  const hits = [];
+  for (const file of walk(distDir)) {
+    if (BINARY_EXT.has(extname(file).toLowerCase())) continue;
+    let text;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    const match = LOOPBACK_TEXT.exec(text);
+    if (match) hits.push({ file: file.slice(distDir.length + 1).split('\\').join('/'), match: match[0] });
+  }
+  return hits;
+}
+
+/**
+ * The deploy gate: real https, non-loopback origins, and a built tree that names
+ * no loopback host anywhere in the bytes about to be uploaded.
+ * @returns {{failures: string[]}}
+ */
+export function deployAudit({ root = '.', env = process.env, report = () => {} } = {}) {
+  const failures = [];
+  const fail = (text) => {
+    failures.push(text);
+    report({ ok: false, text });
+  };
+  if (!existsSync(join(root, DIST, 'index.html'))) {
+    fail(`FAIL ${DIST}/index.html is missing — a deploy check needs the tree that would ship`);
+  }
+  for (const problem of deployOriginProblems(env)) fail(`FAIL ${problem}`);
+  const hits = loopbackHits(root);
+  for (const hit of hits.slice(0, 25)) {
+    fail(`FAIL built file ${hit.file} still contains "${hit.match}" — a deploy must not ship a loopback origin`);
+  }
+  if (hits.length > 25) {
+    fail(`FAIL ${hits.length - 25} further built file(s) still contain a loopback origin (first 25 named above)`);
+  }
+  return { failures };
+}
+
 // ---- CLI -------------------------------------------------------------------
 function main() {
+  if (process.argv.includes('--deploy')) {
+    const { failures } = deployAudit({
+      report: ({ text }) => console.log(text),
+    });
+    if (failures.length) {
+      console.log('deploy check FAILED: the tree and the PUBLIC_* origins are not deployable');
+      process.exit(1);
+    }
+    console.log('deploy check ok: https, non-loopback origins and a loopback-free built tree');
+    process.exit(0);
+  }
+
   let failed = false;
   const { failures } = audit('.', ({ ok, text }) => {
     console.log(text);

@@ -20,8 +20,16 @@ export const SITE_NAME = 'PochiMusic';
  *  importing the renderer, which pulls in node:zlib. */
 export const OG_CARD_WIDTH = 1200;
 export const OG_CARD_HEIGHT = 630;
-/** ADR-017: the launch language is English, so every page declares it. */
+/** ADR-017: the launch language is English, so every page declares it. A track
+ *  page declares the *track's* language instead; this is the fallback. */
 export const SITE_LANGUAGE = 'en';
+
+/** What the site is, in one organisation-level sentence. `/credits` describes
+ *  the publisher, so it uses this rather than that page's meta description: a
+ *  page summary ("third-party notices for…") is not an organisation's
+ *  description, and JSON-LD on the trust page is the Organization node. */
+export const SITE_DESCRIPTION =
+  'PochiMusic is a free, no-login music site: AI-composed instrumental tracks to put on by mood, with no autoplay and no third-party player before the first tap.';
 
 /** Joins an origin and a root-relative path without doubling the slash. */
 export function absoluteUrl(origin: string, path: string): string {
@@ -81,12 +89,14 @@ export function websiteSchema({ origin, description }: SiteSchemaOptions): Recor
 export interface CreditSchemaOptions {
   origin: string;
   email: string;
-  description: string;
+  /** The page's meta description. Deliberately ignored: see SITE_DESCRIPTION.
+   *  Optional so the existing `/credits` call site still type-checks. */
+  description?: string;
 }
 
 /** `/credits/` — who publishes the site and where to write, plus the site node
  *  so a crawler can attach the catalog to one entity. */
-export function creditSchema({ origin, email, description }: CreditSchemaOptions): Record<string, unknown>[] {
+export function creditSchema({ origin, email }: CreditSchemaOptions): Record<string, unknown>[] {
   return [
     {
       '@context': 'https://schema.org',
@@ -94,7 +104,7 @@ export function creditSchema({ origin, email, description }: CreditSchemaOptions
       name: SITE_NAME,
       url: absoluteUrl(origin, '/'),
       email,
-      description,
+      description: SITE_DESCRIPTION,
     },
     {
       '@context': 'https://schema.org',
@@ -114,6 +124,9 @@ export interface TrackSchemaOptions {
   durationSec: number;
   description: string;
   datePublished: string;
+  /** The track's own `language` (SPEC §6). Falls back to SITE_LANGUAGE when a
+   *  caller does not have one; every track page passes its own. */
+  language?: string | undefined;
   /** Absolute mp3 URL, or undefined for an embed track. */
   audioUrl?: string | undefined;
   /** The provider's player URL for an embed track. */
@@ -122,7 +135,7 @@ export interface TrackSchemaOptions {
 
 /** `/track/<slug>/` — the recording itself, and the trail that leads to it. */
 export function trackSchema(options: TrackSchemaOptions): Record<string, unknown>[] {
-  const { origin, slug, title, mood, durationSec, description, datePublished, audioUrl, embedUrl } = options;
+  const { origin, slug, title, mood, durationSec, description, datePublished, language, audioUrl, embedUrl } = options;
   const url = absoluteUrl(origin, `/track/${slug}/`);
   const duration = isoDuration(durationSec);
   const recording: Record<string, unknown> = {
@@ -131,10 +144,11 @@ export function trackSchema(options: TrackSchemaOptions): Record<string, unknown
     name: title,
     url,
     description,
-    inLanguage: SITE_LANGUAGE,
+    // B22: the recording's language is the track's, not the site's. A track
+    // sung/labelled in another language must not be advertised as English.
+    inLanguage: language ?? SITE_LANGUAGE,
     genre: mood,
     duration,
-    isFamilyFriendly: true,
     datePublished,
   };
   if (audioUrl) {

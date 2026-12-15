@@ -131,6 +131,13 @@ describe('track schema validation', () => {
     ['license sourceUrl not a url', withNested('license', 'sourceUrl', 'creativecommons.org')],
     ['license checkedOn not a date', withNested('license', 'checkedOn', 'yesterday')],
     ['embed kind with audio', { ...goodTrack(), kind: 'embed' }],
+    // B18: the Zod gate used to strip these before this validator saw them.
+    ['unknown top-level field', { ...goodTrack(), bitrate: 128 }],
+    ['unknown field on a walzer', { ...goodTrack(), embed: { provider: 'bandcamp', url: 'https://bandcamp.com/EmbeddedPlayer/track=1' } }],
+    ['unknown nested audio field', { ...goodTrack(), audio: { ...(goodTrack().audio as Record<string, unknown>), bitrate: 128 } }],
+    ['unknown nested license field', withNested('license', 'note', 'checked by hand')],
+    ['future createdOn', withField('createdOn', '2999-01-01')],
+    ['future license checkedOn', withNested('license', 'checkedOn', '2999-01-01')],
   ];
 
   for (const [label, track] of rejects) {
@@ -141,6 +148,19 @@ describe('track schema validation', () => {
 
   it('rejects a slug that does not match the file name', () => {
     expect(validateTrack(goodTrack(), 'other-slug').length).toBeGreaterThan(0);
+  });
+
+  it('accepts today’s date but not tomorrow’s', () => {
+    // Content dates are authored by hand; a future one is a typo, not a plan.
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    expect(validateTrack(withField('createdOn', today), 'morning-haze')).toEqual([]);
+    expect(validateTrack(withField('createdOn', tomorrow), 'morning-haze').length).toBeGreaterThan(0);
+  });
+
+  it('names an unknown field, so a mistyped key fails the build', () => {
+    const errors = validateTrack({ ...goodTrack(), tittle: 'typo' }, 'morning-haze');
+    expect(errors.some((error) => error.includes('unknown field "tittle"'))).toBe(true);
   });
 
   it('accepts a well-formed embed track and rejects a half-formed one', () => {

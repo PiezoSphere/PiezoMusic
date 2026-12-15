@@ -145,6 +145,68 @@ test.describe('home', () => {
     expect(await html.getAttribute('data-theme')).toBe(chosen);
   });
 
+  test('stamps the theme onto the incoming document before the swap, not after page-load', async ({ page }) => {
+    // REVIEW B27: the test above only proves the theme is *eventually* right, and
+    // the astro:page-load listener re-applies it - so deleting the
+    // astro:before-swap stamp still left that test green (18/18). This records
+    // the state at astro:after-swap, which fires after the swap and *before*
+    // page-load: if the stamp is gone, <html> has no data-theme at that moment
+    // (the incoming document is rendered without one) and both assertions fail.
+    interface ThemeMark {
+      phase: string;
+      live: string | null;
+      incoming: string | null;
+    }
+    await page.addInitScript(() => {
+      type Mark = { phase: string; live: string | null; incoming: string | null };
+      const trace: Mark[] = [];
+      (window as unknown as { __themeTrace: Mark[] }).__themeTrace = trace;
+      let incoming: Document | null = null;
+      document.addEventListener('astro:before-swap', (event) => {
+        incoming = (event as Event & { newDocument?: Document }).newDocument ?? null;
+        trace.push({ phase: 'before-swap', live: document.documentElement.getAttribute('data-theme'), incoming: null });
+      });
+      document.addEventListener('astro:after-swap', () => {
+        trace.push({
+          phase: 'after-swap',
+          live: document.documentElement.getAttribute('data-theme'),
+          incoming: incoming?.documentElement.getAttribute('data-theme') ?? null,
+        });
+      });
+      document.addEventListener('astro:page-load', () => {
+        trace.push({ phase: 'page-load', live: document.documentElement.getAttribute('data-theme'), incoming: null });
+      });
+    });
+
+    await page.goto('/');
+    const html = page.locator('html');
+    const before = await html.getAttribute('data-theme');
+    await page.locator('[data-theme-toggle]').click();
+    const chosen = await html.getAttribute('data-theme');
+    expect(chosen).not.toBe(before);
+
+    // Drop the hard-load marks: only the soft navigation's events are under test.
+    await page.evaluate(() => {
+      (window as unknown as { __themeTrace: ThemeMark[] }).__themeTrace.length = 0;
+    });
+
+    await page.locator('a.rail-all').first().click();
+    await expect(page).toHaveURL(/\/mood\/[a-z]+\/$/);
+
+    const trace = await page.evaluate(
+      () => (window as unknown as { __themeTrace: ThemeMark[] }).__themeTrace,
+    );
+    const afterSwap = trace.filter((mark) => mark.phase === 'after-swap');
+    expect(afterSwap.length).toBeGreaterThan(0);
+    for (const mark of afterSwap) {
+      // The live <html> already carries the reader's choice ...
+      expect(mark.live, JSON.stringify(trace)).toBe(chosen);
+      // ... because the incoming document was stamped before event.swap() ran.
+      expect(mark.incoming, JSON.stringify(trace)).toBe(chosen);
+    }
+    for (const mark of trace.filter((entry) => entry.phase === 'page-load')) expect(mark.live).toBe(chosen);
+  });
+
   test('the theme follows the OS preference when the reader has not chosen', async ({ browser }) => {
     // No stored record: theme-boot.ts resolves prefers-color-scheme, and the
     // same rule has to hold after a soft navigation.

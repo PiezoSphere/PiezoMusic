@@ -44,6 +44,12 @@ export const CACHE = Object.freeze({
   asset: 'public, max-age=31536000, immutable',
   font: 'public, max-age=31536000, immutable',
   image: 'public, max-age=86400, s-maxage=31536000',
+  // Audio and cover paths are not content-hashed: a re-import replaces the file
+  // behind the same URL, so a browser keeps it for a day and the edge for a year.
+  media: 'public, max-age=86400, s-maxage=31536000',
+  // /scripts/theme-boot.js is render-blocking and un-hashed. A year of
+  // `immutable` would pin stale theme logic across a deploy that changes it.
+  script: 'public, max-age=0, must-revalidate',
   // The search index is a build artifact that must match this deploy: an edge
   // copy up to a year old (the HTML policy) would offer links the catalog no
   // longer has, so it revalidates instead of going stale.
@@ -270,6 +276,20 @@ export function headersFile({ pages = [], gaId = null, audioOrigin = DEFAULT_AUD
     '',
     '/og/*',
     `  Cache-Control: ${CACHE.image}`,
+    '',
+    // 35 WebPs on the home grid (ADR-021). Named by slug, not by hash, so the
+    // browser revalidates daily while the edge keeps the bytes for a year.
+    '/covers/*',
+    `  Cache-Control: ${CACHE.media}`,
+    '',
+    // The preview/e2e tree carries its audio stand-ins under dist/audio; the
+    // deployed mp3s live on R2, but a built tree still has to answer for these.
+    '/audio/*',
+    `  Cache-Control: ${CACHE.media}`,
+    '',
+    // Render-blocking theme boot. Un-hashed, so it revalidates.
+    '/scripts/*',
+    `  Cache-Control: ${CACHE.script}`,
     '',
     '/notices/*',
     `  Cache-Control: ${CACHE.text}`,

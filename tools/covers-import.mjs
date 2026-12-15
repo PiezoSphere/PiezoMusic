@@ -68,15 +68,21 @@ function main() {
   for (const name of sources) {
     const slug = basename(name, extname(name));
     const out = join(target, `${slug}.webp`);
+    // Decode inside the same try/catch as the encode: ffmpeg exits non-zero on a
+    // WebP it cannot read, and an uncaught throw here aborted the whole run on
+    // the first bad file instead of naming it and carrying on.
+    let bytes;
+    let header;
+    let decoded;
     try {
       convertCover(join(from, name), out);
+      bytes = statSync(out).size;
+      header = readWebpSize(readFileSync(out));
+      decoded = decodeWithFfmpeg(out);
     } catch (error) {
-      problems.push(`${name}: ffmpeg could not convert it (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`);
+      problems.push(`${name}: ffmpeg could not convert or decode it (${error instanceof Error ? error.message.split('\n')[0] : String(error)})`);
       continue;
     }
-    const bytes = statSync(out).size;
-    const header = readWebpSize(readFileSync(out));
-    const decoded = decodeWithFfmpeg(out);
     written++;
     const weight = `${(bytes / 1024).toFixed(0)} KiB`;
     if (!header || !decoded) {

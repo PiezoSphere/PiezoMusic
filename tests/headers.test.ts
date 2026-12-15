@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../tools/headers.mjs';
 import { canonicalHrefs, inlineViolations, ogTitles, referencedScripts, walk } from '../tools/budgets.mjs';
 import { gaIdFromEnv } from '../tools/config.mjs';
+import { requireBuiltTree } from './global-setup';
 
 const DIST = 'portal/dist';
 const built = existsSync(join(DIST, 'index.html'));
@@ -225,6 +226,17 @@ describe('the generated file', () => {
     expect(cacheControlFor('/_headers', blocks)).toBe(CACHE.none);
   });
 
+  it('covers the cover, audio and boot-script families the review found unruled (B4)', () => {
+    // 35 WebPs and the render-blocking theme boot shipped with no rule at all.
+    expect(cacheControlFor('/covers/copper-kettle-hour.webp', blocks)).toBe(CACHE.media);
+    expect(cacheControlFor('/audio/copper-kettle-hour.mp3', blocks)).toBe(CACHE.media);
+    expect(cacheControlFor('/scripts/theme-boot.js', blocks)).toBe(CACHE.script);
+    // The boot script is not content-hashed: `immutable` would pin stale theme
+    // logic across a deploy, so it must revalidate.
+    expect(CACHE.script).toBe('public, max-age=0, must-revalidate');
+    expect(CACHE.script).not.toContain('immutable');
+  });
+
   it('covers every page it was given, and nothing it was not', () => {
     for (const path of ['/', '/credits/', '/track/a/', '/track/b/', '/track/c/']) {
       expect(cacheControlFor(path, blocks), path).toBe(CACHE.html);
@@ -240,7 +252,12 @@ describe('the generated file', () => {
 });
 
 describe('the shipped tree', () => {
-  it.skipIf(!built)('has a _headers file with a policy for the build that produced it', () => {
+  // No `it.skipIf(!built)`: a built-tree gate that skips itself never runs (round
+  // 1's finding). A full run fails in tests/global-setup.ts; a targeted run fails
+  // here, naming the missing build, instead of printing green.
+  beforeAll(() => requireBuiltTree('tests/headers.test.ts'));
+
+  it('has a _headers file with a policy for the build that produced it', () => {
     const text = readHeaders();
     expect(text).not.toBe('');
     // The same inputs the build had: a policy that ignores the build's own
@@ -253,26 +270,43 @@ describe('the shipped tree', () => {
     expect(text).toContain(`Content-Security-Policy: ${expected}`);
   });
 
-  it.skipIf(!built)('gives every built page a Cache-Control rule', () => {
+  it('gives every built page a Cache-Control rule', () => {
     const blocks = parseHeaderBlocks(readHeaders());
     for (const path of htmlPaths(pages)) expect(cacheControlFor(path, blocks), path).toBe(CACHE.html);
   });
 
-  it.skipIf(!built)('keeps every built page free of inline sinks the CSP would block', () => {
+  it('gives every non-HTML file in the tree a Cache-Control rule, not just pages', () => {
+    // The gate now walks the whole dist tree; a new asset family with no rule is
+    // a failure on the next build rather than a year of wrong caching.
+    const blocks = parseHeaderBlocks(readHeaders());
+    const assets = walk(DIST).filter((file) => !file.endsWith('.html'));
+    expect(assets.length).toBeGreaterThan(10);
+    for (const file of assets) {
+      const path = file.slice(DIST.length + 1).split('\\').join('/');
+      expect(cacheControlFor(`/${path}`, blocks), path).not.toBeNull();
+    }
+  });
+
+  it('keeps every built page free of inline sinks the CSP would block', () => {
     for (const page of walk(DIST, ['.html'])) {
       expect(inlineViolations(readFileSync(page, 'utf8')), page).toEqual([]);
     }
   });
 
-  it.skipIf(!built)('has one canonical and one og:title on every page', () => {
+  it('has one canonical and one og:title on every page (the 404 is noindex, no canonical)', () => {
     for (const page of walk(DIST, ['.html'])) {
       const html = readFileSync(page, 'utf8');
-      expect(canonicalHrefs(html), page).toHaveLength(1);
+      if (page.endsWith('404.html')) {
+        expect(canonicalHrefs(html), page).toHaveLength(0);
+        expect(html, page).toMatch(/<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["'][^"']*\bnoindex\b/i);
+      } else {
+        expect(canonicalHrefs(html), page).toHaveLength(1);
+      }
       expect(ogTitles(html), page).toHaveLength(1);
     }
   });
 
-  it.skipIf(!built)('is exactly what the generator produces for this tree', () => {
+  it('is exactly what the generator produces for this tree', () => {
     // The file on disk has to be the generator's output, not an edit: if someone
     // hand-tunes a header the next build would silently drop it, and if the
     // generator changes without a rebuild the shipped policy is stale.

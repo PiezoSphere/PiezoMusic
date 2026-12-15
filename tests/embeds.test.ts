@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   ADS_STATUS,
   STALE_DAYS,
+  allowedEmbedHosts,
   auditEmbeds,
   auditProvider,
   daysBetween,
+  embedHostAllowed,
   readLedger,
   readTracks,
+  registrableHost,
   todayUtcString,
 } from '../tools/embeds.mjs';
-import { NOTICE_OUTPUT, NOTICE_SOURCE, NOTICE_URL, emitAllNotices, emitNotices } from '../tools/notices.mjs';
+import { NOTICE_FILES, NOTICE_OUTPUT, NOTICE_SOURCE, NOTICE_URL, emitAllNotices, emitNotices } from '../tools/notices.mjs';
 import { ADS_ALLOWED } from '../shared/tracks.ts';
 
 const TODAY = '2026-12-14';
@@ -92,7 +97,12 @@ describe('the embed gate', () => {
 
   it('passes exactly at the limit and fails a day later', () => {
     expect(auditEmbeds({ tracks: [embedTrack()], ledger: ledger(provider({ checkedOn: '2025-12-14' })), today: TODAY }).failures).toEqual([]);
-    expect(auditEmbeds({ tracks: [embedTrack()], ledger: ledger(provider({ checkedOn: '2025-12-13' })), today: TODAY }).failures.length).toBe(1);
+    // Stale by one day: the ledger row itself and the track that relies on it
+    // both report, because an unused row is checked by the same rule below.
+    const stale = auditEmbeds({ tracks: [embedTrack()], ledger: ledger(provider({ checkedOn: '2025-12-13' })), today: TODAY }).failures;
+    expect(stale.length).toBeGreaterThan(0);
+    expect(stale.join('\n')).toContain('366 days ago');
+    expect(stale.join('\n')).toContain('is 366 days old');
   });
 
   it('fails when a check date is in the future (a typo is not a fresh check)', () => {
@@ -107,6 +117,52 @@ describe('the embed gate', () => {
     expect(failuresOf({ tracks: [], ledger: { providers: [] } })).toContain('no providers');
     expect(failuresOf({ tracks: [], ledger: null })).toContain('no providers');
     expect(failuresOf({ tracks: [], ledger: { checkedBy: '', providers: [provider()] } })).toContain('checkedBy');
+  });
+});
+
+describe('the embed URL is bound to its provider', () => {
+  it('derives the provider host from the terms page, subdomains included', () => {
+    // SoundCloud's widget is on w.soundcloud.com; that is still SoundCloud.
+    expect(registrableHost('w.soundcloud.com')).toBe('soundcloud.com');
+    expect(registrableHost('bandcamp.com')).toBe('bandcamp.com');
+    expect(embedHostAllowed('bandcamp.com', provider())).toBe(true);
+    expect(embedHostAllowed('www.bandcamp.com', provider())).toBe(true);
+    expect(embedHostAllowed('w.soundcloud.com', provider({ id: 'soundcloud', termsUrl: 'https://soundcloud.com/terms-of-use' }))).toBe(true);
+    expect(embedHostAllowed('evil.example', provider())).toBe(false);
+    // youtube-nocookie.com is not under youtube.com, so a row names it.
+    const youtube = provider({ id: 'youtube', termsUrl: 'https://www.youtube.com/t/terms' });
+    expect(embedHostAllowed('www.youtube-nocookie.com', youtube)).toBe(false);
+    expect(embedHostAllowed('www.youtube-nocookie.com', { ...youtube, embedHosts: ['youtube-nocookie.com'] })).toBe(true);
+    expect(allowedEmbedHosts(youtube)).toContain('youtube.com');
+  });
+
+  it('fails an embed track that points the facade at another host', () => {
+    const text = failuresOf({
+      tracks: [embedTrack({ embed: { provider: 'bandcamp', url: 'https://evil.example/player' } })],
+      ledger: ledger(),
+    });
+    expect(text).toContain("embed.url host evil.example is not Bandcamp's");
+    expect(text).toContain('embedHosts');
+  });
+
+  it('fails a missing or non-https embed URL', () => {
+    expect(failuresOf({ tracks: [embedTrack({ embed: { provider: 'bandcamp' } })], ledger: ledger() })).toContain('without embed.url');
+    expect(
+      failuresOf({ tracks: [embedTrack({ embed: { provider: 'bandcamp', url: 'http://bandcamp.com/e' } })], ledger: ledger() }),
+    ).toContain('must be https');
+  });
+
+  it('rejects a malformed embedHosts list on the row itself', () => {
+    expect(auditProvider(provider({ embedHosts: 'bandcamp.com' })).join('\n')).toContain('embedHosts must be a non-empty array');
+    expect(auditProvider(provider({ embedHosts: [] })).join('\n')).toContain('embedHosts must be a non-empty array');
+    expect(auditProvider(provider({ embedHosts: ['https://bandcamp.com'] })).join('\n')).toContain('lowercase host name');
+  });
+
+  it('holds every ledger row to the 365-day rule, even one no track uses', () => {
+    // An unused stale row is the one nobody notices until the first track points
+    // at it; SPEC §8 wants a check date, not a check date for used rows only.
+    expect(failuresOf({ tracks: [], ledger: ledger(provider({ checkedOn: '2025-01-01' })) })).toMatch(/is \d+ days old \(limit 365\)/);
+    expect(failuresOf({ tracks: [], ledger: ledger(provider({ checkedOn: '2025-12-14' })) })).toBe('');
   });
 });
 
@@ -181,6 +237,28 @@ describe('the Walzer notices copy', () => {
     expect(copied).toContain('/notices/walzer-LICENSE.txt');
     expect(readFileSync('portal/public/notices/walzer-LICENSE.txt', 'utf8')).toMatch(/MIT License/);
     expect(readFileSync('portal/src/pages/credits.astro', 'utf8')).toContain('LICENSE_URL');
+  });
+
+  it('reads every source before writing any, so a broken checkout ships nothing', () => {
+    // The nit: emitAllNotices used to copy files one at a time, so a missing
+    // LICENSE left a half-updated public tree. Point the second source at a
+    // missing file and prove neither output was written.
+    const scratch = mkdtempSync(join(tmpdir(), 'pm-notices-'));
+    const saved = NOTICE_FILES.map((file) => ({ source: file.source, output: file.output }));
+    const outputs = [join(scratch, 'first.txt'), join(scratch, 'second.txt')];
+    const first = NOTICE_FILES[0];
+    const second = NOTICE_FILES[1];
+    if (!first || !second) throw new Error('tools/notices.mjs must declare both notice files');
+    try {
+      first.output = outputs[0] as string;
+      second.output = outputs[1] as string;
+      second.source = join(scratch, 'missing-LICENSE');
+      expect(() => emitAllNotices()).toThrow();
+    } finally {
+      NOTICE_FILES.forEach((file, index) => Object.assign(file, saved[index]));
+    }
+    expect(existsSync(outputs[0] as string)).toBe(false);
+    expect(existsSync(outputs[1] as string)).toBe(false);
   });
 
   it('links no github.com address as the only source of a licence', () => {

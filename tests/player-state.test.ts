@@ -116,6 +116,25 @@ describe('player reducer', () => {
     expect(state.positionSec).toBe(0);
   });
 
+  it('a select out of error re-arms the track, which is the tap-to-retry path', () => {
+    // B11: after a failed load, tapping Play re-dispatches `select` (with the same
+    // track) and calls audio.load(), because play() alone keeps rejecting a media
+    // error for ever. That retry is only visible if this transition leaves `error`
+    // and puts the spinner back, so it is a reducer property, not a detail of
+    // player.ts.
+    const errored = run(
+      initialPlayerState,
+      { type: 'select', track: selection },
+      { type: 'playing' },
+      { type: 'error' },
+    );
+    const retried = run(errored, { type: 'select', track: selection });
+    expect(retried.status).toBe('loading');
+    expect(isPlaying(retried)).toBe(false);
+    expect(retried.slug).toBe('morning-haze');
+    expect(retried.positionSec).toBe(0);
+  });
+
   it('time events clamp to the track length and never go negative', () => {
     const base = run(initialPlayerState, { type: 'select', track: selection }, { type: 'playing' });
     expect(run(base, { type: 'time', positionSec: 400 }).positionSec).toBe(168);

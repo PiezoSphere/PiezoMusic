@@ -47,6 +47,43 @@ export interface QueueItem extends QueueTrack {
 /** One suggestion per four tracks played. */
 export const SUGGESTION_EVERY = 4;
 
+/** A manifest row is only worth queueing when it can actually be played. */
+function isQueueTrack(value: unknown): value is QueueTrack {
+  if (!value || typeof value !== 'object') return false;
+  const track = value as Partial<QueueTrack>;
+  return (
+    typeof track.slug === 'string' &&
+    track.slug !== '' &&
+    typeof track.title === 'string' &&
+    typeof track.mood === 'string' &&
+    track.mood !== '' &&
+    typeof track.cover === 'string' &&
+    typeof track.audio === 'string' &&
+    track.audio !== '' &&
+    typeof track.durationSec === 'number' &&
+    Number.isFinite(track.durationSec)
+  );
+}
+
+/**
+ * The manifest as the player needs it, from whatever `/queue.json` returned.
+ *
+ * A missing body - the fetch failed, a proxy answered HTML instead of JSON, a
+ * 404 - is the empty manifest, which is the documented fallback (ADR-022):
+ * `sessionQueue` then returns nothing and Next/Prev walk the page's own cards
+ * exactly as they did before the session queue existed. Malformed rows are
+ * dropped rather than played, because a row without an `audio` URL turns Play
+ * into a tap that does nothing at all.
+ */
+export function readManifest(data: unknown): QueueManifest {
+  const payload = (data ?? {}) as { moods?: unknown; tracks?: unknown };
+  const tracks = Array.isArray(payload.tracks) ? payload.tracks.filter(isQueueTrack) : [];
+  const moods = Array.isArray(payload.moods)
+    ? payload.moods.filter((mood): mood is string => typeof mood === 'string' && mood !== '')
+    : [];
+  return { moods, tracks };
+}
+
 export interface QueueOptions {
   suggestionEvery?: number;
 }
@@ -131,6 +168,47 @@ export function buildSessionQueue(
   for (const track of tracks) if (!used.has(track.slug)) push(track, false);
 
   return queue;
+}
+
+/**
+ * The order to keep for a Next/Prev press or a tap, given the manifest and the
+ * order already in the session.
+ *
+ * A tap (`rebuild`) re-roots the session around the tapped track, even when the
+ * current track is already somewhere in the order: tapping a focus card while a
+ * chill song plays is a new session, not a jump inside the old one. A press
+ * keeps the order it has, so the "suggested" marks drawn from it do not move
+ * under the reader. An empty manifest (a failed fetch) is the fallback signal:
+ * the caller walks the page's own cards instead.
+ */
+export function sessionQueue(
+  manifest: QueueManifest | null | undefined,
+  existing: readonly QueueItem[] | undefined,
+  rootSlug: string,
+  rebuild: boolean,
+): readonly QueueItem[] {
+  const tracks = manifest?.tracks ?? [];
+  if (tracks.length === 0) return [];
+  if (!rebuild && existing && existing.some((item) => item.slug === rootSlug)) return existing;
+  return buildSessionQueue(manifest, rootSlug);
+}
+
+/**
+ * What a Next/Prev press plays. Null means "nowhere to go".
+ *
+ * `stepQueue` hands the current track back for a one-track queue (and for a
+ * queue whose successor wraps onto itself), and the DOM layer must read that as
+ * a no-op: passing it on to the select-or-toggle path saw `audio.paused` and
+ * paused the song Next was supposed to advance.
+ */
+export function nextInSession(
+  queue: readonly QueueItem[],
+  currentSlug: string,
+  direction: 1 | -1,
+): QueueItem | null {
+  const next = stepQueue(queue, currentSlug, direction);
+  if (!next || next.slug === currentSlug) return null;
+  return next;
 }
 
 /**

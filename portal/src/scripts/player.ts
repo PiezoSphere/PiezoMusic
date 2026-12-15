@@ -13,7 +13,13 @@
 // named in ADR-009 is a single-page shell for the player area; nothing here
 // assumes persistence, it only uses it when it happens.
 import { navigate } from 'astro:transitions/client';
-import { buildSessionQueue, stepQueue, type QueueItem, type QueueManifest } from './queue-core.ts';
+import {
+  nextInSession,
+  readManifest,
+  sessionQueue,
+  type QueueItem,
+  type QueueManifest,
+} from './queue-core.ts';
 import {
   initialPlayerState,
   isPlaying,
@@ -24,16 +30,33 @@ import {
   type TrackSelection,
 } from './player-state.ts';
 
+interface PlayerSlot {
+  state: PlayerState;
+  /** Element-level listeners are bound once per <audio> element. */
+  wired: boolean;
+  /** The /queue.json manifest, fetched once on the first tap. */
+  manifest?: QueueManifest;
+  /** The in-flight request for it, so a burst of taps shares one fetch. */
+  manifestRequest?: Promise<QueueManifest>;
+  /** The session order built from the manifest, kept on the element so it
+   *  survives a ClientRouter navigation along with the audio itself. */
+  queue?: readonly QueueItem[];
+  /** Bumped by every tap on a track. A rebuild that resolves after a newer tap
+   *  has moved the session on looks stale and is dropped instead of applying:
+   *  applying it would rebuild the order around a track the reader has left and
+   *  mark the wrong track "suggested". */
+  request: number;
+  /** Serialises queue work, so two quick Next taps cannot both act on the same
+   *  snapshot of the session. */
+  chain?: Promise<void>;
+  /** Bumped by a reader's Play/Pause or card tap. A step captures this when it
+   *  is requested and drops itself if it moved while the manifest was in flight;
+   *  taps run outside the chain, so otherwise a stale step could overwrite them. */
+  tap: number;
+}
+
 interface PlayerHost extends HTMLAudioElement {
-  __pm?: {
-    state: PlayerState;
-    wired: boolean;
-    /** The /queue.json manifest, fetched once on the first tap. */
-    manifest?: QueueManifest;
-    /** The session order built from the manifest, kept on the element so it
-     *  survives a ClientRouter navigation along with the audio itself. */
-    queue?: QueueItem[];
-  };
+  __pm?: PlayerSlot;
 }
 
 const ERROR_COPY = "This song didn't load. Check your connection, then tap Play.";
@@ -42,18 +65,24 @@ function host(): PlayerHost | null {
   return document.querySelector<PlayerHost>('[data-player-audio]');
 }
 
+/** The per-element slot, created on first use. Anything stored here survives a
+ *  ClientRouter navigation when `transition:persist` does (ADR-009). */
+function slotOf(audio: PlayerHost): PlayerSlot {
+  audio.__pm ??= { state: { ...initialPlayerState }, wired: false, request: 0, tap: 0 };
+  return audio.__pm;
+}
+
 function state(): PlayerState {
   const audio = host();
   if (!audio) return { ...initialPlayerState };
-  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
-  return audio.__pm.state;
+  return slotOf(audio).state;
 }
 
 function dispatch(event: PlayerEvent): void {
   const audio = host();
   if (!audio) return;
-  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
-  audio.__pm.state = reduce(audio.__pm.state, event);
+  const slot = slotOf(audio);
+  slot.state = reduce(slot.state, event);
   render();
 }
 
@@ -93,13 +122,14 @@ function updateMediaSession(current: PlayerState): void {
   if (!('mediaSession' in navigator)) return;
   try {
     if (typeof MediaMetadata !== 'undefined') {
+      // Covers are shipped WebP with a generated SVG fallback; declare the type
+      // from the URL so browsers that reject the artwork simply show none.
+      const artworkType = current.cover.split('?')[0]?.endsWith('.webp') ? 'image/webp' : 'image/svg+xml';
       navigator.mediaSession.metadata = new MediaMetadata({
         title: current.title,
         artist: 'PochiMusic',
         album: current.mood.toUpperCase(),
-        // A data: URL is what we have (covers are generated, no image files).
-        // Browsers that reject data artwork simply show no artwork.
-        artwork: current.cover ? [{ src: current.cover, sizes: '400x400', type: 'image/svg+xml' }] : [],
+        artwork: current.cover ? [{ src: current.cover, sizes: '400x400', type: artworkType }] : [],
       });
     }
   } catch {
@@ -120,6 +150,25 @@ function load(selection: TrackSelection & { audio: string }): void {
 function play(): void {
   const audio = host();
   if (!audio || !audio.src) return;
+  const current = state();
+  if (current.status === 'error') {
+    // A media error sticks to the element, so play() alone keeps rejecting and
+    // tapping Play on a broken track did nothing at all. `load()` re-runs
+    // resource selection for the same src, and the `select` puts the state back
+    // to loading (which is also what asks for the spinner and retracts the
+    // error text). This is the tap-to-retry path from the error message.
+    audio.load();
+    dispatch({
+      type: 'select',
+      track: {
+        slug: current.slug,
+        title: current.title,
+        mood: current.mood,
+        cover: current.cover,
+        durationSec: current.durationSec,
+      },
+    });
+  }
   const started = audio.play();
   if (started) {
     started.catch(() => {
@@ -159,64 +208,137 @@ function stepWithPagePlayables(direction: 1 | -1, current: PlayerState): void {
   const index = items.findIndex((item) => item.dataset.slug === current.slug);
   const nextIndex = index === -1 ? (direction === 1 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
   const nextItem = items[nextIndex];
-  if (!nextItem) return;
+  // One playable on the page is the same "nowhere to go" case as a one-track
+  // queue: passing it to select-or-toggle paused the song Next was pressed on.
+  if (!nextItem || nextItem.dataset.slug === current.slug) return;
+  followPlayback = true;
   selectOrToggle(datasetOf(nextItem));
 }
 
 /**
  * The manifest, fetched once per page visit on the first tap (never on load, so
- * nothing is paid for before the reader asks to play). A failure is remembered:
- * a second attempt would only repeat the same wait while Next/Prev sits silent.
+ * nothing is paid for before the reader asks to play).
+ *
+ * The request is memoised on the element: two Next taps and an `ended` used to
+ * start three fetches of the same file, and each of them then built an order of
+ * its own. A failure is remembered as the empty manifest, which is the documented
+ * fallback (ADR-022): Next/Prev then walk the page's own cards.
  */
-async function ensureQueue(startSlug: string, rebuild: boolean): Promise<QueueItem[]> {
-  const audio = host();
-  if (!audio) return [];
-  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
-  const slot = audio.__pm;
-  if (!slot.manifest) {
+function loadManifest(audio: PlayerHost): Promise<QueueManifest> {
+  const slot = slotOf(audio);
+  if (slot.manifest) return Promise.resolve(slot.manifest);
+  slot.manifestRequest ??= (async () => {
+    let manifest: QueueManifest;
     try {
       const response = await fetch('/queue.json');
       if (!response.ok) throw new Error(`queue.json ${response.status}`);
-      const data = (await response.json()) as QueueManifest & { v?: number };
-      slot.manifest = { moods: data.moods ?? [], tracks: data.tracks ?? [] };
+      manifest = readManifest(await response.json());
     } catch {
-      slot.manifest = { moods: [], tracks: [] };
+      manifest = readManifest(null);
     }
-  }
-  const manifest = slot.manifest;
-  if (!manifest || manifest.tracks.length === 0) return [];
-  const inQueue = slot.queue?.some((item) => item.slug === startSlug) ?? false;
-  if (rebuild || !slot.queue || !inQueue) slot.queue = buildSessionQueue(manifest, startSlug);
-  return slot.queue ?? [];
+    slot.manifest = manifest;
+    return manifest;
+  })();
+  return slot.manifestRequest;
 }
 
-async function step(direction: 1 | -1): Promise<void> {
+/**
+ * The session order, rooted at the track the reader last chose.
+ *
+ * `rebuild` is a tap on a card: it bumps the request counter, and a response that
+ * arrives after a newer tap is dropped rather than applied. Because the order is
+ * always rebuilt from the *current* state (the slot) and never from this call's
+ * snapshot, the last tap wins instead of whichever fetch happened to land last.
+ */
+async function ensureQueue(rootSlug: string, rebuild: boolean): Promise<readonly QueueItem[]> {
   const audio = host();
-  if (!audio) return;
-  const current = state();
-  // Resolves from the memoised manifest on every call after the first, and
-  // rebuilds the order when the current track is not in it (a tap from another
-  // mood whose rebuild was still in flight).
-  const queue = await ensureQueue(current.slug, false);
-  if (queue.length === 0) {
-    // No manifest (offline, or a 404): the page's own cards still work.
-    stepWithPagePlayables(direction, current);
-    return;
-  }
-  const next = stepQueue(queue, current.slug, direction);
-  if (!next) return;
-  selectOrToggle({
-    slug: next.slug,
-    title: next.title,
-    mood: next.mood,
-    cover: next.cover,
-    durationSec: next.durationSec,
-    audio: next.audio,
+  if (!audio) return [];
+  const slot = slotOf(audio);
+  if (rebuild) slot.request += 1;
+  const request = slot.request;
+  const manifest = await loadManifest(audio);
+  // A newer tap owns the session now: this rebuild is about a track the reader
+  // has already left. Answer with whatever the session holds.
+  if (request !== slot.request) return slot.queue ?? [];
+  slot.queue = sessionQueue(manifest, slot.queue, rootSlug, rebuild);
+  return slot.queue;
+}
+
+/**
+ * Runs queue work one piece at a time.
+ *
+ * `step` used to snapshot the current track before awaiting the manifest, so two
+ * quick Next taps both resolved the same successor: the second one re-selected a
+ * track that was already loading, saw `audio.paused` and paused it. Serialising
+ * the work means the second press reads the state the first one produced.
+ */
+function serialise(work: () => Promise<void>): Promise<void> {
+  const audio = host();
+  if (!audio) return Promise.resolve();
+  const slot = slotOf(audio);
+  const run = (slot.chain ?? Promise.resolve()).then(work, work);
+  // A failed link must not break the chain for the next press, and callers
+  // `void` the returned promise, so the rejection is caught here instead of
+  // surfacing as an unhandled rejection.
+  const settled = run.catch((): void => {});
+  slot.chain = settled;
+  return settled;
+}
+
+/** A reader tap outside the chain: invalidates any step that snapshotted first. */
+function noteTap(): void {
+  const audio = host();
+  if (audio) slotOf(audio).tap += 1;
+}
+
+/** A tap on a card starts a new session: rebuild the order around that track. */
+function rebuildQueue(slug: string): Promise<void> {
+  return serialise(async () => {
+    await ensureQueue(slug, true);
+    // The "suggested" note and the mini-player chrome come from the order, so
+    // they are stamped after the rebuild rather than from the stale one.
+    render();
+  });
+}
+
+function step(direction: 1 | -1): Promise<void> {
+  const audio = host();
+  const tapAtRequest = audio ? slotOf(audio).tap : 0;
+  return serialise(async () => {
+    const current = state();
+    // Read *after* the chain hands over: two presses must advance twice.
+    const queue = await ensureQueue(current.slug, false);
+    const live = host();
+    if (!live) return;
+    const now = state();
+    // A Play/Pause or card tap runs outside the chain. If one landed while the
+    // manifest was in flight (or before this queued step began), the reader has
+    // already chosen what should play; the snapshot this step was computed for
+    // is stale, so applying it would override or pause their tap.
+    if (slotOf(live).tap !== tapAtRequest || now.slug !== current.slug) return;
+    const next = nextInSession(queue, current.slug, direction);
+    if (!next) {
+      // No manifest (offline, a 404, a proxy answering HTML): the page's own
+      // cards still work. A one-track queue is not "no queue": there the order
+      // simply has nowhere to go and the press is a no-op, not a pause.
+      if (queue.length === 0) stepWithPagePlayables(direction, now);
+      return;
+    }
+    // The track actually changes here, so the page may follow it again (a
+    // Play/Pause tap on another track's page must not set this).
+    followPlayback = true;
+    selectOrToggle({
+      slug: next.slug,
+      title: next.title,
+      mood: next.mood,
+      cover: next.cover,
+      durationSec: next.durationSec,
+      audio: next.audio,
+    });
   });
 }
 
 function toggleFullscreen(): void {
-  const root = document.documentElement;
   // The whole now-playing block, not just the art: fullscreen without the
   // transport would be a room with no door.
   const stage = q<HTMLElement>('[data-now-playing]') ?? q<HTMLElement>('[data-stage]');
@@ -224,12 +346,16 @@ function toggleFullscreen(): void {
     dispatch({ type: 'fullscreen', on });
     syncFullscreenButton();
   };
-  if (document.fullscreenElement) {
-    void document.exitFullscreen().then(() => finish(false)).catch(() => finish(false));
-    return;
-  }
-  if (root.classList.contains('is-fullscreen')) {
-    root.classList.remove('is-fullscreen');
+  // Exit is derived from the state, never from the class: the class is only the
+  // CSS fallback, and Astro strips it off <html> on a soft navigation. Testing it
+  // meant the first Close tap re-entered fullscreen on an iPhone and the reader
+  // had to tap twice.
+  if (state().fullscreen) {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().then(() => finish(false)).catch(() => finish(false));
+      return;
+    }
+    document.documentElement.classList.remove('is-fullscreen');
     finish(false);
     return;
   }
@@ -240,13 +366,33 @@ function toggleFullscreen(): void {
       .requestFullscreen()
       .then(() => finish(true))
       .catch(() => {
-        root.classList.add('is-fullscreen');
+        document.documentElement.classList.add('is-fullscreen');
         finish(true);
       });
     return;
   }
-  root.classList.add('is-fullscreen');
+  document.documentElement.classList.add('is-fullscreen');
   finish(true);
+}
+
+/**
+ * The CSS full-viewport class (ADR-010), derived from state on every render
+ * instead of remembered.
+ *
+ * A soft navigation re-stamps <html>'s attributes from the incoming document and
+ * drops `is-fullscreen`. The state still said fullscreen, so the chrome came back
+ * while the player thought it was fullscreen, and the iPhone Close button needed
+ * two taps. Deriving it from the state means every render (and `astro:after-swap`)
+ * puts it back while the page has a player stage (with its Close control).
+ *
+ * Home, mood and trust pages have no stage: stamping the class there hid the
+ * header, footer and mini-player with no way out (B13 regression). Native
+ * fullscreen needs no class, so it is left off there too.
+ */
+function syncFullscreenChrome(current: PlayerState): void {
+  const hasStage = Boolean(q('[data-now-playing][data-slug]'));
+  const cssFallback = current.fullscreen && !document.fullscreenElement && hasStage;
+  document.documentElement.classList.toggle('is-fullscreen', cssFallback);
 }
 
 function syncFullscreenButton(): void {
@@ -261,9 +407,34 @@ function syncFullscreenButton(): void {
 
 let dragging = false;
 
+/** True while the stage on this page is allowed to follow playback.
+ *
+ * Landing on a track page while a different track plays does not turn the page
+ * into that track's page: the URL the reader navigated to stays, and the
+ * mini-player carries the sound. Any transport tap turns following back on,
+ * because changing the track is then exactly what was asked for. */
+let followPlayback = true;
+
 /** The track page we are already navigating to, so a burst of `timeupdate`
  *  events during the swap cannot queue the same navigation twice. */
 let navigatingTo = '';
+
+/**
+ * Binds the document-level listeners exactly once per document.
+ *
+ * The flag cannot live on the <audio> element: when `transition:persist` fails
+ * the element is replaced, and an element-scoped guard then added a second
+ * document click listener - so one tap played and the next paused it. Module
+ * scope alone is not enough either, because a re-executed client script resets
+ * module state; the document is the thing the listeners hang off, so the mark
+ * goes there.
+ */
+function wireDocumentOnce(): void {
+  const doc = document as Document & { __pmDocWired?: boolean };
+  if (doc.__pmDocWired) return;
+  doc.__pmDocWired = true;
+  wireDocument();
+}
 
 /**
  * On a track page, playback and the page must agree.
@@ -287,6 +458,10 @@ function syncTrackPage(current: PlayerState): void {
     navigatingTo = '';
     return;
   }
+  // The reader navigated here on purpose while something else was playing:
+  // rewriting the URL away from the page they asked for (to the track that was
+  // already playing) is worse than leaving playback in the mini-player.
+  if (!followPlayback) return;
   const target = `/track/${current.slug}/`;
   if (navigatingTo === target) return;
   navigatingTo = target;
@@ -308,18 +483,26 @@ function render(): void {
   const playing = isPlaying(current);
   document.documentElement.dataset.playing = playing ? 'true' : 'false';
   document.documentElement.dataset.fullscreen = current.fullscreen ? 'true' : 'false';
+  syncFullscreenChrome(current);
 
   for (const element of playables()) {
     const isCurrent = current.slug !== '' && element.dataset.slug === current.slug;
     element.setAttribute('aria-pressed', isCurrent && playing ? 'true' : 'false');
   }
 
+  // The track this page is *about* (a mood, home or trust page has none).
+  const ownTrack = q<HTMLElement>('[data-now-playing]')?.dataset.slug ?? '';
+  // False only in the one case the stage cannot speak for playback: the reader
+  // navigated to this track page while a different track plays (see
+  // syncTrackPage). Then the page's own markup is the truth for the scrubber and
+  // the mini-player carries the position.
+  const stageIsPlaying = ownTrack === '' || ownTrack === current.slug;
+
   // The mini-player is a shortcut back to the player, not a second copy of it:
   // on the track page that already shows this track it only covers the
   // transport it duplicates (it sits 45px into the Play button at 360x640).
   const mini = q<HTMLElement>('[data-mini]');
   if (mini) {
-    const ownTrack = q<HTMLElement>('[data-now-playing]')?.dataset.slug ?? '';
     const onOwnTrackPage = ownTrack !== '' && ownTrack === current.slug;
     mini.hidden = !current.miniVisible || onOwnTrackPage;
   }
@@ -354,7 +537,7 @@ function render(): void {
   // Before anything is selected the page's own markup is the truth: a track page
   // renders its real duration, and overwriting it with 0:00 would be worse than
   // leaving the scrubber disabled.
-  if (current.slug) {
+  if (current.slug && stageIsPlaying) {
     const scrub = q<HTMLInputElement>('[data-scrub]');
     if (scrub && !dragging) {
       scrub.max = String(Math.max(1, Math.round(current.durationSec)));
@@ -386,6 +569,10 @@ function restore(): void {
   const audio = host();
   if (!audio) return;
   const slug = audio.dataset.slug ?? '';
+  const own = q<HTMLElement>('[data-now-playing]')?.dataset.slug ?? '';
+  // Whether this page may follow playback: it may, unless the reader arrived
+  // while a different track was playing (see syncTrackPage).
+  followPlayback = slug === '' || own === '' || slug === own;
   if (!slug || !audio.getAttribute('src')) {
     render();
     return;
@@ -399,22 +586,20 @@ function restore(): void {
   };
   dispatch({ type: 'select', track: selection });
   dispatch({ type: 'time', positionSec: audio.currentTime, durationSec: selection.durationSec });
-  dispatch({ type: audio.paused ? 'pause' : 'playing' });
+  if (audio.error) {
+    // A soft navigation re-runs this module with a fresh state while the element
+    // still holds the failure. Forgetting it turned the error message - and with
+    // it the tap-to-retry - back into a player that looked merely paused.
+    dispatch({ type: 'error' });
+  } else {
+    dispatch({ type: audio.paused ? 'pause' : 'playing' });
+  }
   updateMediaSession(state());
 }
 
-function wire(): void {
-  const audio = host();
-  if (!audio) return;
-  audio.__pm ??= { state: { ...initialPlayerState }, wired: false };
-  navigatingTo = '';
-  if (audio.__pm.wired) {
-    bindPage();
-    restore();
-    return;
-  }
-  audio.__pm.wired = true;
-
+/** Element-level wiring: once per <audio> element, because the element outlives
+ *  the page body and re-binding would double-count every media event. */
+function wireElement(audio: PlayerHost): void {
   audio.addEventListener('play', () => dispatch({ type: 'playing' }));
   // `waiting` puts the state back to loading while the buffer refills, so
   // something has to leave loading again or the disc never spins and the
@@ -445,12 +630,49 @@ function wire(): void {
     dispatch({ type: 'time', positionSec: audio.currentTime, durationSec: audio.duration });
   });
 
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', () => play());
+      navigator.mediaSession.setActionHandler('pause', () => host()?.pause());
+      navigator.mediaSession.setActionHandler('nexttrack', () => void step(1));
+      navigator.mediaSession.setActionHandler('previoustrack', () => void step(-1));
+    } catch {
+      /* not every browser exposes every action; lock-screen control is optional */
+    }
+  }
+}
+
+/** Document-level wiring: once per page load, and independent of the <audio>
+ *  element (B12). Delegation survives the body swap that ClientRouter does. */
+function wireDocument(): void {
   document.addEventListener('fullscreenchange', () => {
-    const on = Boolean(document.fullscreenElement);
-    if (!on) document.documentElement.classList.remove('is-fullscreen');
-    dispatch({ type: 'fullscreen', on });
+    dispatch({ type: 'fullscreen', on: Boolean(document.fullscreenElement) });
     syncFullscreenButton();
   });
+
+  // Re-stamp the CSS fullscreen class the swap just stripped, before the first
+  // frame of the new page is painted (B13).
+  //
+  // Re-derive followPlayback from the swapped-in DOM here, not only in wire()
+  // on astro:page-load: between the swap and page-load a media event (a
+  // timeupdate) can render with the outgoing page's flag still true, and
+  // syncTrackPage would navigate the reader straight back to the playing track.
+  // That window is tiny on a fast machine and reliably lost under load.
+  document.addEventListener('astro:after-swap', () => {
+    const stageSlug = q<HTMLElement>('[data-now-playing]')?.dataset.slug ?? '';
+    const current = state().slug;
+    followPlayback = stageSlug === '' || current === '' || stageSlug === current;
+    syncFullscreenChrome(state());
+  });
+
+  // A scrub drag that ends outside the input never sees its own pointerup, and
+  // `dragging` then stayed true for the rest of the visit, freezing the scrubber
+  // position that render() refuses to update while a drag is in progress.
+  const release = (): void => {
+    dragging = false;
+  };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
 
   document.addEventListener('click', (event) => {
     const target = event.target as Element | null;
@@ -459,15 +681,23 @@ function wire(): void {
     const playTarget = target.closest<HTMLElement>('[data-play]');
     if (playTarget) {
       event.preventDefault();
+      followPlayback = true;
+      noteTap();
       const selection = datasetOf(playTarget);
       // A tap chooses the mood for the session that follows: rebuilding the
       // queue here is what makes "next" after tapping a focus track play the
-      // rest of focus rather than whatever was playing before.
-      void ensureQueue(selection.slug, true);
+      // rest of focus rather than whatever was playing before. The rebuild goes
+      // through the same chain as Next/Prev, so the new order is in place before
+      // the next press acts on it.
       selectOrToggle(selection);
+      void rebuildQueue(selection.slug);
       return;
     }
     if (target.closest('[data-player-toggle]')) {
+      // A Play/Pause tap does not change the track: on another track's page it
+      // must not start following playback and rewrite the URL away from the
+      // page the reader is on.
+      noteTap();
       const current = state();
       if (!current.slug) return;
       const media = host();
@@ -488,18 +718,18 @@ function wire(): void {
       toggleFullscreen();
     }
   });
+}
 
-  if ('mediaSession' in navigator) {
-    try {
-      navigator.mediaSession.setActionHandler('play', () => play());
-      navigator.mediaSession.setActionHandler('pause', () => host()?.pause());
-      navigator.mediaSession.setActionHandler('nexttrack', () => void step(1));
-      navigator.mediaSession.setActionHandler('previoustrack', () => void step(-1));
-    } catch {
-      /* not every browser exposes every action; lock-screen control is optional */
-    }
+function wire(): void {
+  const audio = host();
+  if (!audio) return;
+  const slot = slotOf(audio);
+  navigatingTo = '';
+  if (!slot.wired) {
+    slot.wired = true;
+    wireElement(audio);
   }
-
+  wireDocumentOnce();
   bindPage();
   restore();
 }

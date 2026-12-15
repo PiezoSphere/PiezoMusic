@@ -10,13 +10,16 @@
 // data-slug on the section is what lets player.ts recognise "this page already
 // IS the player for this track" and keep the mini-player out of the transport's
 // way (it would cover 88% of the Play button at 360x640).
+//
+// There is no local-title line under the h1 and no prop for one: ADR-017 keeps
+// `titleLocal` in the schema but forbids rendering it, and a second <p> that
+// repeated the title in another script was exactly the fallback it rules out.
 import { formatDuration, type Mood } from '../../../shared/tracks.ts';
 import MoodChip from './MoodChip.astro';
 
 interface Props {
   slug: string;
   title: string;
-  titleLocal?: string | undefined;
   mood: Mood;
   durationSec: number;
   cover: string;
@@ -24,7 +27,7 @@ interface Props {
   aiLabel: boolean;
 }
 
-const { slug, title, titleLocal, mood, durationSec, cover, audio, aiLabel } = Astro.props;
+const { slug, title, mood, durationSec, cover, audio, aiLabel } = Astro.props;
 ---
 
 <section aria-labelledby="track-title" data-now-playing data-slug={slug}>
@@ -41,7 +44,6 @@ const { slug, title, titleLocal, mood, durationSec, cover, audio, aiLabel } = As
   </div>
 
   <h1 class="track-title" id="track-title">{title}</h1>
-  {titleLocal && <p class="track-title-local">{titleLocal}</p>}
 
   <div class="track-meta">
     <MoodChip mood={mood} href={`/mood/${mood}/`} />

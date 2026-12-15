@@ -40,9 +40,13 @@ says the lead commits.
 ## Gates (all must pass, in this order)
 
 ```bash
-npm run typecheck && npm run lint && npm test && npm run check:names
-npm run build && npm run check:budgets
+npm run typecheck && npm run lint && npm run check:names && npm run check:embeds && npm run check:covers
+npm run build && npm test && npm run check:budgets
 ```
+
+Build before test, matching `.github/workflows/ci.yml`: several gates (dead links,
+budgets, page assertions, `_headers`, sitemap, Open Graph card) read
+`portal/dist`, and a test that silently skips on a clean checkout never runs in CI.
 
 Do not weaken a gate to make a change land. If a budget breaks, the change is
 usually too big.

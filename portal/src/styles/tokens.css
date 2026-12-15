@@ -37,6 +37,12 @@
   --radius-stage: 24px;
   --radius-pill: 999px;
   --border: 2px solid var(--ink);
+  /* DESIGN §4: the sleeve art carries the ancestor's 3px WHITE edge, and it is
+     white in both themes (it is the paper edge of a sticker, not a themed
+     outline). One token, because the same edge is drawn on the stage art, the
+     card sleeve and the mini-player thumbnail: three hard-coded `#fff`s used to
+     drift (2px on the thumbnail, 3px everywhere else). */
+  --sleeve-edge: 3px solid #fff;
 
   /* Spacing */
   --s1: 4px;

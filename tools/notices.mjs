@@ -51,10 +51,22 @@ export function emitNotices(source = NOTICE_SOURCE, output = NOTICE_OUTPUT) {
   return { source, output, bytes: stat.size, sourceText: readFileSync(source, 'utf8') };
 }
 
-/** Copies every notice file; each source is read before anything is written, so a
- *  half-copied set cannot ship. */
+/** Copies every notice file.
+ *
+ * Every source is stat'ed and read *before* the first byte is written: a checkout
+ * missing the second file must not ship a tree where the first one was already
+ * replaced, and a source read failure has to leave the public tree untouched. */
 export function emitAllNotices() {
-  return NOTICE_FILES.map((file) => ({ ...emitNotices(file.source, file.output), url: file.url }));
+  const prepared = NOTICE_FILES.map((file) => ({
+    ...file,
+    stat: statSync(file.source), // throws, with the path, when the checkout is broken
+    sourceText: readFileSync(file.source, 'utf8'),
+  }));
+  for (const file of prepared) {
+    mkdirSync(dirname(file.output), { recursive: true });
+    copyFileSync(file.source, file.output);
+  }
+  return prepared.map(({ source, output, stat, sourceText, url }) => ({ source, output, url, bytes: stat.size, sourceText }));
 }
 
 function main() {

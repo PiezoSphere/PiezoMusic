@@ -63,10 +63,11 @@ the build if it does not.
 
 - The design system renders from tokens that match the ancestor portal exactly,
   with the music-only mood tints added on top.
-- Tracks are data: five JSON files in `content/tracks/` produce home rails, eight
-  mood pages and five track pages with no per-track code.
-- Cover art is generated at build time (seeded SVG data URLs), so there are no
-  image files and no layout shift.
+- Tracks are data: one JSON file per track in `content/tracks/` produces home
+  rails, mood pages and track pages with no per-track code.
+- Cover art ships as 35 illustrated WebP sleeves under `portal/public/covers/`
+  (ADR-021), with the build-time seeded SVG as the fallback; there is no layout
+  shift.
 - One `<audio>` element with `preload="none"`; nothing is requested before a tap.
   The mini-player appears after the first Play, Media Session metadata is set,
   and the disc and equalizer only move while audio plays.
@@ -155,7 +156,7 @@ provides. When the mp3s exist they are served at `/audio/<slug>.mp3` locally
 
 ## Stubbed or deferred
 
-- **Ads** are a reserved placeholder by default: `AdSlot` renders the fixed-height box with its "Ad" chip on home, mood and track pages and makes no request; `PUBLIC_AD_SLOT=off` hides it and `on` is the slot a network script will fill,
+- **Ads** are a reserved placeholder by default: `AdSlot` renders the fixed-height box with its "Ad" chip on every page and makes no request; `PUBLIC_AD_SLOT=off` hides it and `on` is the slot a network script will fill,
   and there is no ad script at all in v1.
 - **Embeds** have the mechanism (schema, ledger, facade, gate) but no track uses
   them, because no provider has been cleared for an ad-supported page yet: every
@@ -165,7 +166,7 @@ provides. When the mp3s exist they are served at `/audio/<slug>.mp3` locally
 - **Localisation** is deferred: v1 is English only (ADR-017). `titleLocal` is
   optional in the schema and no fixture sets it; the mood chips are the English
   ALL-CAPS set.
-- **Audio** files: the five fixtures point at `/audio/<slug>.mp3`; those mp3s are
+- **Audio** files: the audio fixtures point at `/audio/<slug>.mp3`; those mp3s are
   produced by the music lane and are absent here on purpose.
 - **Search** ranks over title, tags and mood only. There is no fuzzy/typo
   tolerance, no result preview on the rails, and no per-result play button (the

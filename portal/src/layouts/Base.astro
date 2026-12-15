@@ -14,7 +14,14 @@ import '../styles/components.css';
 interface Props {
   title: string;
   description: string;
-  canonical: string;
+  /** Root-relative canonical path. Every indexable page has one; the 404 sets
+   *  `noindex` instead, because a canonical URL for a URL that is not a page is
+   *  a lie a crawler will happily believe. */
+  canonical?: string;
+  /** The one page that must not be indexed (the 404): drops `canonical` and
+   *  `og:url` and adds `<meta name="robots" content="noindex">`. Any other page
+   *  that forgot its `canonical` fails the build instead of shipping unnoticed. */
+  noindex?: boolean;
   /** Open Graph object type: `website` unless a page is an audio page. */
   ogType?: string;
   /** Root-relative OG card (portal/src/pages/og/[name].png.ts). */
@@ -29,15 +36,21 @@ const {
   title,
   description,
   canonical,
+  noindex = false,
   ogType = 'website',
   image = '/og/site.png',
   imageAlt = 'The PochiMusic sleeve: a record on a mood-coloured card',
   structuredData,
 } = Astro.props;
+// A page is either indexable with a canonical URL or deliberately not indexed;
+// silently shipping neither is the mistake this throws on at build time.
+if (!canonical && !noindex) throw new Error('Base.astro: pass `canonical`, or `noindex` for a page that must not be indexed');
 // `site` comes from portal/astro.config.mjs (PUBLIC_SITE_ORIGIN with a loopback
 // default), so canonical URLs never hard-code a host.
 const site = Astro.site ?? new URL('http://localhost:4321');
-const url = new URL(canonical, site).href;
+// `null` on the 404: nothing in the head may name a URL for a page that only
+// exists as an error response.
+const url = canonical && !noindex ? new URL(canonical, site).href : null;
 const imageUrl = absoluteUrl(site.origin, image);
 // Analytics is off unless PUBLIC_GA_ID is a real GA4 id. Off means: no script
 // tag, no data attribute, no gtag.js, and a CSP without any Google host
@@ -53,12 +66,13 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={url} />
+    {url && <link rel="canonical" href={url} />}
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="PochiMusic" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={url} />
+    {url && <meta property="og:url" content={url} />}
     <meta property="og:locale" content="en" />
     <meta property="og:image" content={imageUrl} />
     <meta property="og:image:type" content="image/png" />

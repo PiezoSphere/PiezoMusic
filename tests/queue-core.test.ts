@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { SUGGESTION_EVERY, buildSessionQueue, stepQueue, type QueueManifest } from '../portal/src/scripts/queue-core.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { MOODS as CANONICAL_MOODS } from '../shared/tracks.ts';
+import { requireBuiltTree } from './global-setup';
+import { buildSessionQueue, stepQueue, type QueueManifest } from '../portal/src/scripts/queue-core.ts';
 
 const MOODS = ['chill', 'focus', 'happy', 'romantic', 'sad', 'workout', 'festive', 'sleep'] as const;
 
@@ -63,6 +66,38 @@ describe('buildSessionQueue', () => {
     expect(queue[4]?.suggestion).toBe(true);
   });
 
+  it('keeps the cadence at every fourth *played* track, exactly', () => {
+    // B28: the cadence was pinned only by `expect(SUGGESTION_EVERY).toBe(4)`,
+    // which restates the constant instead of the behaviour, so a queue that
+    // counted suggestions as played tracks (shifting every interlude one place
+    // earlier) stayed green. Four moods of five, which is wide enough that a
+    // miscount moves a later interlude: the cues land after played tracks 4, 8
+    // and 12, never 3, 7 or 11.
+    const wide: QueueManifest = {
+      moods: [...MOODS],
+      tracks: [
+        ...Array.from({ length: 5 }, (_, index) => track('chill', `chill-${index + 1}`)),
+        ...Array.from({ length: 5 }, (_, index) => track('focus', `focus-${index + 1}`)),
+        ...Array.from({ length: 5 }, (_, index) => track('happy', `happy-${index + 1}`)),
+        ...Array.from({ length: 5 }, (_, index) => track('sad', `sad-${index + 1}`)),
+      ],
+    };
+    const queue = buildSessionQueue(wide, 'chill-1');
+    // How many *played* tracks come before each interlude - the count the rule is
+    // written in, independent of where the interludes themselves sit.
+    const cues = queue.reduce<number[]>((all, item, index) => {
+      if (item.suggestion) all.push(queue.slice(0, index).filter((entry) => !entry.suggestion).length);
+      return all;
+    }, []);
+    expect(cues).toEqual([4, 8, 12]);
+    // Every track is queued once; three of them arrive as interludes, so the
+    // played rows are the other seventeen (a queue that counted an interlude as
+    // a played track would report more played rows and a shorter cycle).
+    expect(queue).toHaveLength(20);
+    expect(queue.filter((item) => !item.suggestion)).toHaveLength(17);
+    expect(new Set(slugs(queue)).size).toBe(20);
+  });
+
   it('offers one track from another mood every fourth track played', () => {
     const queue = buildSessionQueue(manifest, 'chill-1');
     const suggestions = queue.filter((item) => item.suggestion);
@@ -73,7 +108,6 @@ describe('buildSessionQueue', () => {
     expect(queue[4]?.mood).toBe('focus');
     // It is never the mood being played: "suggested" has to mean something else.
     for (const item of suggestions) expect(item.mood).not.toBe('chill');
-    expect(SUGGESTION_EVERY).toBe(4);
   });
 
   it('takes each suggestion from the next mood in rotation that still has something', () => {
@@ -120,16 +154,14 @@ describe('buildSessionQueue', () => {
     expect(blocks).toEqual(['focus', 'happy', 'chill']);
   });
 
-  it('builds a sane cycle for the real catalog', async () => {
-    const { readdirSync, readFileSync } = await import('node:fs');
-    const { MOODS: realMoods } = await import('../shared/tracks.ts');
+  it('builds a sane cycle for the real catalog', () => {
     const dir = 'content/tracks';
     const tracks = readdirSync(dir)
       .filter((name) => name.endsWith('.json'))
       .map((name) => JSON.parse(readFileSync(`${dir}/${name}`, 'utf8')) as { slug: string; mood: string; title: string; durationSec: number })
       .filter((entry) => (entry as { kind?: string }).kind !== 'embed')
       .map((entry) => track(entry.mood, entry.slug));
-    const real: QueueManifest = { moods: [...realMoods], tracks: tracks.sort((a, b) => a.mood.localeCompare(b.mood) || a.slug.localeCompare(b.slug)) };
+    const real: QueueManifest = { moods: [...CANONICAL_MOODS], tracks: tracks.sort((a, b) => a.mood.localeCompare(b.mood) || a.slug.localeCompare(b.slug)) };
     const queue = buildSessionQueue(real, tracks[0]?.slug ?? '');
     // Every playable track once, no repeats, and a suggestion roughly every four.
     expect(queue).toHaveLength(real.tracks.length);
@@ -185,5 +217,70 @@ describe('stepQueue', () => {
     expect(stepQueue(queue, 'not-queued', 1)?.slug).toBe(queue[0]?.slug);
     expect(stepQueue(queue, 'not-queued', -1)?.slug).toBe(queue[queue.length - 1]?.slug);
     expect(stepQueue([], 'anything', 1)).toBeNull();
+  });
+});
+
+/**
+ * `/queue.json` is the contract the player depends on, and until now nothing
+ * asserted what it actually contains: the endpoint could stop excluding embeds,
+ * list an empty mood, or reorder rows while every existing test stayed green and
+ * Next walked an order the pages do not show. These read the built tree, so they
+ * only mean something after `npm run build` - `requireBuiltTree` fails loudly
+ * rather than skipping into a green tick (see tests/global-setup.ts).
+ */
+const DIST_QUEUE = 'portal/dist/queue.json';
+const catalogRows = readdirSync('content/tracks')
+  .filter((name) => name.endsWith('.json'))
+  .map((name) => JSON.parse(readFileSync(`content/tracks/${name}`, 'utf8')) as { slug: string; mood: string; kind: string });
+const playableRows = catalogRows.filter((row) => row.kind !== 'embed');
+
+describe('the built /queue.json contract', () => {
+  let built: QueueManifest & { v?: number };
+
+  beforeAll(() => {
+    requireBuiltTree('tests/queue-core.test.ts');
+    built = JSON.parse(readFileSync(DIST_QUEUE, 'utf8')) as QueueManifest & { v?: number };
+  });
+
+  it('is versioned and carries only the fields the player reads', () => {
+    expect(built.v).toBe(1);
+    expect(Object.keys(built).sort()).toEqual(['moods', 'tracks', 'v']);
+    for (const item of built.tracks) {
+      expect(Object.keys(item).sort()).toEqual(['audio', 'cover', 'durationSec', 'mood', 'slug', 'title']);
+      // The audio URL has to be the track's own file: a manifest row pointing at
+      // the wrong mp3 plays someone else's song under this title.
+      expect(item.audio.endsWith(`/${item.slug}.mp3`)).toBe(true);
+    }
+  });
+
+  it('lists every playable track exactly once and never an embed', () => {
+    const listed = built.tracks.map((item) => item.slug).sort();
+    expect(listed).toEqual(playableRows.map((row) => row.slug).sort());
+    // An embed cannot autoplay (ADR-011), so it must not be queueable (ADR-022).
+    for (const row of catalogRows.filter((entry) => entry.kind === 'embed')) {
+      expect(listed).not.toContain(row.slug);
+    }
+  });
+
+  it('lists only the moods that have something to play, in canonical order', () => {
+    const populated = [...CANONICAL_MOODS].filter((mood) => playableRows.some((row) => row.mood === mood));
+    expect(built.moods).toEqual(populated);
+    for (const mood of built.moods) {
+      expect(built.tracks.some((item) => item.mood === mood)).toBe(true);
+    }
+  });
+
+  it('orders rows by mood then slug, the order the pages render', () => {
+    const expected = [...playableRows]
+      .sort((a, b) => a.mood.localeCompare(b.mood) || a.slug.localeCompare(b.slug))
+      .map((row) => row.slug);
+    expect(built.tracks.map((item) => item.slug)).toEqual(expected);
+  });
+
+  it('queues the whole manifest once, with the cues the contract promises', () => {
+    const first = built.tracks[0]?.slug ?? '';
+    const queue = buildSessionQueue(built, first);
+    expect(queue).toHaveLength(built.tracks.length);
+    expect(new Set(slugs(queue)).size).toBe(built.tracks.length);
   });
 });

@@ -55,6 +55,9 @@ function build(facade: Facade): void {
     facade.frame.replaceChildren();
     facade.button.hidden = false;
     facade.button.focus();
+    // Clear the guard as well: the player that failed is gone, so the next tap
+    // must be able to try again instead of doing nothing forever (B29).
+    facade.button.dataset.mounted = 'false';
   });
 
   facade.frame.replaceChildren(iframe);
@@ -79,3 +82,7 @@ document.addEventListener('click', (event) => {
   }
   build(facade);
 });
+
+// A side-effect-only module (the delegated listener above); `export {}` keeps it
+// a module so tests can `await import()` it and tsc can type-check that import.
+export {};
