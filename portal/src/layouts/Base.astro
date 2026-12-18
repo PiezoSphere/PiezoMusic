@@ -4,6 +4,7 @@
 // script before paint, and the one persistent <audio> element (ADR-009).
 import { ClientRouter } from 'astro:transitions';
 import MiniPlayer from '../components/MiniPlayer.astro';
+import BookmarkPrompt from '../components/BookmarkPrompt.astro';
 import Analytics from '../components/Analytics.astro';
 import MoodSidebar from '../components/MoodSidebar.astro';
 import MobileTabs from '../components/MobileTabs.astro';
@@ -178,6 +179,8 @@ const runtime = runtimeJson(locale);
 
     <MobileTabs locale={locale} />
 
+    <BookmarkPrompt locale={locale} />
+
     <footer class="site-footer wrap">
       <div class="footer-inner">
         <a class="footer-brand" href={localizePath(locale, '/')}>
@@ -205,6 +208,7 @@ const runtime = runtimeJson(locale);
       import '../scripts/player.ts';
       import '../scripts/nav-state.ts';
       import '../scripts/pwa.ts';
+      import '../scripts/bookmark.ts';
     </script>
     {gaId && <Analytics />}
   </body>

@@ -35,6 +35,18 @@ describe('the pm record', () => {
     }
   });
 
+  it('carries the bookmark prompt dismissal, and only as a real boolean', () => {
+    expect(parsePm('{"v":1,"bookmarkDismissed":true}')).toEqual({ v: 1, bookmarkDismissed: true });
+    expect(parsePm('{"v":1,"theme":"dark","bookmarkDismissed":true}')).toEqual({
+      v: 1,
+      theme: 'dark',
+      bookmarkDismissed: true,
+    });
+    for (const raw of ['{"v":1,"bookmarkDismissed":"true"}', '{"v":1,"bookmarkDismissed":1}']) {
+      expect(parsePm(raw), raw).toEqual({ v: 1 });
+    }
+  });
+
   it('survives corrupt or hostile input', () => {
     for (const raw of [null, '', 'not json', '[]', '"dark"', 'null', '42', '{"v":1,"theme":{}}']) {
       expect(parsePm(raw), String(raw)).toEqual({ v: 1 });

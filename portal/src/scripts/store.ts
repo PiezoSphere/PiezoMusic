@@ -10,6 +10,8 @@ export interface Pm {
   /** false = the reader said no to the (already off-by-default) analytics loader.
    *  Only `false` is meaningful: absent means "no objection stated". */
   analytics?: boolean;
+  /** true = the reader closed the bookmark prompt; absent means it can appear. */
+  bookmarkDismissed?: boolean;
 }
 
 export const PM_KEY = 'pm';
@@ -27,6 +29,7 @@ export function parsePm(raw: string | null): Pm {
     const out: Pm = { v: 1 };
     if (record.theme === 'light' || record.theme === 'dark') out.theme = record.theme;
     if (typeof record.analytics === 'boolean') out.analytics = record.analytics;
+    if (typeof record.bookmarkDismissed === 'boolean') out.bookmarkDismissed = record.bookmarkDismissed;
     return out;
   } catch {
     return { ...DEFAULT_PM };

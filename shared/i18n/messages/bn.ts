@@ -157,4 +157,9 @@ export const bn: Messages = {
   'notFound.eyebrow': 'পাওয়া যায়নি',
   'notFound.title': 'এই পৃষ্ঠা এখানে নেই।',
   'notFound.body': 'লিংকটি পুরোনো হতে পারে, বা মুডটি খালি হতে পারে। আমাদের যা কিছু আছে সব হোম পৃষ্ঠায়।',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "আমাদের বুকমার্ক বারে রাখুন",
+  'bookmark.body': "PiezoSphere Music আপনার ব্রাউজারের বুকমার্ক বারে সেভ করুন যেন পরের বার এক ক্লিকেই ফিরে আসতে পারেন: {shortcut} চাপুন এবং Bookmarks bar বেছে নিন।",
+  'bookmark.cta': "বুঝেছি",
+
 };

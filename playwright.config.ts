@@ -27,6 +27,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
+    // Keep the one-time bookmark prompt out of unrelated flows; bookmark.spec.ts
+    // opts out of this state so the prompt itself is still exercised.
+    storageState: 'tests/e2e/storage-state.json',
   },
   projects: [
     {

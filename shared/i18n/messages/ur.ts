@@ -161,4 +161,9 @@ export const ur: Messages = {
   'notFound.eyebrow': 'نہیں ملا',
   'notFound.title': 'یہ صفحہ یہاں نہیں ہے۔',
   'notFound.body': 'لنک پرانا ہو سکتا ہے، یا موڈ خالی ہو سکتا ہے۔ ہمارے پاس جو کچھ ہے، وہ ہوم صفحے پر ہے۔',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "ہمیں بُک مارک بار میں رکھیں",
+  'bookmark.body': "PiezoSphere Music کو اپنے براؤزر کے بک مارک بار میں محفوظ کریں تاکہ اگلی بار ایک کلک میں واپس آ سکیں: {shortcut} دبائیں اور Bookmarks bar منتخب کریں۔",
+  'bookmark.cta': "سمجھ گیا",
+
 };

@@ -149,4 +149,9 @@ export const zhHans: Messages = {
   'notFound.eyebrow': '未找到',
   'notFound.title': '这个页面不在这里。',
   'notFound.body': '链接可能已过期，或者该心情下暂时没有内容。我们的全部内容都在首页。',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "将我们保留在书签栏",
+  'bookmark.body': "将 PiezoSphere Music 保存到浏览器书签栏，下次一点即可打开：按 {shortcut}，然后选择“书签栏”。",
+  'bookmark.cta': "知道了",
+
 };

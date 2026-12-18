@@ -1494,6 +1494,104 @@ html[data-playing="false"] .eq-bar {
   line-height: 1.5;
 }
 
+/* ---------- Bookmark prompt ---------- */
+.bookmark-prompt {
+  position: fixed;
+  inset-inline: var(--s3);
+  bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s3));
+  z-index: 45;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s3);
+  width: auto;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: var(--s3);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  animation: bookmark-in 180ms ease-out;
+}
+
+.bookmark-prompt[hidden] {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .bookmark-prompt {
+    inset-inline: auto var(--s5);
+    width: 380px;
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bookmark-prompt {
+    inset-inline-end: var(--s6);
+    bottom: var(--s5);
+  }
+}
+
+body:has(.mini-player:not([hidden])) .bookmark-prompt {
+  bottom: calc(var(--mini-player-h) + var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s3));
+}
+
+@media (min-width: 1024px) {
+  body:has(.mini-player:not([hidden])) .bookmark-prompt {
+    bottom: calc(var(--mini-player-h) + env(safe-area-inset-bottom) + var(--s4));
+  }
+}
+
+.bookmark-prompt-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: var(--border);
+  border-radius: 11px;
+  background: var(--sun);
+  color: var(--sun-ink);
+  transform: rotate(-1deg);
+}
+
+.bookmark-prompt-copy {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.bookmark-prompt-title {
+  font-size: var(--type-body);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.bookmark-prompt-body {
+  color: var(--muted);
+  font-size: var(--type-meta);
+  line-height: 1.45;
+}
+
+.bookmark-prompt-cta {
+  justify-self: start;
+}
+
+@keyframes bookmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ---------- Reduced motion: the disc and the bars stay still ---------- */
 @media (prefers-reduced-motion: reduce) {
   .disc,
@@ -1501,7 +1599,8 @@ html[data-playing="false"] .eq-bar {
     animation: none;
   }
 
-  .mini-player {
+  .mini-player,
+  .bookmark-prompt {
     animation: none;
   }
 }

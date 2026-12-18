@@ -163,4 +163,9 @@ export const es: Messages = {
   'notFound.eyebrow': 'No encontrada',
   'notFound.title': 'Esa página no está aquí.',
   'notFound.body': 'Puede que el enlace esté desactualizado o que el estado de ánimo esté vacío. Todo lo que tenemos está en la página de inicio.',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "Tennos en tu barra de marcadores",
+  'bookmark.body': "Guarda PiezoSphere Music en la barra de marcadores de tu navegador para volver con un clic: pulsa {shortcut} y elige Barra de marcadores.",
+  'bookmark.cta': "Entendido",
+
 };

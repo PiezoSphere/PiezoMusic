@@ -1,0 +1,38 @@
+---
+// One-time bookmark prompt. The popup is non-modal and announced only by its
+// landmark label so it never steals focus from playback or search. Copy is
+// rendered server-side in the current locale; bookmark.ts handles delay, the
+// browser shortcut hint and the persisted dismissal in the `pm` record.
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const shortcut = 'Ctrl+D / ⌘D';
+---
+
+<aside
+  class="bookmark-prompt"
+  data-bookmark-prompt
+  hidden
+  aria-labelledby="bookmark-prompt-title"
+  aria-describedby="bookmark-prompt-body"
+>
+  <span class="bookmark-prompt-icon" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  </span>
+  <div class="bookmark-prompt-copy">
+    <h2 class="bookmark-prompt-title" id="bookmark-prompt-title">{t(locale, 'bookmark.title')}</h2>
+    <p class="bookmark-prompt-body" id="bookmark-prompt-body">
+      {t(locale, 'bookmark.body', { shortcut })}
+    </p>
+    <button class="pill-btn sun quiet bookmark-prompt-cta" type="button" data-bookmark-dismiss>
+      {t(locale, 'bookmark.cta')}
+    </button>
+  </div>
+</aside>

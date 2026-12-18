@@ -166,4 +166,9 @@ export const pt: Messages = {
   'notFound.title': 'Essa página não está aqui.',
   'notFound.body':
     'O link pode estar desatualizado ou o humor pode estar vazio. Tudo o que temos está na página inicial.',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "Guarde-nos na barra de favoritos",
+  'bookmark.body': "Salve PiezoSphere Music na barra de favoritos do seu navegador para voltar com um clique: pressione {shortcut} e escolha Barra de favoritos.",
+  'bookmark.cta': "Entendi",
+
 };

@@ -157,4 +157,9 @@ export const hi: Messages = {
   'notFound.eyebrow': 'नहीं मिला',
   'notFound.title': 'यह पेज यहां नहीं है।',
   'notFound.body': 'लिंक पुराना हो सकता है, या मूड खाली हो सकता है। हमारे पास जो कुछ है, वह सब होम पेज पर है।',
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "हमें बुकमार्क बार में रखें",
+  'bookmark.body': "PiezoSphere Music को अपने ब्राउज़र के बुकमार्क बार में सहेजें ताकि अगली बार एक क्लिक में खुले: {shortcut} दबाएँ और Bookmarks bar चुनें।",
+  'bookmark.cta': "समझ गया",
+
 };

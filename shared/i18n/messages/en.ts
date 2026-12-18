@@ -189,6 +189,11 @@ export const en = {
   'notFound.eyebrow': 'Not found',
   'notFound.title': "That page isn't here.",
   'notFound.body': 'The link may be out of date, or the mood may be empty. Everything we have is on the home page.',
+
+  // ---- Bookmark prompt -----------------------------------------------------
+  'bookmark.title': "Keep us on your bookmarks bar",
+  'bookmark.body': "Save PiezoSphere Music to your bookmarks bar so it's one click away: press {shortcut} and choose Bookmarks bar.",
+  'bookmark.cta': "Got it",
 } as const;
 
 export type MessageKey = keyof typeof en;

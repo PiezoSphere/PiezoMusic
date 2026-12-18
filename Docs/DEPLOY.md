@@ -7,7 +7,14 @@ its URL. The build requires Node >= 22.13 (`.nvmrc` pins 22.13).
 
 Nothing below is needed to develop locally; `npm run build` works offline.
 
-## 1. R2 bucket for audio
+## 1. Audio hosting
+
+Current production uses a separate Direct Upload Pages project,
+`piezosphere-music-audio`, attached to `audio.piezosphere.com`, with the 35
+rendered mp3s under `/audio/`. The site uploads only `portal/dist`; the audio
+project is deployed separately with `wrangler pages deploy` from a folder that
+contains those mp3s. A dedicated R2 bucket remains the longer-term option when
+R2 is enabled:
 
 1. Cloudflare dashboard → R2 → create a bucket, e.g. `piezosphere-audio`.
 2. Give it a public hostname (R2 → the bucket → Settings → Custom domain), e.g.
@@ -48,7 +55,7 @@ valid locally — it just points at loopback and warns):
 | Name | Example | Used for |
 | --- | --- | --- |
 | `PUBLIC_SITE_ORIGIN` | `https://music.piezosphere.com` | canonical URLs, `og:url`, `robots.txt`, `sitemap.xml`, JSON-LD |
-| `PUBLIC_AUDIO_ORIGIN` | `https://music.piezosphere.com/audio` | `<audio src>`, Media Session, the CSP `media-src` origin |
+| `PUBLIC_AUDIO_ORIGIN` | `https://audio.piezosphere.com/audio` | `<audio src>`, Media Session, the CSP `media-src` origin |
 | `PUBLIC_GA_ID` | `G-XXXXXXXXXX` | Google Analytics 4 — **leave unset to ship no analytics at all** |
 | `PUBLIC_CONTACT_EMAIL` | `rights@piezosphere.com` | the address on `/takedown`, `/privacy` and `/credits`; deploy guard fails while placeholder/unset |
 
