@@ -15,10 +15,11 @@ interface Props {
   cover: string;
   audio: string;
   aiLabel: boolean;
+  imageAlt: string;
   locale?: LocaleCode;
 }
 
-const { slug, title, mood, durationSec, cover, audio, aiLabel, locale = DEFAULT_LOCALE } = Astro.props;
+const { slug, title, mood, durationSec, cover, audio, aiLabel, imageAlt, locale = DEFAULT_LOCALE } = Astro.props;
 const localized = locale !== DEFAULT_LOCALE;
 const duration = formatDuration(durationSec);
 ---
@@ -26,7 +27,7 @@ const duration = formatDuration(durationSec);
 <section aria-labelledby="track-title" data-now-playing data-slug={slug}>
   <div class:list={['stage', `tint-${mood}`]} data-stage>
     <span class="disc" aria-hidden="true"><span class="disc-label"></span></span>
-    <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
+    <img class="stage-art" src={cover} alt={imageAlt} width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
     <button class="stage-close" type="button" data-player-fullscreen aria-label={t(locale, 'track.closeFullscreen')} aria-pressed="false">
       <span aria-hidden="true">✕</span> {t(locale, 'track.close')}
     </button>

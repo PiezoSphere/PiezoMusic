@@ -118,6 +118,8 @@ const cases: Case[] = [
   { label: 'baseline walzer', raw: goodTrack() },
   { label: 'baseline embed', raw: goodEmbed() } as Case,
   { label: 'titleLocal present', raw: withField('titleLocal', 'Morgennebel') },
+  { label: 'description present', raw: withField('description', 'A short listening note.') },
+  { label: 'updatedOn present', raw: withField('updatedOn', '2025-12-16') },
   {
     label: 'tags need trimming, not rejecting',
     raw: withField('tags', [' lofi ', 'piano']),
@@ -135,6 +137,8 @@ const cases: Case[] = [
   { label: 'unknown top-level field', raw: withField('bitrate', 128) },
   { label: 'unknown nested audio field', raw: { ...goodTrack(), audio: { ...(goodTrack().audio as Record<string, unknown>), bitrate: 128 } } },
   { label: 'future createdOn', raw: withField('createdOn', '2999-01-01') },
+  { label: 'updatedOn not a date', raw: withField('updatedOn', 'yesterday') },
+  { label: 'updatedOn before createdOn', raw: withField('updatedOn', '2025-12-13') },
   { label: 'future license.checkedOn', raw: withNested('license', 'checkedOn', '2999-01-01') },
   // The older rules, kept here so one matrix covers both gates.
   { label: 'empty id', raw: withField('id', '') },
@@ -142,6 +146,8 @@ const cases: Case[] = [
   { label: 'slug in upper case', raw: withField('slug', 'Morning-Haze') },
   { label: 'empty title', raw: withField('title', '   ') },
   { label: 'title too long', raw: withField('title', 'x'.repeat(81)) },
+  { label: 'blank description', raw: withField('description', '   ') },
+  { label: 'description too long', raw: withField('description', 'x'.repeat(241)) },
   { label: 'unknown mood', raw: withField('mood', 'angry') },
   { label: 'bad language tag', raw: withField('language', 'English') },
   { label: 'tags as a string', raw: withField('tags', 'lofi') },

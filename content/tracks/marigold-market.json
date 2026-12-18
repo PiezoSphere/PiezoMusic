@@ -2,6 +2,7 @@
   "id": "pm-0022",
   "slug": "marigold-market",
   "title": "Marigold Market",
+  "description": "Hand drums, marimba and shaker bring the festive bustle of a marigold market to life with a bright, dancing rhythm.",
   "mood": "festive",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/marigold-market.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

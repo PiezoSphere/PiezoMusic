@@ -2,6 +2,7 @@
   "id": "pm-0001",
   "slug": "neon-tea-house",
   "title": "Neon Tea House",
+  "description": "House beats, glassy tones and a night-time glow give this chill track the hush of a neon tea house after dark.",
   "mood": "chill",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/neon-tea-house.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

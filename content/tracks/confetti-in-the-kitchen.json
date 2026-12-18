@@ -2,6 +2,7 @@
   "id": "pm-0008",
   "slug": "confetti-in-the-kitchen",
   "title": "Confetti in the Kitchen",
+  "description": "Plucked harp and handclaps turn an ordinary kitchen into a small celebration, light-footed and cheerful from the first bar.",
   "mood": "happy",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/confetti-in-the-kitchen.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

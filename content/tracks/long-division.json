@@ -2,6 +2,7 @@
   "id": "pm-0021",
   "slug": "long-division",
   "title": "Long Division",
+  "description": "Vibraphone patterns and a modal, steady pulse turn long division into a calm focus track with a patient momentum.",
   "mood": "focus",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/long-division.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

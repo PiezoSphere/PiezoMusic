@@ -1586,6 +1586,14 @@ body:has(.mini-player:not([hidden])) .install-prompt {
   gap: var(--s2);
 }
 
+.track-about {
+  margin-top: var(--s6);
+}
+
+.track-about .section-title {
+  margin-bottom: var(--s2);
+}
+
 /* ---------- Bookmark prompt ---------- */
 .bookmark-prompt {
   position: fixed;

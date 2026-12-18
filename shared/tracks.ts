@@ -62,6 +62,7 @@ export const TRACK_LIMITS = {
   id: 64,
   title: 80,
   titleLocal: 80,
+  description: 240,
   tags: 6,
   tag: 24,
   durationSec: 3600,
@@ -89,6 +90,9 @@ export interface Track {
   id: string;
   slug: string;
   title: string;
+  /** Short editorial note shown under the player and used in structured data.
+   *  Optional so older fixtures stay valid, but every shipped track carries one. */
+  description?: string;
   titleLocal?: string;
   mood: Mood;
   language: string;
@@ -101,6 +105,9 @@ export interface Track {
   songSource?: string;
   aiLabel: boolean;
   createdOn: string;
+  /** Last significant edit to the track page/schema (YYYY-MM-DD). Optional for
+   *  older fixtures; sitemap lastmod uses max(createdOn, updatedOn). */
+  updatedOn?: string;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,6 +127,7 @@ const TRACK_FIELDS = [
   'id',
   'slug',
   'title',
+  'description',
   'titleLocal',
   'mood',
   'language',
@@ -132,6 +140,7 @@ const TRACK_FIELDS = [
   'songSource',
   'aiLabel',
   'createdOn',
+  'updatedOn',
 ] as const;
 const AUDIO_FIELDS = ['url', 'bytes', 'format'] as const;
 const EMBED_FIELDS = ['provider', 'url'] as const;
@@ -181,6 +190,12 @@ export function validateTrack(value: unknown, slug = ''): string[] {
   const title = trimmed(t.title);
   if (!title || title.length > TRACK_LIMITS.title) errs.push(`${p}title must be 1-${TRACK_LIMITS.title} chars`);
 
+  if (t.description !== undefined) {
+    const description = trimmed(t.description);
+    if (!description || description.length > TRACK_LIMITS.description)
+      errs.push(`${p}description must be 1-${TRACK_LIMITS.description} chars when present`);
+  }
+
   if (t.titleLocal !== undefined) {
     const local = trimmed(t.titleLocal);
     if (!local || local.length > TRACK_LIMITS.titleLocal) errs.push(`${p}titleLocal must be 1-${TRACK_LIMITS.titleLocal} chars when present`);
@@ -207,6 +222,13 @@ export function validateTrack(value: unknown, slug = ''): string[] {
   if (typeof t.aiLabel !== 'boolean') errs.push(`${p}aiLabel must be a boolean`);
   if (!DATE.test(trimmed(t.createdOn))) errs.push(`${p}createdOn must be YYYY-MM-DD`);
   else if (trimmed(t.createdOn) > today) errs.push(`${p}createdOn must not be in the future (today is ${today})`);
+  if (t.updatedOn !== undefined) {
+    const updatedOn = trimmed(t.updatedOn);
+    if (!DATE.test(updatedOn)) errs.push(`${p}updatedOn must be YYYY-MM-DD when present`);
+    else if (updatedOn > today) errs.push(`${p}updatedOn must not be in the future (today is ${today})`);
+    else if (DATE.test(trimmed(t.createdOn)) && updatedOn < trimmed(t.createdOn))
+      errs.push(`${p}updatedOn must not be before createdOn`);
+  }
 
   const kind = t.kind;
   if (kind !== 'walzer' && kind !== 'embed') {

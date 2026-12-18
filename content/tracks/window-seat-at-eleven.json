@@ -2,6 +2,7 @@
   "id": "pm-0035",
   "slug": "window-seat-at-eleven",
   "title": "Window Seat at Eleven",
+  "description": "Pad tones and a night-train drift make a sleep instrumental for watching the dark roll past from a window seat.",
   "mood": "sleep",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/window-seat-at-eleven.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

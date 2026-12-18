@@ -2,6 +2,7 @@
   "id": "pm-0007",
   "slug": "cold-start-sprint",
   "title": "Cold Start Sprint",
+  "description": "A driving synth workout that starts cold and finds its stride fast, with a first-run pulse made for the opening minutes of a session.",
   "mood": "workout",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/cold-start-sprint.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

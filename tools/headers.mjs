@@ -164,6 +164,7 @@ export function csp(options = {}) {
  *  site never needs. */
 export const SECURITY_HEADERS = Object.freeze([
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
+  ['X-Frame-Options', 'DENY'],
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), fullscreen=(self)'],
@@ -332,6 +333,9 @@ export function headersFile({ pages = [], gaId = null, audioOrigin = DEFAULT_AUD
     `  Cache-Control: ${CACHE.image}`,
     '',
     '/_headers',
+    `  Cache-Control: ${CACHE.none}`,
+    '',
+    '/_redirects',
     `  Cache-Control: ${CACHE.none}`,
     '',
   );

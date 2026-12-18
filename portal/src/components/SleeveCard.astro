@@ -49,17 +49,18 @@ const eyebrow = showMood ? `${moodLabel(locale, mood)} / ${pad}` : pad;
 const trackHref = localizePath(locale, `/track/${slug}/`);
 const playsOn = providerName ? t(locale, 'sleeve.playsOn', { provider: providerName }) : '';
 const duration = formatDuration(durationSec);
+const imageAlt = t(locale, 'track.imageAlt', { title, mood: moodLabel(locale, mood) });
 ---
 
 <li class:list={['sleeve-card', slugTilt(slug, index), `tint-${mood}`]}>
   {
     kind === 'embed' ? (
       <a class="sleeve-play" href={trackHref}>
-        <span class="visually-hidden">{localized ? <bdi dir="ltr" lang="en">{title}</bdi> : title}{playsOn}: </span>
+        <span class="visually-hidden">{playsOn}</span>
         <img
           class="sleeve-art"
           src={cover}
-          alt=""
+          alt={imageAlt}
           width="400"
           height="400"
           loading={loading}
@@ -86,11 +87,10 @@ const duration = formatDuration(durationSec);
         data-duration={durationSec}
         aria-pressed="false"
       >
-        <span class="visually-hidden">{localized ? <bdi dir="ltr" lang="en">{title}</bdi> : title}: </span>
         <img
           class="sleeve-art"
           src={cover}
-          alt=""
+          alt={imageAlt}
           width="400"
           height="400"
           loading={loading}

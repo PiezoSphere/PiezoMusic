@@ -2,6 +2,7 @@
   "id": "pm-0003",
   "slug": "rain-on-the-coromandel",
   "title": "Rain on the Coromandel",
+  "description": "Lofi keys, rain and a swung rhythm make a chill instrumental for grey afternoons, warm and unhurried.",
   "mood": "chill",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/rain-on-the-coromandel.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

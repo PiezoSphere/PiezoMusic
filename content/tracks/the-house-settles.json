@@ -2,6 +2,7 @@
   "id": "pm-0030",
   "slug": "the-house-settles",
   "title": "The House Settles",
+  "description": "Soft pads and a low drone ease this sleep instrumental into stillness, like a house settling for the night.",
   "mood": "sleep",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/the-house-settles.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

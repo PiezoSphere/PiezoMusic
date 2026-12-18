@@ -13,7 +13,7 @@ import {
   formatDuration,
 } from '../../../shared/tracks.ts';
 import { coverUrl } from '../../../shared/cover-source.ts';
-import { websiteSchema } from '../../../shared/seo.ts';
+import { organizationSchema, websiteSchema } from '../../../shared/seo.ts';
 import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
 import { t, tp } from '../../../shared/i18n/format.ts';
 import { moodLabel } from '../../../shared/i18n/moods.ts';
@@ -51,11 +51,14 @@ const featured = tracks.find((track) => track.kind === 'walzer');
 
 const total = tracks.length;
 const description = tp(locale, 'home.metaDescription', total);
-const structuredData = websiteSchema({
-  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
-  description,
-  locale,
-});
+const siteOrigin = (Astro.site ?? new URL('http://localhost:4321')).origin;
+const structuredData = [
+  organizationSchema({ origin: siteOrigin }),
+  websiteSchema({ origin: siteOrigin, description, locale }),
+];
+const heroAlt = featured
+  ? t(locale, 'track.imageAlt', { title: featured.title, mood: moodLabel(locale, featured.mood) })
+  : '';
 
 ---
 
@@ -70,6 +73,7 @@ const structuredData = websiteSchema({
     <div class="page-head">
       <p class="eyebrow">{t(locale, 'home.eyebrow')}</p>
       <h1 class="display display-2" id="home-title">{t(locale, 'home.title')}</h1>
+      <p class="lede" data-home-answer>{t(locale, 'home.answer')}</p>
       <p class="lede">{t(locale, 'home.lede')}</p>
     </div>
 
@@ -78,10 +82,11 @@ const structuredData = websiteSchema({
         <img
           class="sleeve-art hero-art"
           src={featured.cover}
-          alt=""
+          alt={heroAlt}
           width="400"
           height="400"
           loading="eager"
+          fetchpriority="high"
           decoding="async"
         />
         <div class="hero-copy">
@@ -149,7 +154,13 @@ const structuredData = websiteSchema({
     <h2 class="visually-hidden">{t(locale, 'home.tracksByMood')}</h2>
     <div class="rail-grid">
       {rails.map((rail, railIndex) => (
-        <MoodRail locale={locale} mood={rail.mood} tracks={rail.tracks} leading={railIndex === 0 ? 2 : 0} />
+        <MoodRail
+          locale={locale}
+          mood={rail.mood}
+          tracks={rail.tracks}
+          leading={railIndex === 0 ? 2 : 0}
+          highPriorityFirst={!featured && railIndex === 0}
+        />
       ))}
       {rails.length === 0 && <p class="empty">{t(locale, 'home.empty')}</p>}
     </div>

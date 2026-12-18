@@ -7,10 +7,12 @@ import { t } from '../shared/i18n/format.ts';
 import { moodProse } from '../shared/i18n/moods.ts';
 import {
   absoluteUrl,
+  browsePageSchema,
   creditSchema,
   isoDuration,
   ldJson,
   moodBreadcrumbSchema,
+  moodPageSchema,
   robotsTxt,
   SITE_DESCRIPTION,
   sitemapEntries,
@@ -89,6 +91,11 @@ describe('websiteSchema', () => {
     // the parameter is read by queryFromSearch (tests/analytics.test.ts).
     expect((schema.potentialAction as Record<string, unknown>).target).toBeTruthy();
   });
+
+  it('links the WebSite node to the shared Organization entity', () => {
+    expect(schema['@id']).toBe(`${ORIGIN}/#website`);
+    expect(schema.publisher).toEqual({ '@id': `${ORIGIN}/#organization` });
+  });
 });
 
 describe('trackSchema', () => {
@@ -111,7 +118,9 @@ describe('trackSchema', () => {
     const recording = schema[0] as Record<string, unknown>;
     expect(recording.name).toBe('A Track');
     expect(recording.duration).toBe('PT2M5S');
-    expect(recording.genre).toBe('chill');
+    expect(recording.keywords).toBe('chill');
+    expect(recording.genre).toBeUndefined();
+    expect(recording.isAccessibleForFree).toBe(true);
     expect(recording.inLanguage).toBe('en');
     expect(recording.datePublished).toBe('2026-12-14');
     expect((recording.audio as Record<string, unknown>).contentUrl).toBe(`${ORIGIN}/audio/a-track.mp3`);
@@ -200,6 +209,62 @@ describe('creditSchema', () => {
   });
 });
 
+describe('organizationSchema', () => {
+  it('declares one stable publisher entity with a logo and optional email', () => {
+    const [organization] = creditSchema({ origin: ORIGIN, email: 'rights@example.test' });
+    const node = organization as Record<string, unknown>;
+    expect(node['@id']).toBe(`${ORIGIN}/#organization`);
+    expect(node.logo).toEqual({
+      '@type': 'ImageObject',
+      url: `${ORIGIN}/icons/icon-512.png`,
+      width: 512,
+      height: 512,
+    });
+    expect(node.email).toBe('rights@example.test');
+  });
+});
+
+describe('mood and browse schema', () => {
+  it('turns the mood page into a CollectionPage with an ordered ItemList', () => {
+    const nodes = moodPageSchema({
+      origin: ORIGIN,
+      mood: 'chill',
+      name: 'CHILL',
+      description: '5 free chill tracks.',
+      tracks: [
+        { slug: 'a', title: 'A' },
+        { slug: 'b', title: 'B' },
+      ],
+      homeLabel: 'Home',
+      moodLabel: 'Chill',
+    });
+    expect(nodes.map((node) => node['@type'])).toEqual(['CollectionPage', 'BreadcrumbList']);
+    const page = nodes[0] as Record<string, unknown>;
+    expect(page['@id']).toBe(`${ORIGIN}/mood/chill/`);
+    const list = page.mainEntity as Record<string, unknown>;
+    expect(list['@type']).toBe('ItemList');
+    expect(list.numberOfItems).toBe(2);
+    expect((list.itemListElement as Record<string, unknown>[]).map((item) => item.url)).toEqual([
+      `${ORIGIN}/track/a/`,
+      `${ORIGIN}/track/b/`,
+    ]);
+  });
+
+  it('turns the browse directory into a CollectionPage and breadcrumb', () => {
+    const nodes = browsePageSchema({
+      origin: ORIGIN,
+      name: 'Browse',
+      homeLabel: 'Home',
+      description: 'All moods.',
+      moods: [{ label: 'Chill', href: '/mood/chill/' }],
+    });
+    expect(nodes.map((node) => node['@type'])).toEqual(['CollectionPage', 'BreadcrumbList']);
+    expect((nodes[0] as Record<string, unknown>).url).toBe(`${ORIGIN}/browse/`);
+    const crumbs = (nodes[1] as Record<string, unknown>).itemListElement as Record<string, unknown>[];
+    expect(crumbs.map((item) => item.name)).toEqual(['Home', 'Browse']);
+  });
+});
+
 describe('the sitemap', () => {
   const tracks = catalog.map((track) => ({ slug: String(track.slug), createdOn: String(track.createdOn) }));
   const entries = sitemapEntries(ORIGIN, tracks);
@@ -231,8 +296,13 @@ describe('the sitemap', () => {
 });
 
 describe('robots.txt', () => {
-  it('allows everything and points at the sitemap', () => {
-    expect(robotsTxt(ORIGIN)).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+  it('allows everything, states the AI policy and points at the sitemap', () => {
+    const txt = robotsTxt(ORIGIN);
+    expect(txt).toContain('User-agent: *\nAllow: /\nContent-Signal: search=yes, ai-input=yes, ai-train=yes');
+    for (const bot of ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'CCBot']) {
+      expect(txt).toContain(`User-agent: ${bot}`);
+    }
+    expect(txt).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
   });
 
   it('hides nothing: there is no Disallow line to rot', () => {
@@ -264,6 +334,14 @@ describe('the built tree', () => {
     expect(sitemapUrl).not.toBe('');
     expect(sitemapUrl.endsWith('/sitemap.xml')).toBe(true);
     expect(robots).toContain('Allow: /');
+    expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
+  });
+
+  it('redirects direct hits on the 404 fallback path instead of 200-serving a soft 404', () => {
+    const redirects = readFileSync(join(DIST, '_redirects'), 'utf8');
+    expect(redirects).toMatch(/^\/404 \/ 301$/m);
+    expect(redirects).toMatch(/^\/404\/ \/ 301$/m);
+    expect(redirects).toMatch(/^\/404\.html \/ 301$/m);
   });
 
   it('gives every page one canonical and one og:title', () => {
@@ -320,21 +398,50 @@ describe('the built tree', () => {
 
   it('emits the nodes the pages are supposed to carry', () => {
     const home = structuredData(page('index.html')).map((node) => node['@type']);
-    expect(home).toContain('WebSite');
+    expect(home).toEqual(['Organization', 'WebSite']);
     expect(page('index.html')).toContain('SearchAction');
+    const homeOrg = structuredData(page('index.html')).find((node) => node['@type'] === 'Organization');
+    expect((homeOrg?.logo as Record<string, unknown>)?.url).toMatch(/\/icons\/icon-512\.png$/);
 
     const track = structuredData(page('track/rain-on-the-coromandel/index.html')).map((node) => node['@type']);
     expect(track).toEqual(['MusicRecording', 'BreadcrumbList']);
 
     const credits = structuredData(page('credits/index.html')).map((node) => node['@type']);
     expect(credits).toEqual(['Organization', 'WebSite']);
+    expect((structuredData(page('credits/index.html'))[0] as Record<string, unknown>)['@id']).toMatch(/#organization$/);
 
-    // A mood page is a list of links: its breadcrumb mirrors the visible trail.
+    // A mood page is a list of links: its breadcrumb mirrors the visible trail,
+    // and the ordered list of tracks is exposed as a CollectionPage/ItemList.
     const mood = page('mood/chill/index.html');
-    const crumbs = structuredData(mood).find((node) => node['@type'] === 'BreadcrumbList');
+    const moodNodes = structuredData(mood);
+    expect(moodNodes.map((node) => node['@type'])).toEqual(['CollectionPage', 'BreadcrumbList']);
+    const moodList = (moodNodes[0] as Record<string, unknown>).mainEntity as Record<string, unknown>;
+    expect(moodList.numberOfItems).toBe(catalog.filter((entry) => entry.mood === 'chill').length);
+    const crumbs = moodNodes.find((node) => node['@type'] === 'BreadcrumbList');
     expect(crumbs, 'mood page BreadcrumbList').toBeTruthy();
     const items = crumbs?.itemListElement as Record<string, unknown>[];
     expect(items.map((item) => item.name)).toEqual(['Home', 'Chill']);
+
+    expect(structuredData(page('browse/index.html')).map((node) => node['@type'])).toEqual([
+      'CollectionPage',
+      'BreadcrumbList',
+    ]);
+  });
+
+  it('adds localized social and music metadata without breaking the base OG contract', () => {
+    const home = page('index.html');
+    expect(home).toContain('<meta name="robots" content="max-image-preview:large">');
+    expect(home).toContain('<meta name="twitter:image:alt"');
+    expect((home.match(/property="og:locale:alternate"/g) ?? []).length).toBe(LOCALES.length - 1);
+
+    const track = page('track/rain-on-the-coromandel/index.html');
+    expect(track).toMatch(/<meta property="og:audio" content="[^"]+\/audio\/rain-on-the-coromandel\.mp3">/);
+    expect(track).toMatch(/<meta property="music:duration" content="\d+">/);
+    expect(track).toMatch(/<img class="stage-art"[^>]*alt="The sleeve for Rain on the Coromandel/);
+
+    const esTrack = page('es/track/rain-on-the-coromandel/index.html');
+    expect((esTrack.match(/property="og:locale"/g) ?? []).length).toBe(1);
+    expect((esTrack.match(/property="og:locale:alternate"/g) ?? []).length).toBe(LOCALES.length - 1);
   });
 
   it('matches JSON-LD breadcrumb names to the visible trail on every locale', () => {
@@ -369,7 +476,12 @@ describe('the built tree', () => {
     const html = page('track/rain-on-the-coromandel/index.html');
     const recording = structuredData(html).find((node) => node['@type'] === 'MusicRecording') as Record<string, unknown>;
     expect(recording.name).toBe('Rain on the Coromandel');
-    expect(recording.genre).toBe(catalog.find((track) => track.slug === 'rain-on-the-coromandel')?.mood);
+    expect(String(recording.keywords)).toContain(String(catalog.find((track) => track.slug === 'rain-on-the-coromandel')?.mood));
+    expect(recording.genre).toBeUndefined();
+    expect(recording.isAccessibleForFree).toBe(true);
+    expect(recording.image).toMatch(/\/covers\/rain-on-the-coromandel\.webp$/);
+    expect((recording.creator as Record<string, unknown>)['@type']).toBe('Organization');
+    expect((recording.publisher as Record<string, unknown>)['@id']).toMatch(/#organization$/);
     expect(String((recording.audio as Record<string, unknown>).contentUrl)).toMatch(/\/audio\/rain-on-the-coromandel\.mp3$/);
     // The card URL is absolute and built from PUBLIC_SITE_ORIGIN, so take the
     // origin from the page's own canonical instead of assuming loopback.

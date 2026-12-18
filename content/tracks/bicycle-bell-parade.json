@@ -2,6 +2,7 @@
   "id": "pm-0006",
   "slug": "bicycle-bell-parade",
   "title": "Bicycle Bell Parade",
+  "description": "A bright, bouncy instrumental built on bicycle bells and vibraphone, with a springy rhythm that lifts a happy afternoon.",
   "mood": "happy",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/bicycle-bell-parade.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

@@ -2,6 +2,7 @@
   "id": "pm-0014",
   "slug": "graph-paper-sky",
   "title": "Graph Paper Sky",
+  "description": "A steady marimba ostinato and soft pad make a clear, uncluttered focus track that stays out of the way while you work.",
   "mood": "focus",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/graph-paper-sky.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

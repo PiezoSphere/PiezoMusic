@@ -2,6 +2,7 @@
   "id": "pm-0028",
   "slug": "snow-on-the-platform",
   "title": "Snow on the Platform",
+  "description": "Piano and distant bells gather around a sad, wintry scene, quiet as snow falling on an empty platform.",
   "mood": "sad",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/snow-on-the-platform.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

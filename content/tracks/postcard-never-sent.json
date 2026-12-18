@@ -2,6 +2,7 @@
   "id": "pm-0024",
   "slug": "postcard-never-sent",
   "title": "Postcard Never Sent",
+  "description": "Slow piano and harp shape a sad, unhurried piece with the quiet ache of a postcard that never got sent.",
   "mood": "sad",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/postcard-never-sent.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

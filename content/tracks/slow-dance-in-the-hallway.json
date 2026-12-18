@@ -2,6 +2,7 @@
   "id": "pm-0027",
   "slug": "slow-dance-in-the-hallway",
   "title": "Slow Dance in the Hallway",
+  "description": "Harp and piano sway through a warm romantic swing, like a slow dance in a narrow hallway.",
   "mood": "romantic",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/slow-dance-in-the-hallway.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

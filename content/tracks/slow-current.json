@@ -2,6 +2,7 @@
   "id": "pm-0004",
   "slug": "slow-current",
   "title": "Slow Current",
+  "description": "A low pad and slow drone create a calm focus track with the patient pull of a slow current.",
   "mood": "focus",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/slow-current.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

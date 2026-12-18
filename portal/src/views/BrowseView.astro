@@ -3,10 +3,12 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { MOODS, type Mood } from '../../../shared/tracks.ts';
 import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
 import { t, tp } from '../../../shared/i18n/format.ts';
 import { moodLabel } from '../../../shared/i18n/moods.ts';
+import { browsePageSchema } from '../../../shared/seo.ts';
 
 interface Props {
   locale?: LocaleCode;
@@ -21,17 +23,38 @@ for (const entry of entries) {
 }
 const total = entries.length;
 const description = tp(locale, 'browse.metaDescription', total);
+const title = t(locale, 'browse.title');
+const structuredData = browsePageSchema({
+  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
+  locale,
+  name: title,
+  homeLabel: t(locale, 'breadcrumbs.home'),
+  description,
+  moods: MOODS.map((mood) => ({
+    label: moodLabel(locale, mood),
+    href: localizePath(locale, `/mood/${mood}/`),
+  })),
+});
 ---
 
 <Base
   title={t(locale, 'browse.metaTitle')}
   description={description}
   canonical="/browse/"
+  structuredData={structuredData}
   locale={locale}
 >
+  <Breadcrumbs
+    locale={locale}
+    items={[
+      { label: t(locale, 'breadcrumbs.home'), href: localizePath(locale, '/') },
+      { label: title },
+    ]}
+  />
+
   <div class="page-head">
     <p class="eyebrow">{t(locale, 'browse.eyebrow')}</p>
-    <h1 class="display display-2">{t(locale, 'browse.title')}</h1>
+    <h1 class="display display-2">{title}</h1>
     <p class="lede">{t(locale, 'browse.lede')}</p>
   </div>
 

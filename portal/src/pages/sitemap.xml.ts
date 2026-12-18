@@ -17,7 +17,11 @@ export const GET: APIRoute = async ({ site }) => {
   const xml = sitemapXml(
     sitemapEntries(
       origin,
-      entries.map((entry) => ({ slug: entry.id, createdOn: entry.data.createdOn })),
+      entries.map((entry) => ({
+        slug: entry.id,
+        createdOn: entry.data.createdOn,
+        updatedOn: entry.data.updatedOn,
+      })),
       { locales: LOCALES.map((locale) => locale.code) },
     ),
   );

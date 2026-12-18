@@ -58,6 +58,8 @@ export const pt: Messages = {
   'home.title': 'Música para tocar.',
   'home.lede':
     'Música ordenada por como você se sente e não por quem a fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
+  'home.answer':
+    'Música instrumental gratuita composta por inteligência artificial e organizada por humor. Toque numa capa para ouvir; sem conta, sem download e sem reprodução automática.',
   'home.featuredEyebrow': 'Faixa em destaque',
   'home.playSong': 'Tocar música',
   'home.searchLabel': 'Buscar músicas',
@@ -107,6 +109,8 @@ export const pt: Messages = {
     many: '{count} faixas. {mood} é um dos oito humores; escolha outro quando quiser.',
     other: '{count} faixas. {mood} é um dos oito humores; escolha outro quando quiser.',
   },
+  'mood.about':
+    'Cada faixa aqui é uma música instrumental composta por inteligência artificial. Toque numa capa para ouvi-la nesta página; nada começa sozinho e não é preciso ter conta.',
   'mood.chipsAria': 'Humores',
   'mood.empty.title': 'Ainda não há músicas neste humor.',
   'mood.empty.body':
@@ -121,6 +125,7 @@ export const pt: Messages = {
   'track.hint.tagged': '{kind}, em {language}. Tags: {tags}.',
   'track.kind.instrumental': 'Instrumental',
   'track.kind.embed': 'Toca em um player incorporado',
+  'track.aboutHeading': 'Sobre esta faixa',
   'track.related': 'Relacionadas',
   'track.seek': 'Buscar em {title}',
   'track.fullscreen': 'Tela cheia',

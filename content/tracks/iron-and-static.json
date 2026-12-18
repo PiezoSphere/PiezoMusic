@@ -2,6 +2,7 @@
   "id": "pm-0017",
   "slug": "iron-and-static",
   "title": "Iron and Static",
+  "description": "Hard synth tones and a relentless drive make this workout instrumental feel like iron and static, tense and propulsive.",
   "mood": "workout",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/iron-and-static.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

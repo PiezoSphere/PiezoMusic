@@ -27,6 +27,7 @@ const common = {
   id: slugPattern.max(TRACK_LIMITS.id),
   slug: slugPattern,
   title: z.string().trim().min(1).max(TRACK_LIMITS.title),
+  description: z.string().trim().min(1).max(TRACK_LIMITS.description).optional(),
   titleLocal: z.string().trim().min(1).max(TRACK_LIMITS.titleLocal).optional(),
   mood: z.enum(MOODS),
   language: z.string().trim().regex(TRACK_PATTERNS.language, 'must be a BCP-47 style tag'),
@@ -43,6 +44,7 @@ const common = {
     .strict(),
   aiLabel: z.boolean(),
   createdOn: date,
+  updatedOn: date.optional(),
 };
 
 const walzer = z

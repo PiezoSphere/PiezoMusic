@@ -2,6 +2,7 @@
   "id": "pm-0013",
   "slug": "ginger-and-cinnamon",
   "title": "Ginger and Cinnamon",
+  "description": "Bells, finger snaps and plucked notes give this festive track the warm, spiced feel of a holiday kitchen.",
   "mood": "festive",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/ginger-and-cinnamon.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

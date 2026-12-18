@@ -22,10 +22,19 @@ interface Props {
   tracks: RailTrack[];
   startIndex?: number;
   leading?: number;
+  /** Mark the first sleeve high priority only when no hero image sits above it. */
+  highPriorityFirst?: boolean;
   locale?: LocaleCode;
 }
 
-const { mood, tracks, startIndex = 0, leading = 0, locale = DEFAULT_LOCALE } = Astro.props;
+const {
+  mood,
+  tracks,
+  startIndex = 0,
+  leading = 0,
+  highPriorityFirst = false,
+  locale = DEFAULT_LOCALE,
+} = Astro.props;
 const headingId = `rail-${mood}`;
 const label = moodLabel(locale, mood);
 const sentenceMood = locale === 'en' ? label.toLowerCase() : label;
@@ -52,7 +61,7 @@ const sentenceMood = locale === 'en' ? label.toLowerCase() : label;
           position={startIndex + i + 1}
           index={i}
           loading={i < leading ? 'eager' : 'lazy'}
-          fetchPriority={i === 0 && leading > 0 ? 'high' : 'auto'}
+          fetchPriority={highPriorityFirst && i === 0 ? 'high' : 'auto'}
           kind={track.kind}
           providerName={track.providerName}
         />

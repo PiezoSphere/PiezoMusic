@@ -2,6 +2,7 @@
   "id": "pm-0026",
   "slug": "shuttle-run",
   "title": "Shuttle Run",
+  "description": "A four-on-the-floor beat and running synth lines keep this workout track moving at shuttle-run pace.",
   "mood": "workout",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/shuttle-run.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

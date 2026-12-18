@@ -2,6 +2,7 @@
   "id": "pm-0029",
   "slug": "steady-hands",
   "title": "Steady Hands",
+  "description": "Kalimba ostinato and a steady pulse give this focus track a patient, hands-on rhythm for careful work.",
   "mood": "focus",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/steady-hands.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

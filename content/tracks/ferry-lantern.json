@@ -2,6 +2,7 @@
   "id": "pm-0012",
   "slug": "ferry-lantern",
   "title": "Ferry Lantern",
+  "description": "Kalimba plucks and a gentle sub bass keep this chill instrumental moving at ferry pace, calm and steady across the water.",
   "mood": "chill",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/ferry-lantern.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

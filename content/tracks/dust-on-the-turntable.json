@@ -2,6 +2,7 @@
   "id": "pm-0010",
   "slug": "dust-on-the-turntable",
   "title": "Dust on the Turntable",
+  "description": "Vibraphone notes drift over lofi crackle on a relaxed chill piece that feels like finding an old record in the afternoon sun.",
   "mood": "chill",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/dust-on-the-turntable.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

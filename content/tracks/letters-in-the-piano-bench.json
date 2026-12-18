@@ -2,6 +2,7 @@
   "id": "pm-0020",
   "slug": "letters-in-the-piano-bench",
   "title": "Letters in the Piano Bench",
+  "description": "Warm piano and harp carry this romantic instrumental like old letters found in a piano bench, tender and unhurried.",
   "mood": "romantic",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/letters-in-the-piano-bench.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

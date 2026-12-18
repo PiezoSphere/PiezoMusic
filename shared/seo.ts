@@ -60,6 +60,53 @@ export function ldJson(value: unknown): string {
     .replace(/&/g, '\\u0026');
 }
 
+/** Stable entity identifiers. The Organization and WebSite nodes appear on
+ *  more than one page (home, credits), so both pages point at the same @id
+ *  instead of inventing two disconnected copies of the brand. */
+export function organizationId(origin: string): string {
+  return `${absoluteUrl(origin, '/')}#organization`;
+}
+
+export function websiteId(origin: string): string {
+  return `${absoluteUrl(origin, '/')}#website`;
+}
+
+export interface OrganizationSchemaOptions {
+  origin: string;
+  /** Public contact address; `/credits/` passes the configured rights inbox. */
+  email?: string | undefined;
+  name?: string | undefined;
+  description?: string | undefined;
+  /** Root-relative logo path; defaults to the 512px app icon. */
+  logoPath?: string | undefined;
+}
+
+/** The publisher entity, reused on home and `/credits/`. */
+export function organizationSchema({
+  origin,
+  email,
+  name = SITE_NAME,
+  description = SITE_DESCRIPTION,
+  logoPath = '/icons/icon-512.png',
+}: OrganizationSchemaOptions): Record<string, unknown> {
+  const node: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': organizationId(origin),
+    name,
+    url: absoluteUrl(origin, '/'),
+    description,
+    logo: {
+      '@type': 'ImageObject',
+      url: absoluteUrl(origin, logoPath),
+      width: 512,
+      height: 512,
+    },
+  };
+  if (email) node.email = email;
+  return node;
+}
+
 export interface SiteSchemaOptions {
   origin: string;
   description: string;
@@ -88,10 +135,12 @@ export function websiteSchema({
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': websiteId(origin),
     name,
     url: absoluteUrl(origin, localizePath(locale, '/')),
     description,
     inLanguage: getLocale(locale).bcp47,
+    publisher: { '@id': organizationId(origin) },
     potentialAction: {
       '@type': 'SearchAction',
       target: {
@@ -115,20 +164,15 @@ export interface CreditSchemaOptions {
  *  so a crawler can attach the catalog to one entity. */
 export function creditSchema({ origin, email }: CreditSchemaOptions): Record<string, unknown>[] {
   return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: absoluteUrl(origin, '/'),
-      email,
-      description: SITE_DESCRIPTION,
-    },
+    organizationSchema({ origin, email }),
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
+      '@id': websiteId(origin),
       name: SITE_NAME,
       url: absoluteUrl(origin, '/'),
       inLanguage: SITE_LANGUAGE,
+      publisher: { '@id': organizationId(origin) },
     },
   ];
 }
@@ -148,6 +192,17 @@ export interface TrackSchemaOptions {
   audioUrl?: string | undefined;
   /** The provider's player URL for an embed track. */
   embedUrl?: string | undefined;
+  /** Root-relative illustrated sleeve path (for example `/covers/slug.webp`).
+   *  Only real file URLs belong here: generated `data:` sleeves are not valid
+   *  schema image URLs. */
+  imagePath?: string | undefined;
+  /** True when the page states the recording was AI-composed; the site's
+   *  Organization is then named as the creator. */
+  aiComposed?: boolean | undefined;
+  /** Last significant edit date (YYYY-MM-DD), emitted as dateModified. */
+  updatedOn?: string | undefined;
+  /** Track tags; combined with the mood as `keywords` (moods are not genres). */
+  tags?: readonly string[] | undefined;
   /** Optional locale for the page URL and breadcrumb; defaults to English. The
    *  recording's `name` stays the track title itself (titles are not translated). */
   locale?: LocaleCode;
@@ -169,6 +224,10 @@ export function trackSchema(options: TrackSchemaOptions): Record<string, unknown
     language,
     audioUrl,
     embedUrl,
+    imagePath,
+    aiComposed,
+    updatedOn,
+    tags = [],
     locale = DEFAULT_LOCALE,
     homeLabel,
     moodLabel,
@@ -178,15 +237,25 @@ export function trackSchema(options: TrackSchemaOptions): Record<string, unknown
   const recording: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'MusicRecording',
+    '@id': url,
     name: title,
     url,
     description,
     // B22: the recording's language is the track's, not the site's. A track
     // sung/labelled in another language must not be advertised as English.
     inLanguage: language ?? SITE_LANGUAGE,
-    genre: mood,
+    // Moods like "happy" are not musical genres; keep them as keywords with
+    // the track's own tags instead of asserting a false genre.
+    keywords: [mood, ...tags].join(', '),
     duration,
     datePublished,
+    isAccessibleForFree: true,
+    publisher: {
+      '@type': 'Organization',
+      '@id': organizationId(origin),
+      name: SITE_NAME,
+      url: absoluteUrl(origin, '/'),
+    },
   };
   if (audioUrl) {
     recording.audio = {
@@ -197,6 +266,16 @@ export function trackSchema(options: TrackSchemaOptions): Record<string, unknown
     };
   }
   if (embedUrl) recording.embedUrl = embedUrl;
+  if (updatedOn) recording.dateModified = updatedOn;
+  if (imagePath) recording.image = absoluteUrl(origin, imagePath);
+  if (aiComposed) {
+    recording.creator = {
+      '@type': 'Organization',
+      '@id': organizationId(origin),
+      name: SITE_NAME,
+      url: absoluteUrl(origin, '/'),
+    };
+  }
 
   return [recording, breadcrumbSchema({ origin, mood, title, slug, locale, homeLabel, moodLabel })];
 }
@@ -271,6 +350,94 @@ export function moodBreadcrumbSchema({
   };
 }
 
+export interface MoodPageSchemaOptions extends MoodBreadcrumbOptions {
+  /** CollectionPage name; defaults to the mood's label. */
+  name: string;
+  description: string;
+  tracks: readonly { slug: string; title: string }[];
+}
+
+/** `/mood/<mood>/` — a collection page whose main entity is the ordered track
+ *  list, plus the same Home > Mood trail the page displays. */
+export function moodPageSchema(options: MoodPageSchemaOptions): Record<string, unknown>[] {
+  const { origin, mood, name, description, tracks, locale = DEFAULT_LOCALE, ...crumb } = options;
+  const url = absoluteUrl(origin, localizePath(locale, `/mood/${mood}/`));
+  const page: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': url,
+    name,
+    url,
+    description,
+    inLanguage: getLocale(locale).bcp47,
+    isPartOf: { '@id': websiteId(origin) },
+  };
+  if (tracks.length > 0) {
+    page.mainEntity = {
+      '@type': 'ItemList',
+      '@id': `${url}#tracks`,
+      numberOfItems: tracks.length,
+      itemListOrder: 'https://schema.org/ItemListOrderAscending',
+      itemListElement: tracks.map((track, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: track.title,
+        url: absoluteUrl(origin, localizePath(locale, `/track/${track.slug}/`)),
+      })),
+    };
+  }
+  return [page, moodBreadcrumbSchema({ origin, mood, locale, ...crumb })];
+}
+
+export interface BrowsePageSchemaOptions {
+  origin: string;
+  locale?: LocaleCode;
+  /** CollectionPage name and the final breadcrumb label. */
+  name: string;
+  homeLabel: string;
+  description: string;
+  moods: readonly { label: string; href: string }[];
+}
+
+/** `/browse/` — the mood directory as a CollectionPage/ItemList and its
+ *  Home > Browse breadcrumb. */
+export function browsePageSchema(options: BrowsePageSchemaOptions): Record<string, unknown>[] {
+  const { origin, locale = DEFAULT_LOCALE, name, homeLabel, description, moods } = options;
+  const url = absoluteUrl(origin, localizePath(locale, '/browse/'));
+  const home = absoluteUrl(origin, localizePath(locale, '/'));
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      '@id': url,
+      name,
+      url,
+      description,
+      inLanguage: getLocale(locale).bcp47,
+      isPartOf: { '@id': websiteId(origin) },
+      mainEntity: {
+        '@type': 'ItemList',
+        '@id': `${url}#moods`,
+        numberOfItems: moods.length,
+        itemListElement: moods.map((mood, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: mood.label,
+          url: absoluteUrl(origin, mood.href),
+        })),
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: homeLabel, item: home },
+        { '@type': 'ListItem', position: 2, name, item: url },
+      ],
+    },
+  ];
+}
+
 // ---- sitemap ---------------------------------------------------------------
 
 export interface SitemapEntry {
@@ -328,14 +495,17 @@ export interface SitemapOptions {
  *  Phase 1, so they are never duplicated under a locale prefix. */
 export function sitemapEntries(
   origin: string,
-  tracks: readonly { slug: string; createdOn: string }[],
+  tracks: readonly { slug: string; createdOn: string; updatedOn?: string | undefined }[],
   options: SitemapOptions = {},
 ): SitemapEntry[] {
   const orderedTracks = [...tracks].sort((a, b) => a.slug.localeCompare(b.slug));
   const entries: SitemapEntry[] = [{ loc: absoluteUrl(origin, '/') }];
   for (const mood of MOODS) entries.push({ loc: absoluteUrl(origin, `/mood/${mood}/`) });
   for (const track of orderedTracks) {
-    entries.push({ loc: absoluteUrl(origin, `/track/${track.slug}/`), lastmod: track.createdOn });
+    entries.push({
+      loc: absoluteUrl(origin, `/track/${track.slug}/`),
+      lastmod: track.updatedOn ?? track.createdOn,
+    });
   }
   for (const page of ['/browse/', '/credits/', '/privacy/', '/settings/', '/takedown/']) entries.push({ loc: absoluteUrl(origin, page) });
 
@@ -356,7 +526,29 @@ export function sitemapEntries(
 }
 
 /** robots.txt: everything public, one sitemap. Nothing here is private, so there
- *  is no `Disallow` line to get wrong later. */
+ *  is no `Disallow` line to get wrong later. Named AI groups make the open
+ *  policy explicit instead of leaving every AI crawler to fall through to `*`;
+ *  Content-Signal states the same preference in the Cloudflare/IETF syntax. */
 export function robotsTxt(origin: string): string {
-  return ['User-agent: *', 'Allow: /', '', `Sitemap: ${absoluteUrl(origin, '/sitemap.xml')}`, ''].join('\n');
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Content-Signal: search=yes, ai-input=yes, ai-train=yes',
+    '',
+    'User-agent: GPTBot',
+    'User-agent: OAI-SearchBot',
+    'User-agent: ChatGPT-User',
+    'User-agent: ClaudeBot',
+    'User-agent: Claude-SearchBot',
+    'User-agent: PerplexityBot',
+    'User-agent: Google-Extended',
+    'User-agent: Applebot-Extended',
+    'User-agent: CCBot',
+    'User-agent: Bytespider',
+    'Allow: /',
+    'Content-Signal: search=yes, ai-input=yes, ai-train=yes',
+    '',
+    `Sitemap: ${absoluteUrl(origin, '/sitemap.xml')}`,
+    '',
+  ].join('\n');
 }

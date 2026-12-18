@@ -25,12 +25,14 @@ import { moodLabel, moodProse } from '../../../shared/i18n/moods.ts';
 interface TrackView {
   slug: string;
   title: string;
+  description?: string | undefined;
   mood: Mood;
   language: string;
   tags: string[];
   durationSec: number;
   aiLabel: boolean;
   createdOn: string;
+  updatedOn?: string | undefined;
   kind: TrackKind;
   provider?: string | undefined;
   providerName?: string | undefined;
@@ -53,12 +55,14 @@ const all: TrackView[] = entries
   .map((entry) => ({
     slug: entry.id,
     title: entry.data.title,
+    description: entry.data.description,
     mood: entry.data.mood,
     language: entry.data.language,
     tags: entry.data.tags,
     durationSec: entry.data.durationSec,
     aiLabel: entry.data.aiLabel,
     createdOn: entry.data.createdOn,
+    updatedOn: entry.data.updatedOn,
     kind: entry.data.kind,
     provider: entry.data.kind === 'embed' ? entry.data.embed.provider : undefined,
     providerName:
@@ -87,11 +91,15 @@ const structuredData = trackSchema({
   title: track.title,
   mood: track.mood,
   durationSec: track.durationSec,
-  description,
+  description: localized ? description : (track.description ?? description),
   language: track.language,
   datePublished: track.createdOn,
   audioUrl: track.kind === 'walzer' ? track.audio : undefined,
   embedUrl: track.kind === 'embed' ? track.embedUrl : undefined,
+  imagePath: track.cover.startsWith('/covers/') ? track.cover : undefined,
+  aiComposed: track.aiLabel,
+  updatedOn: track.updatedOn,
+  tags: track.tags,
   locale,
   homeLabel: t(locale, 'breadcrumbs.home'),
   moodLabel: moodProse(locale, track.mood),
@@ -119,6 +127,8 @@ const imageAlt = t(locale, 'track.imageAlt', { title: track.title, mood: moodNam
   image={`/og/track-${track.slug}.png`}
   imageAlt={imageAlt}
   structuredData={structuredData}
+  audio={track.kind === 'walzer' ? track.audio : undefined}
+  durationSec={track.durationSec}
   activeMood={track.mood}
   locale={locale}
 >
@@ -144,6 +154,7 @@ const imageAlt = t(locale, 'track.imageAlt', { title: track.title, mood: moodNam
           provider={track.provider}
           providerName={track.providerName ?? track.provider}
           url={track.embedUrl}
+          imageAlt={imageAlt}
         />
       ) : (
         <NowPlaying
@@ -155,12 +166,26 @@ const imageAlt = t(locale, 'track.imageAlt', { title: track.title, mood: moodNam
           cover={track.cover}
           audio={track.audio}
           aiLabel={track.aiLabel}
+          imageAlt={imageAlt}
         />
       )
     }
 
     {hintTagsAt >= 0 ? <p class="hint">{hintBefore}<bdi dir="ltr" lang="en">{tagsJoined}</bdi>{hintAfter}</p> : <p class="hint">{hint}</p>}
   </div>
+
+  {
+    track.description && (
+      <section class="track-about" aria-labelledby="track-about-title">
+        <h2 class="section-title" id="track-about-title">
+          {t(locale, 'track.aboutHeading')}
+        </h2>
+        <p class="lede" lang={localized ? 'en' : undefined} dir={localized ? 'ltr' : undefined}>
+          {track.description}
+        </p>
+      </section>
+    )
+  }
 
   {
     related.length > 0 && (

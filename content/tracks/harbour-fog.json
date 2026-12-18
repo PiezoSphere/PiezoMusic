@@ -2,6 +2,7 @@
   "id": "pm-0015",
   "slug": "harbour-fog",
   "title": "Harbour Fog",
+  "description": "Slow pads, a low drone and wordless choir wrap this sleep track in harbour fog, soft enough to fade into the background.",
   "mood": "sleep",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/harbour-fog.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

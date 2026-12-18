@@ -15,17 +15,29 @@ interface Props {
   provider: string;
   providerName: string;
   url: string;
+  imageAlt: string;
   locale?: LocaleCode;
 }
 
-const { title, mood, durationSec, cover, aiLabel, provider, providerName, url, locale = DEFAULT_LOCALE } = Astro.props;
+const {
+  title,
+  mood,
+  durationSec,
+  cover,
+  aiLabel,
+  provider,
+  providerName,
+  url,
+  imageAlt,
+  locale = DEFAULT_LOCALE,
+} = Astro.props;
 const localized = locale !== DEFAULT_LOCALE;
 const duration = formatDuration(durationSec);
 ---
 
 <section aria-labelledby="track-title" data-now-playing>
   <div class:list={['stage', 'stage-embed', `tint-${mood}`]} data-stage>
-    <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
+    <img class="stage-art" src={cover} alt={imageAlt} width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
   </div>
 
   <h1 class="track-title" id="track-title">{localized ? <bdi dir="ltr" lang="en">{title}</bdi> : title}</h1>

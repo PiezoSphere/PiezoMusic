@@ -59,6 +59,8 @@ export const es: Messages = {
   'home.title': 'Música para poner.',
   'home.lede':
     'Música ordenada por cómo te sientes y no por quién la hizo. Toca una portada y suena en esta página. Nada empieza solo.',
+  'home.answer':
+    'Música instrumental gratuita compuesta por inteligencia artificial y ordenada por estado de ánimo. Toca una portada y suena; sin cuenta, sin descargas y sin reproducción automática.',
   'home.featuredEyebrow': 'Pista destacada',
   'home.playSong': 'Reproducir canción',
   'home.searchLabel': 'Buscar canciones',
@@ -109,6 +111,8 @@ export const es: Messages = {
     many: '{count} pistas. {mood} es uno de los ocho estados de ánimo; elige otro cuando quieras.',
     other: '{count} pistas. {mood} es uno de los ocho estados de ánimo; elige otro cuando quieras.',
   },
+  'mood.about':
+    'Cada pista de esta página es música instrumental compuesta por inteligencia artificial. Toca una portada para escucharla aquí; nada empieza solo y no hace falta una cuenta.',
   'mood.chipsAria': 'Estados de ánimo',
   'mood.empty.title': 'Aún no hay canciones en este estado de ánimo.',
   'mood.empty.body': 'Las canciones aparecerán aquí a medida que crezca el catálogo. Elige un estado de ánimo con canciones o explora toda la música.',
@@ -121,6 +125,7 @@ export const es: Messages = {
   'track.hint.tagged': '{kind}, en {language}. Etiquetas: {tags}.',
   'track.kind.instrumental': 'Instrumental',
   'track.kind.embed': 'Se reproduce en un reproductor incrustado',
+  'track.aboutHeading': 'Sobre esta pista',
   'track.related': 'Relacionadas',
   'track.seek': 'Buscar en {title}',
   'track.fullscreen': 'Pantalla completa',

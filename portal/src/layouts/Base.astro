@@ -20,6 +20,7 @@ import {
 } from '../../../shared/seo.ts';
 import {
   DEFAULT_LOCALE,
+  LOCALES,
   getLocale,
   hreflangAlternates,
   localizePath,
@@ -53,6 +54,10 @@ interface Props {
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
   /** The mood to mark current in the desktop sidebar (track pages pass theirs). */
   activeMood?: Mood | undefined;
+  /** Absolute audio URL for a music.song page, emitted as `og:audio`. */
+  audio?: string | undefined;
+  /** Track duration in seconds for `music:duration` on a music.song page. */
+  durationSec?: number | undefined;
   /** Page locale; English root/default keeps the unprefixed URLs and copy. */
   locale?: LocaleCode;
   /** Trust pages/404 stay English-only: no localized alternates, and the
@@ -70,6 +75,8 @@ const {
   imageAlt,
   structuredData,
   activeMood,
+  audio,
+  durationSec,
   locale = DEFAULT_LOCALE,
   englishOnly = false,
 } = Astro.props;
@@ -90,6 +97,11 @@ const moodMatch = /^\/mood\/([a-z]+)\/$/.exec(strippedPathname);
 const currentMood =
   activeMood ?? (moodMatch && (MOODS as readonly string[]).includes(moodMatch[1] ?? '') ? (moodMatch[1] as Mood) : undefined);
 const alternates = !englishOnly && canonical && !noindex ? hreflangAlternates(site.origin, basePath) : [];
+const ogLocaleAlternates =
+  !englishOnly && !noindex
+    ? LOCALES.filter((def) => def.enabled && def.code !== locale).map((def) => def.ogLocale)
+    : [];
+const audioMeta = audio && /^https?:\/\//.test(audio) ? audio : undefined;
 const imageAltText = imageAlt ?? t(locale, 'base.imageAlt');
 const ogLocale = localeDef.ogLocale;
 const switcherBase = noindex ? '/' : basePath;
@@ -108,22 +120,30 @@ const runtime = runtimeJson(locale);
     {alternates.map((entry) => (
       <link rel="alternate" hreflang={entry.hreflang} href={entry.href} />
     ))}
-    {noindex && <meta name="robots" content="noindex" />}
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <meta name="robots" content="max-image-preview:large" />
+    )}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="PiezoSphere Music" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {url && <meta property="og:url" content={url} />}
     <meta property="og:locale" content={ogLocale} />
+    {ogLocaleAlternates.map((alt) => <meta property="og:locale:alternate" content={alt} />)}
     <meta property="og:image" content={imageUrl} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content={String(OG_CARD_WIDTH)} />
     <meta property="og:image:height" content={String(OG_CARD_HEIGHT)} />
     <meta property="og:image:alt" content={imageAltText} />
+    {audioMeta && <meta property="og:audio" content={audioMeta} />}
+    {typeof durationSec === 'number' && <meta property="music:duration" content={String(durationSec)} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={imageAltText} />
     <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#17130F" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

@@ -80,6 +80,8 @@ export const en = {
   'home.title': 'Music to put on.',
   'home.lede':
     'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
+  'home.answer':
+    'Free, AI-composed instrumental music, sorted by mood. Tap a sleeve and it plays; no account, no download, no autoplay.',
   'home.featuredEyebrow': 'Featured track',
   'home.playSong': 'Play song',
   'home.searchLabel': 'Search songs',
@@ -129,6 +131,8 @@ export const en = {
     one: '{count} track. {mood} is one of eight moods; pick another any time.',
     other: '{count} tracks. {mood} is one of eight moods; pick another any time.',
   },
+  'mood.about':
+    'Every track here is an AI-composed instrumental. Tap a sleeve to play it in this page; nothing starts on its own and no account is needed.',
   'mood.chipsAria': 'Moods',
   'mood.empty.title': 'No songs in this mood yet.',
   'mood.empty.body': 'Songs land here as the catalog grows. Pick a mood that has songs, or browse all music.',
@@ -142,6 +146,7 @@ export const en = {
   'track.hint.tagged': '{kind}, in {language}. Tagged {tags}.',
   'track.kind.instrumental': 'Instrumental',
   'track.kind.embed': 'Plays in an embedded player',
+  'track.aboutHeading': 'About this track',
   'track.related': 'Related',
   'track.seek': 'Seek in {title}',
   'track.fullscreen': 'Fullscreen',

@@ -58,6 +58,8 @@ export const fr: Messages = {
   'home.title': 'De la musique à mettre.',
   'home.lede':
     "De la musique triée selon ce que vous ressentez plutôt que selon qui l'a faite. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
+  'home.answer':
+    'De la musique instrumentale gratuite composée par intelligence artificielle et triée par humeur. Touchez une pochette pour l\'écouter ; sans compte, sans téléchargement et sans lecture automatique.',
   'home.featuredEyebrow': 'Piste à la une',
   'home.playSong': 'Lire la chanson',
   'home.searchLabel': 'Rechercher des chansons',
@@ -108,6 +110,8 @@ export const fr: Messages = {
     many: "{count} pistes. {mood} est l'une des huit humeurs ; choisissez-en une autre à tout moment.",
     other: "{count} pistes. {mood} est l'une des huit humeurs ; choisissez-en une autre à tout moment.",
   },
+  'mood.about':
+    'Chaque piste ici est une musique instrumentale composée par intelligence artificielle. Touchez une pochette pour l\'écouter sur cette page ; rien ne démarre tout seul et aucun compte n\'est nécessaire.',
   'mood.chipsAria': 'Humeurs',
   'mood.empty.title': "Aucune chanson dans cette humeur pour l'instant.",
   'mood.empty.body':
@@ -122,6 +126,7 @@ export const fr: Messages = {
   'track.hint.tagged': '{kind}, en {language}. Étiquettes : {tags}.',
   'track.kind.instrumental': 'Instrumental',
   'track.kind.embed': 'Se lit dans un lecteur intégré',
+  'track.aboutHeading': 'À propos de cette piste',
   'track.related': 'Similaires',
   'track.seek': 'Chercher dans {title}',
   'track.fullscreen': 'Plein écran',

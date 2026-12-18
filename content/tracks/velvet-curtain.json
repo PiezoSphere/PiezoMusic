@@ -2,6 +2,7 @@
   "id": "pm-0033",
   "slug": "velvet-curtain",
   "title": "Velvet Curtain",
+  "description": "Strings and a slow pad give this romantic instrumental the soft, unhurried drape of a velvet curtain.",
   "mood": "romantic",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/velvet-curtain.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

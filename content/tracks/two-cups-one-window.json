@@ -2,6 +2,7 @@
   "id": "pm-0032",
   "slug": "two-cups-one-window",
   "title": "Two Cups One Window",
+  "description": "Keys and harp share a gentle morning romantic track, warm and close as two cups by one window.",
   "mood": "romantic",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/two-cups-one-window.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

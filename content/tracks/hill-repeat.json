@@ -2,6 +2,7 @@
   "id": "pm-0016",
   "slug": "hill-repeat",
   "title": "Hill Repeat",
+  "description": "House drums, a firm bass line and clipped stabs drive a repeating workout groove built for hills and steady effort.",
   "mood": "workout",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/hill-repeat.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

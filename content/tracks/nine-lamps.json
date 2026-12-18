@@ -2,6 +2,7 @@
   "id": "pm-0023",
   "slug": "nine-lamps",
   "title": "Nine Lamps",
+  "description": "Glass tones and marimba play off a syncopated festive groove, bright as nine lamps lit along a winter street.",
   "mood": "festive",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/nine-lamps.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

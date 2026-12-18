@@ -54,6 +54,8 @@ export const zhHans: Messages = {
   'home.eyebrow': '心情优先',
   'home.title': '放点音乐。',
   'home.lede': '按你的感受而非创作者排序的音乐。点击封套即可在本页播放。不会自动开始。',
+  'home.answer':
+    '免费、由 AI 创作的器乐音乐，按心情分类。点击封套即可播放；无需账户、无需下载、不会自动播放。',
   'home.featuredEyebrow': '精选曲目',
   'home.playSong': '播放歌曲',
   'home.searchLabel': '搜索歌曲',
@@ -96,6 +98,8 @@ export const zhHans: Messages = {
   'mood.lede.tracks': {
     other: '{count} 首曲目。{mood}是八种心情之一；随时可以换一个。',
   },
+  'mood.about':
+    '这里的每首曲目都是由 AI 创作的器乐。点击封套即可在本页播放；不会自动开始，也无需账户。',
   'mood.chipsAria': '心情',
   'mood.empty.title': '这种心情下暂无歌曲。',
   'mood.empty.body': '随着曲库增长，歌曲会出现在这里。选择一种有歌曲的心情，或浏览全部音乐。',
@@ -108,6 +112,7 @@ export const zhHans: Messages = {
   'track.hint.tagged': '{kind}，语言：{language}。标签：{tags}。',
   'track.kind.instrumental': '器乐',
   'track.kind.embed': '在嵌入播放器中播放',
+  'track.aboutHeading': '关于这首曲目',
   'track.related': '相关曲目',
   'track.seek': '在 {title} 中跳转',
   'track.fullscreen': '全屏',

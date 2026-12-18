@@ -13,7 +13,7 @@ import {
   type Mood,
 } from '../../../shared/tracks.ts';
 import { coverUrl } from '../../../shared/cover-source.ts';
-import { moodBreadcrumbSchema } from '../../../shared/seo.ts';
+import { moodPageSchema } from '../../../shared/seo.ts';
 import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
 import { t, tp } from '../../../shared/i18n/format.ts';
 import { moodLabel, moodProse } from '../../../shared/i18n/moods.ts';
@@ -53,10 +53,14 @@ const empty = tracks.length === 0;
 const description = empty
   ? t(locale, 'mood.metaDescription.empty', { mood: sentenceMood })
   : tp(locale, 'mood.metaDescription.tracks', tracks.length, { mood: sentenceMood });
-const structuredData = moodBreadcrumbSchema({
+const title = t(locale, 'mood.metaTitle', { mood: label });
+const structuredData = moodPageSchema({
   origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
   mood,
   locale,
+  name: label,
+  description,
+  tracks,
   homeLabel: t(locale, 'breadcrumbs.home'),
   moodLabel: prose,
 });
@@ -64,7 +68,7 @@ const moodHref = (item: Mood): string => localizePath(locale, `/mood/${item}/`);
 ---
 
 <Base
-  title={t(locale, 'mood.metaTitle', { mood: label })}
+  title={title}
   description={description}
   canonical={`/mood/${mood}/`}
   image={`/og/mood-${mood}.png`}
@@ -90,6 +94,7 @@ const moodHref = (item: Mood): string => localizePath(locale, `/mood/${item}/`);
           : tp(locale, 'mood.lede.tracks', tracks.length, { mood: prose })
       }
     </p>
+    <p class="lede" data-mood-about>{t(locale, 'mood.about')}</p>
   </div>
 
   <nav class="chips" aria-label={t(locale, 'mood.chipsAria')}>

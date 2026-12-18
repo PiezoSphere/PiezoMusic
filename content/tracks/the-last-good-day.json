@@ -2,6 +2,7 @@
   "id": "pm-0031",
   "slug": "the-last-good-day",
   "title": "The Last Good Day",
+  "description": "Piano and vibraphone carry a sad, reflective melody shaped by memory and the feeling of a last good day.",
   "mood": "sad",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/the-last-good-day.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

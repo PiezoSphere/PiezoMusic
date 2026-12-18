@@ -2,6 +2,7 @@
   "id": "pm-0009",
   "slug": "copper-kettle-hour",
   "title": "Copper Kettle Hour",
+  "description": "Lofi keys and a soft vinyl crackle settle into a slow, warm chill track for the quiet hour when the kettle goes on.",
   "mood": "chill",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/copper-kettle-hour.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

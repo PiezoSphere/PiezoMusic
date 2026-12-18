@@ -2,6 +2,7 @@
   "id": "pm-0025",
   "slug": "rooftop-drums",
   "title": "Rooftop Drums",
+  "description": "Hand drums, bells and a party lift turn a rooftop into a festive room, playful and full of movement.",
   "mood": "festive",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/rooftop-drums.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

@@ -2,6 +2,7 @@
   "id": "pm-0019",
   "slug": "lemonade-stand",
   "title": "Lemonade Stand",
+  "description": "Bright marimba and little bells make a happy, sunlit instrumental with the easy bounce of a lemonade stand.",
   "mood": "happy",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/lemonade-stand.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

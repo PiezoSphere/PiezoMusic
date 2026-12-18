@@ -2,6 +2,7 @@
   "id": "pm-0011",
   "slug": "empty-swimming-pool",
   "title": "Empty Swimming Pool",
+  "description": "Sparse piano and long reverb leave plenty of room for a quiet, sad mood, like an empty pool after everyone has gone home.",
   "mood": "sad",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/empty-swimming-pool.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

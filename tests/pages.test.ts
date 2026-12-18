@@ -187,6 +187,22 @@ describe('copy (DESIGN §3/§8: sentence case, no field syntax)', () => {
     );
   });
 
+  it('gives every track a unique editorial description and shows it on the page', () => {
+    const tracks = readdirSync('content/tracks')
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => JSON.parse(readFileSync(join('content/tracks', name), 'utf8')) as { slug: string; description?: string });
+    const notes = tracks.map((track) => track.description ?? '');
+    expect(notes.every((note) => note.length >= 60 && note.length <= 240), 'every track description is present and bounded').toBe(
+      true,
+    );
+    expect(new Set(notes).size).toBe(notes.length);
+    for (const track of tracks) {
+      const html = read(`track/${track.slug}/index.html`);
+      expect(html, track.slug).toContain('id="track-about-title"');
+      expect(paragraphs(html), track.slug).toContain(track.description);
+    }
+  });
+
   it('keeps ALL CAPS out of prose and the middle dot out of paragraphs', () => {
     // Acronyms that are the subject of the sentence are not shouting.
     const acronyms = new Set(['AI', 'SIL', 'MIT', 'SPEC', 'SVG', 'PNG', 'CDN', 'CC0', 'ADR', 'WAV', 'MP3']);

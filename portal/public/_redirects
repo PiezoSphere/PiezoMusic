@@ -1,0 +1,7 @@
+# `/404` is the fallback document, not a page. Cloudflare Pages serves `/404`
+# from the fallback file with HTTP 200 when asked directly; send that path home
+# instead of exposing a soft 404. Real unknown paths still receive 404.html with
+# status 404.
+/404 / 301
+/404/ / 301
+/404.html / 301

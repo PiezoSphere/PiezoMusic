@@ -2,6 +2,7 @@
   "id": "pm-0018",
   "slug": "lamplight-index",
   "title": "Lamplight Index",
+  "description": "Plucked ostinato figures and a quiet pad give this focus track a steady lamp-lit rhythm for long tasks.",
   "mood": "focus",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/lamplight-index.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }

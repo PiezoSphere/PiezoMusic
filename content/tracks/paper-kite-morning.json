@@ -2,6 +2,7 @@
   "id": "pm-0002",
   "slug": "paper-kite-morning",
   "title": "Paper Kite Morning",
+  "description": "Melodic harp and a fresh morning lift make this happy instrumental feel like a paper kite catching the first breeze.",
   "mood": "happy",
   "language": "en",
   "tags": [
@@ -23,5 +24,6 @@
   },
   "songSource": "songs/paper-kite-morning.music.js",
   "aiLabel": true,
-  "createdOn": "2026-12-14"
+  "createdOn": "2026-12-14",
+  "updatedOn": "2026-12-18"
 }
