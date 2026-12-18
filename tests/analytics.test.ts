@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   GA_MEASUREMENT_ID,
   GA_ORIGIN,
@@ -132,6 +133,22 @@ describe('the contact address', () => {
       placeholder: true,
       fellBack: true,
     });
+  });
+});
+
+describe('the privacy copy stays honest about the analytics build', () => {
+  const source = readFileSync('portal/src/pages/privacy.astro', 'utf8');
+  it('discloses Google Analytics storage/cookies in the analytics-on branch', () => {
+    expect(source).toContain('Google may set its own cookies');
+    expect(source).toContain('does not claim those are absent');
+    expect(source).not.toContain('no ad cookies');
+    expect(source).not.toContain('no cookie. The analytics script');
+  });
+
+  it('documents the ?q= search-link exception to the fetch-on-focus rule', () => {
+    expect(source).toContain('/?q=rain');
+    expect(source).toContain('show results immediately');
+    expect(source).toContain('index is fetched on load for that page');
   });
 });
 

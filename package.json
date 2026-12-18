@@ -4,14 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "predev": "node tools/boot.mjs && node tools/notices.mjs",
     "dev": "astro dev --root portal",
     "prebuild": "node tools/boot.mjs && node tools/notices.mjs",
     "build": "astro build --root portal",
-    "postbuild": "node tools/config.mjs && node tools/headers.mjs",
+    "postbuild": "node tools/config.mjs && node tools/headers.mjs && node tools/sw.mjs",
     "preview": "astro preview --root portal",
     "typecheck": "tsc --noEmit -p tsconfig.json && astro check --root portal",
     "lint": "eslint .",

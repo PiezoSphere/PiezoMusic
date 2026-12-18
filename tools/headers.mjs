@@ -42,7 +42,10 @@ export const DEFAULT_AUDIO_ORIGIN = 'http://localhost:4321';
 export const CACHE = Object.freeze({
   html: 'public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400',
   asset: 'public, max-age=31536000, immutable',
-  font: 'public, max-age=31536000, immutable',
+  // Fonts are not content-hashed and /fonts/* also carries OFL licence texts
+  // and a README: a year of immutable would pin a corrected font or licence
+  // across deploys. A day in the browser, a year at the edge.
+  font: 'public, max-age=86400, s-maxage=31536000',
   image: 'public, max-age=86400, s-maxage=31536000',
   // Audio and cover paths are not content-hashed: a re-import replaces the file
   // behind the same URL, so a browser keeps it for a day and the edge for a year.
@@ -50,6 +53,11 @@ export const CACHE = Object.freeze({
   // /scripts/theme-boot.js is render-blocking and un-hashed. A year of
   // `immutable` would pin stale theme logic across a deploy that changes it.
   script: 'public, max-age=0, must-revalidate',
+  // The service worker and web app manifest are un-hashed entry points: the
+  // browser must revalidate them so a deploy can update the shell and install
+  // metadata. `immutable` would pin an old worker indefinitely.
+  worker: 'public, max-age=0, must-revalidate',
+  manifest: 'public, max-age=0, must-revalidate',
   // The search index is a build artifact that must match this deploy: an edge
   // copy up to a year old (the HTML policy) would offer links the catalog no
   // longer has, so it revalidates instead of going stale.
@@ -155,6 +163,7 @@ export function csp(options = {}) {
  *  player's Fullscreen API call is a permission, and `()` denies the three the
  *  site never needs. */
 export const SECURITY_HEADERS = Object.freeze([
+  ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), fullscreen=(self)'],
@@ -187,7 +196,11 @@ export function htmlPatterns(files) {
   const bySegment = new Map();
   const literal = [];
   for (const path of paths) {
-    const match = /^\/([^/]+)\/.+/.exec(path);
+    // A locale prefix family includes its home (`/zh/`) and every page under
+    // it (`/zh/browse/`, `/zh/mood/...`). Grouping by the first segment lets the
+    // `/<prefix>/*` wildcard cover the home URL too instead of emitting an
+    // overlapping literal `/zh/` beside it.
+    const match = /^\/([^/]+)(?:\/.*)?$/.exec(path);
     if (!match) {
       literal.push(path);
       continue;
@@ -290,6 +303,15 @@ export function headersFile({ pages = [], gaId = null, audioOrigin = DEFAULT_AUD
     // Render-blocking theme boot. Un-hashed, so it revalidates.
     '/scripts/*',
     `  Cache-Control: ${CACHE.script}`,
+    '',
+    '/sw.js',
+    `  Cache-Control: ${CACHE.worker}`,
+    '',
+    '/manifest.webmanifest',
+    `  Cache-Control: ${CACHE.manifest}`,
+    '',
+    '/icons/*',
+    `  Cache-Control: ${CACHE.image}`,
     '',
     '/notices/*',
     `  Cache-Control: ${CACHE.text}`,

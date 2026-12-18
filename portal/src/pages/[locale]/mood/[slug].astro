@@ -1,0 +1,21 @@
+---
+// Localized mood route: the same eight moods for every non-default locale.
+import MoodView from '../../../views/MoodView.astro';
+import { MOODS, type Mood } from '../../../../../shared/tracks.ts';
+import {
+  NON_DEFAULT_LOCALES,
+  localeFromPathname,
+  type LocaleCode,
+} from '../../../../../shared/i18n/locales.ts';
+
+export function getStaticPaths() {
+  return NON_DEFAULT_LOCALES.flatMap((def) =>
+    MOODS.map((mood) => ({ params: { locale: def.pathPrefix, slug: mood } })),
+  );
+}
+
+const { locale: prefix, slug } = Astro.params as { locale: string; slug: Mood };
+const locale = localeFromPathname(`/${prefix}/`) as LocaleCode;
+---
+
+<MoodView locale={locale} mood={slug} />

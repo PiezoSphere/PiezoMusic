@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_CAP, clock, normalize, rank, type SearchDoc } from '../portal/src/scripts/search-core.ts';
+import { SEARCH_CAP, clock, expandMoodQuery, normalize, rank, type SearchDoc } from '../portal/src/scripts/search-core.ts';
+import { runtimePayload } from '../shared/i18n/runtime.ts';
+import type { LocaleCode } from '../shared/i18n/locales.ts';
 
 /** A document shaped exactly as /search.json ships it: the haystack is built with
  *  the same normaliser the browser applies to the query. */
@@ -164,6 +166,34 @@ describe('rank', () => {
       doc({ slug: 'x', title: 'Same A' }),
     ];
     expect(rank(ties, 'same').map((hit) => hit.doc.slug)).toEqual(['x', 'y', 'z']);
+  });
+});
+
+describe('expandMoodQuery', () => {
+  it('maps localized mood labels to canonical ids without changing English', () => {
+    const samples: Array<[LocaleCode, string, string]> = [
+      ['es', 'relajante', 'chill'],
+      ['es', 'concentración', 'focus'],
+      ['fr', 'détente', 'chill'],
+      ['pt', 'foco', 'focus'],
+      ['ru', 'концентрация', 'focus'],
+      ['zh-Hans', '专注', 'focus'],
+      ['hi', 'आराम', 'chill'],
+      ['bn', 'মনোযোগ', 'focus'],
+      ['ar', 'استرخاء', 'chill'],
+      ['ur', 'سکون', 'chill'],
+    ];
+    for (const [code, query, mood] of samples) {
+      expect(expandMoodQuery(query, runtimePayload(code).moods), `${code} ${query}`).toBe(mood);
+    }
+    expect(expandMoodQuery('rain', runtimePayload('en').moods)).toBe('rain');
+    expect(expandMoodQuery('CHILL', runtimePayload('en').moods)).toBe('chill');
+    expect(expandMoodQuery('relajante lluvia', runtimePayload('es').moods)).toBe('chill lluvia');
+  });
+
+  it('lets a localized mood word find tracks whose haystack only has the id', () => {
+    const es = runtimePayload('es').moods;
+    expect(rank(docs, expandMoodQuery('relajante', es)).map((hit) => hit.doc.slug)).toContain('d');
   });
 });
 

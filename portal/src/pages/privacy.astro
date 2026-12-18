@@ -13,11 +13,11 @@ const { email: contactEmail } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_E
 // ships the loader behind the first Play tap.
 const analyticsOn = gaIdFromEnv(process.env.PUBLIC_GA_ID) !== null;
 const description = analyticsOn
-  ? 'What PochiMusic stores: one browser preference, and page-view analytics that starts only after you press Play. No accounts, no ad cookies.'
+  ? 'What PochiMusic stores: one browser preference, and page-view analytics that starts only after you press Play. Google Analytics may set its own cookies; no accounts and no ad scripts.'
   : 'What PochiMusic stores: one browser preference, and nothing else. No accounts, no analytics in this build, no ad scripts.';
 ---
 
-<Base title="Privacy — PochiMusic" description={description} canonical="/privacy/">
+<Base title="Privacy — PochiMusic" description={description} canonical="/privacy/" englishOnly>
   <div class="page-head">
     <p class="eyebrow">Plain words</p>
     <h1 class="display display-2">Privacy</h1>
@@ -39,13 +39,23 @@ const description = analyticsOn
       Since the whole record is one small object, it can also be cleared or edited by hand from your browser's developer
       console: <code>localStorage.removeItem('pm')</code> resets everything.
     </p>
+    {
+      analyticsOn && (
+        <p>
+          This build also contains Google Analytics 4 (see below). Its script is not loaded until your first Play tap,
+          but once it loads Google may set its own cookies or similar identifiers in your browser. Those belong to
+          Google, not to this site's <code>pm</code> entry.
+        </p>
+      )
+    }
 
     <h2>What is requested while you browse</h2>
     <ul>
       <li>Pages, styles, scripts and fonts come from this site.</li>
       <li>
         The search index (<code>/search.json</code>) is fetched only after you focus or type into the search field, not
-        on page load.
+        on page load. The one exception is opening a search link such as <code>/?q=rain</code>: that URL is meant to
+        show results immediately, so the index is fetched on load for that page.
       </li>
       <li>
         Audio comes from a media origin when you tap Play. The player starts with nothing preloaded, so no audio byte is
@@ -67,8 +77,10 @@ const description = analyticsOn
           <h2>Analytics</h2>
           <p>
             This build measures page views with Google Analytics 4. Nothing is loaded or sent when a page opens: no
-            analytics script, no preconnect, no cookie. The analytics script is injected only after your first Play tap
-            on a track, and from then on each page you open in this visit is counted once.
+            analytics script, no preconnect, no analytics cookie. The analytics script is injected only after your
+            first Play tap on a track, and from then on each page you open in this visit is counted once. Once it
+            loads, Google Analytics may set its own cookies or read similar identifiers in your browser; this page
+            does not claim those are absent, and they are separate from the site's <code>pm</code> entry.
           </p>
           <p>What is measured, exactly:</p>
           <ul>

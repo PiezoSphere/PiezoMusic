@@ -2,11 +2,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { MOODS } from '../shared/tracks.ts';
+import { LOCALES, localizePath } from '../shared/i18n/locales.ts';
+import { t } from '../shared/i18n/format.ts';
+import { moodProse } from '../shared/i18n/moods.ts';
 import {
   absoluteUrl,
   creditSchema,
   isoDuration,
   ldJson,
+  moodBreadcrumbSchema,
   robotsTxt,
   SITE_DESCRIPTION,
   sitemapEntries,
@@ -161,6 +165,17 @@ describe('trackSchema', () => {
   });
 });
 
+describe('moodBreadcrumbSchema', () => {
+  it('orders the mood breadcrumb home > mood and links the mood page', () => {
+    const breadcrumb = moodBreadcrumbSchema({ origin: ORIGIN, mood: 'chill' });
+    expect(breadcrumb['@type']).toBe('BreadcrumbList');
+    const items = breadcrumb.itemListElement as Record<string, unknown>[];
+    expect(items.map((item) => item.name)).toEqual(['PochiMusic', 'Chill']);
+    expect(items.map((item) => item.position)).toEqual([1, 2]);
+    expect(items[1]?.item).toBe(`${ORIGIN}/mood/chill/`);
+  });
+});
+
 describe('creditSchema', () => {
   it('describes the publisher at organisation level, not with the page summary', () => {
     // REVIEW nit: the /credits meta description says "Third-party notices for
@@ -195,7 +210,7 @@ describe('the sitemap', () => {
     expect(paths).toContain('/');
     for (const mood of MOODS) expect(paths, mood).toContain(`/mood/${mood}/`);
     for (const track of tracks) expect(paths, track.slug).toContain(`/track/${track.slug}/`);
-    expect(paths).toEqual(expect.arrayContaining(['/credits/', '/privacy/', '/takedown/']));
+    expect(paths).toEqual(expect.arrayContaining(['/browse/', '/credits/', '/privacy/', '/settings/', '/takedown/']));
   });
 
   it('lists every page exactly once', () => {
@@ -283,10 +298,22 @@ describe('the built tree', () => {
       const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '');
       for (const block of blocks) expect(() => JSON.parse(block[1] as string), file).not.toThrow();
       if (blocks.length === 0) continue;
-      const names = structuredData(html)
+      const nodes = structuredData(html);
+      const names = nodes
         .map((node) => (typeof node.name === 'string' ? node.name : ''))
         .filter(Boolean);
-      expect(names.length, file).toBeGreaterThan(0);
+      if (names.length === 0) {
+        // Only mood pages are breadcrumb-only; every other JSON-LD page must
+        // carry a named top-level node tied to its title.
+        expect(/\/mood\/[a-z]+\/index\.html$/.test(file), `${file} has no named JSON-LD node`).toBe(true);
+        const crumbs = nodes.flatMap((node) =>
+          node['@type'] === 'BreadcrumbList' ? ((node.itemListElement as Record<string, unknown>[]) ?? []) : [],
+        );
+        expect(crumbs.length, file).toBeGreaterThan(0);
+        const last = String(crumbs[crumbs.length - 1]?.name ?? '');
+        expect(title.toLowerCase(), `${file} says ${last}`).toContain(last.toLowerCase());
+        continue;
+      }
       for (const name of names) expect(title, `${file} says ${name}`).toContain(name);
     }
   });
@@ -302,8 +329,40 @@ describe('the built tree', () => {
     const credits = structuredData(page('credits/index.html')).map((node) => node['@type']);
     expect(credits).toEqual(['Organization', 'WebSite']);
 
-    // A mood page is a list of links, not a thing: it carries no claim of its own.
-    expect(structuredData(page('mood/chill/index.html'))).toEqual([]);
+    // A mood page is a list of links: its breadcrumb mirrors the visible trail.
+    const mood = page('mood/chill/index.html');
+    const crumbs = structuredData(mood).find((node) => node['@type'] === 'BreadcrumbList');
+    expect(crumbs, 'mood page BreadcrumbList').toBeTruthy();
+    const items = crumbs?.itemListElement as Record<string, unknown>[];
+    expect(items.map((item) => item.name)).toEqual(['Home', 'Chill']);
+  });
+
+  it('matches JSON-LD breadcrumb names to the visible trail on every locale', () => {
+    const decode = (value: string): string => decodeEntities(value.replace(/<[^>]*>/g, '')).trim();
+    const visibleCrumbs = (html: string): string[] => {
+      const nav = /<nav class="breadcrumbs"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
+      return [...nav.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) =>
+        decode((match[1] ?? '').replace(/<span class="crumb-sep"[\s\S]*?<\/span>/g, '')),
+      );
+    };
+    const jsonCrumbs = (html: string): string[] => {
+      const node = structuredData(html).find((entry) => entry['@type'] === 'BreadcrumbList');
+      return ((node?.itemListElement as Record<string, unknown>[]) ?? []).map((item) => String(item.name ?? ''));
+    };
+    for (const locale of LOCALES) {
+      const moodPath = localizePath(locale.code, '/mood/chill/');
+      const moodFile = `${moodPath === '/' ? '' : moodPath.slice(1)}index.html`;
+      const moodHtml = page(moodFile);
+      const moodVisible = visibleCrumbs(moodHtml);
+      expect(moodVisible, `${locale.code} mood visible`).toEqual([t(locale.code, 'breadcrumbs.home'), moodProse(locale.code, 'chill')]);
+      expect(jsonCrumbs(moodHtml), `${locale.code} mood JSON-LD`).toEqual(moodVisible);
+
+      const trackPath = localizePath(locale.code, '/track/rain-on-the-coromandel/');
+      const trackFile = `${trackPath.slice(1)}index.html`;
+      const trackHtml = page(trackFile);
+      const trackVisible = visibleCrumbs(trackHtml);
+      expect(jsonCrumbs(trackHtml), `${locale.code} track JSON-LD`).toEqual(trackVisible);
+    }
   });
 
   it('gives a track page a recording with the audio the page plays', () => {

@@ -78,6 +78,10 @@
   --focus: #221B16;
 
   --maxw: 1200px;
+
+  /* Bottom stack (mobile): mini-player sits above the fixed tab bar. */
+  --mini-player-h: 64px;
+  --tab-bar-h: 56px;
 }
 
 [data-theme="dark"] {

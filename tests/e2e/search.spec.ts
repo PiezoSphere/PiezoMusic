@@ -5,6 +5,8 @@
 // is bytes every reader pays for and nobody asked for, and it is invisible to
 // every check that only reads the built HTML.
 import { expect, test } from '@playwright/test';
+import { localizePath } from '../../shared/i18n/locales.ts';
+import { t } from '../../shared/i18n/format.ts';
 
 const INPUT = '[data-search-input]';
 const PANEL = '[data-search-panel]';
@@ -111,8 +113,12 @@ test.describe('search', () => {
     await expect(page.locator(EMPTY)).toContainText('No songs match that.');
     await expect(page.locator(RESULTS)).toHaveCount(0);
     await expect(page.locator(STATUS)).toHaveText('No songs match that.');
-    // The empty panel is not a dead end: it carries the mood chips.
-    expect(await page.locator(`${EMPTY} a[href^="/mood/"]`).count()).toBeGreaterThan(0);
+    // The empty panel is not a dead end: it offers one link to Browse (the
+    // horizontal mood chips were removed from home).
+    const escape = page.locator(`${EMPTY} a`);
+    await expect(escape).toHaveCount(1);
+    await expect(escape).toHaveAttribute('href', '/browse/');
+    await expect(page.locator(`${EMPTY} nav.chips`)).toHaveCount(0);
   });
 
   test('Escape restores the rails and clears the field', async ({ page }) => {
@@ -137,6 +143,62 @@ test.describe('search', () => {
 
     await expect(page).toHaveURL(/\/track\/rain-on-the-coromandel\/$/);
     await expect(page.locator('h1.track-title')).toHaveText('Rain on the Coromandel');
+  });
+
+  test('?q= deep links always show results on hard load even with delayed eager assets', async ({ page }) => {
+    await page.route('**/fonts/*.woff2', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await route.continue();
+    });
+    await page.route('**/covers/*.webp', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      await route.continue();
+    });
+
+    await page.goto('/?q=rain', { waitUntil: 'load' });
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+    await expect(page.locator(RESULTS).first()).toHaveAttribute('href', '/track/rain-on-the-coromandel/');
+    await expect(page.locator(INPUT)).toHaveValue('rain');
+    await expect(page.locator(RAILS)).toBeHidden();
+    await page.waitForTimeout(300);
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+    await expect(page.locator(STATUS)).not.toHaveText(t('en', 'search.failed'));
+
+    await page.goto(localizePath('es', '/') + '?q=rain', { waitUntil: 'load' });
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+    await expect(page.locator(RESULTS).first()).toHaveAttribute('href', '/es/track/rain-on-the-coromandel/');
+    await page.waitForTimeout(300);
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+  });
+
+  test('a failed /search.json recovers on refocus and re-runs the existing query', async ({ page }) => {
+    let fail = true;
+    await page.route('**/search.json', (route) => (fail ? route.abort() : route.continue()));
+    await page.goto('/?q=rain');
+    await expect(page.locator(STATUS)).toHaveText(t('en', 'search.failed'));
+    await expect(page.locator(RESULTS)).toHaveCount(0);
+
+    fail = false;
+    await page.locator(INPUT).click();
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+    await expect(page.locator(RESULTS).first()).toHaveAttribute('href', '/track/rain-on-the-coromandel/');
+    await expect(page.locator(INPUT)).toHaveValue('rain');
+    await expect(page.locator(STATUS)).not.toHaveText(t('en', 'search.failed'));
+  });
+
+  test('a failed /search.json recovers on typing and replaces the stale error', async ({ page }) => {
+    let fail = true;
+    await page.route('**/search.json', (route) => (fail ? route.abort() : route.continue()));
+    await page.goto('/');
+    await page.locator(INPUT).fill('rain');
+    await expect(page.locator(STATUS)).toHaveText(t('en', 'search.failed'));
+
+    fail = false;
+    await page.locator(INPUT).fill('chill');
+    await expect(page.locator(RESULTS).first()).toBeVisible();
+    const firstText = ((await page.locator(RESULTS).first().textContent()) ?? '').toLowerCase();
+    expect(firstText).toContain('chill');
+    await expect(page.locator(STATUS)).not.toHaveText(t('en', 'search.failed'));
   });
 
   test('/ focuses the field from the page body', async ({ page }) => {

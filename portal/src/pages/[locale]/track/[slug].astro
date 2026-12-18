@@ -1,0 +1,22 @@
+---
+// Localized track route: every catalog track for every non-default locale.
+import { getCollection } from 'astro:content';
+import TrackView from '../../../views/TrackView.astro';
+import {
+  NON_DEFAULT_LOCALES,
+  localeFromPathname,
+  type LocaleCode,
+} from '../../../../../shared/i18n/locales.ts';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('tracks');
+  return NON_DEFAULT_LOCALES.flatMap((def) =>
+    entries.map((entry) => ({ params: { locale: def.pathPrefix, slug: entry.id } })),
+  );
+}
+
+const { locale: prefix, slug } = Astro.params as { locale: string; slug: string };
+const locale = localeFromPathname(`/${prefix}/`) as LocaleCode;
+---
+
+<TrackView locale={locale} slug={slug} />

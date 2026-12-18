@@ -1,20 +1,10 @@
 ---
 // Now-playing (DESIGN §5): large sleeve in front, vinyl disc behind it, then
-// title, mood chip, duration, scrubber and transport. The disc only spins while
-// audio is playing (html[data-playing]) and never under reduced motion.
-//
-// The Play button is both a "play this track" element (data-play, so a tap
-// selects it) and the state-driven Play/Pause label; the player keeps
-// aria-pressed in sync, and the CSS swaps the label from that.
-//
-// data-slug on the section is what lets player.ts recognise "this page already
-// IS the player for this track" and keep the mini-player out of the transport's
-// way (it would cover 88% of the Play button at 360x640).
-//
-// There is no local-title line under the h1 and no prop for one: ADR-017 keeps
-// `titleLocal` in the schema but forbids rendering it, and a second <p> that
-// repeated the title in another script was exactly the fallback it rules out.
+// title, mood chip, duration, scrubber and transport. English track titles stay
+// untranslated and are isolated with <bdi> on RTL pages.
 import { formatDuration, type Mood } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
 import MoodChip from './MoodChip.astro';
 
 interface Props {
@@ -25,35 +15,34 @@ interface Props {
   cover: string;
   audio: string;
   aiLabel: boolean;
+  locale?: LocaleCode;
 }
 
-const { slug, title, mood, durationSec, cover, audio, aiLabel } = Astro.props;
+const { slug, title, mood, durationSec, cover, audio, aiLabel, locale = DEFAULT_LOCALE } = Astro.props;
+const localized = locale !== DEFAULT_LOCALE;
+const duration = formatDuration(durationSec);
 ---
 
 <section aria-labelledby="track-title" data-now-playing data-slug={slug}>
   <div class:list={['stage', `tint-${mood}`]} data-stage>
     <span class="disc" aria-hidden="true"><span class="disc-label"></span></span>
-    <!-- Top of the page and an LCP candidate: eager, and high so the art is not
-       queued behind below-the-fold work. -->
     <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
-    <!-- Fullscreen needs a way out that is inside the fullscreen element:
-         iPhone Safari uses the CSS fallback where the page footer is covered. -->
-    <button class="stage-close" type="button" data-player-fullscreen aria-label="Close fullscreen" aria-pressed="false">
-      <span aria-hidden="true">✕</span> Close
+    <button class="stage-close" type="button" data-player-fullscreen aria-label={t(locale, 'track.closeFullscreen')} aria-pressed="false">
+      <span aria-hidden="true">✕</span> {t(locale, 'track.close')}
     </button>
   </div>
 
-  <h1 class="track-title" id="track-title">{title}</h1>
+  <h1 class="track-title" id="track-title">{localized ? <bdi dir="ltr" lang="en">{title}</bdi> : title}</h1>
 
   <div class="track-meta">
-    <MoodChip mood={mood} href={`/mood/${mood}/`} />
-    <span class="chip">{formatDuration(durationSec)}</span>
-    {aiLabel && <span class="chip">AI-composed</span>}
+    <MoodChip locale={locale} mood={mood} href={localizePath(locale, `/mood/${mood}/`)} />
+    <span class="chip">{localized ? <span dir="ltr" lang="en">{duration}</span> : duration}</span>
+    {aiLabel && <span class="chip">{t(locale, 'common.aiComposed')}</span>}
   </div>
 
   <div class="scrubber-row">
     <span class="scrub-time" data-scrub-current>0:00</span>
-    <label class="visually-hidden" for="scrub">Seek in {title}</label>
+    <label class="visually-hidden" for="scrub">{t(locale, 'track.seek', { title })}</label>
     <input
       class="scrubber"
       id="scrub"
@@ -65,12 +54,12 @@ const { slug, title, mood, durationSec, cover, audio, aiLabel } = Astro.props;
       value="0"
       disabled
     />
-    <span class="scrub-time" data-scrub-total>{formatDuration(durationSec)}</span>
+    <span class="scrub-time" data-scrub-total>{duration}</span>
   </div>
 
   <div class="transport">
-    <button class="icon-btn quiet" type="button" data-player-prev aria-label="Previous track">
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+    <button class="icon-btn quiet" type="button" data-player-prev aria-label={t(locale, 'track.previous')}>
+      <svg class="flip-rtl" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
         <path d="M13 2.5v11L5.5 8z" />
         <rect x="2" y="2.5" width="2.5" height="11" rx="1" />
       </svg>
@@ -87,16 +76,16 @@ const { slug, title, mood, durationSec, cover, audio, aiLabel } = Astro.props;
       data-duration={durationSec}
       aria-pressed="false"
     >
-      <span class="when-paused">Play</span>
-      <span class="when-playing">Pause</span>
+      <span class="when-paused">{t(locale, 'common.play')}</span>
+      <span class="when-playing">{t(locale, 'common.pause')}</span>
     </button>
-    <button class="icon-btn quiet" type="button" data-player-next aria-label="Next track">
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+    <button class="icon-btn quiet" type="button" data-player-next aria-label={t(locale, 'track.next')}>
+      <svg class="flip-rtl" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
         <path d="M3 2.5v11L10.5 8z" />
         <rect x="11.5" y="2.5" width="2.5" height="11" rx="1" />
       </svg>
     </button>
-    <button class="icon-btn quiet" type="button" data-player-fullscreen aria-label="Fullscreen" aria-pressed="false">
+    <button class="icon-btn quiet" type="button" data-player-fullscreen aria-label={t(locale, 'track.fullscreen')} aria-pressed="false">
       <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
         <path d="M2 6V2h4M14 10v4h-4M10 2h4v4M6 14H2v-4" />
       </svg>

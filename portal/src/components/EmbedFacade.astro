@@ -1,14 +1,9 @@
 ---
 // Embed facade (ADR-011, DESIGN §5): the sleeve with a Play button, and nothing
-// third-party until the tap. The iframe is NOT in this markup — embed.ts creates
-// it on tap — so the initial HTML carries no third-party URL in an <iframe> and
-// the page requests nothing from the provider on load.
-//
-// ADR-017: copy is English only, sentence case, and the button says what happens
-// ("Play"), while its accessible name names the track and the provider. The
-// facade renders no `titleLocal` line either: the field stays in the schema so a
-// future language needs no migration, but v1 never prints it.
+// third-party until the tap.
 import { formatDuration, type Mood } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
 import MoodChip from './MoodChip.astro';
 
 interface Props {
@@ -19,38 +14,35 @@ interface Props {
   aiLabel: boolean;
   provider: string;
   providerName: string;
-  /** The provider's embed URL, already https (enforced by the schema + gate). */
   url: string;
+  locale?: LocaleCode;
 }
 
-const { title, mood, durationSec, cover, aiLabel, provider, providerName, url } = Astro.props;
+const { title, mood, durationSec, cover, aiLabel, provider, providerName, url, locale = DEFAULT_LOCALE } = Astro.props;
+const localized = locale !== DEFAULT_LOCALE;
+const duration = formatDuration(durationSec);
 ---
 
 <section aria-labelledby="track-title" data-now-playing>
   <div class:list={['stage', 'stage-embed', `tint-${mood}`]} data-stage>
-    <!-- Top of the page and an LCP candidate: eager, and high so the art is not
-       queued behind below-the-fold work. -->
     <img class="stage-art" src={cover} alt="" width="400" height="400" loading="eager" fetchpriority="high" decoding="async" />
   </div>
 
-  <h1 class="track-title" id="track-title">{title}</h1>
+  <h1 class="track-title" id="track-title">{localized ? <bdi dir="ltr" lang="en">{title}</bdi> : title}</h1>
 
   <div class="track-meta">
-    <MoodChip mood={mood} href={`/mood/${mood}/`} />
-    <span class="chip">{formatDuration(durationSec)}</span>
-    {aiLabel && <span class="chip">AI-composed</span>}
+    <MoodChip locale={locale} mood={mood} href={localizePath(locale, `/mood/${mood}/`)} />
+    <span class="chip">{localized ? <span dir="ltr" lang="en">{duration}</span> : duration}</span>
+    {aiLabel && <span class="chip">{t(locale, 'common.aiComposed')}</span>}
   </div>
 
   <div class="embed-player" data-embed data-provider={provider} data-url={url} data-title={title} data-provider-name={providerName}>
-    <button class="pill-btn sun play-main" type="button" data-embed-play aria-label={`Play ${title} on ${providerName}`}>
-      Play
+    <button class="pill-btn sun play-main" type="button" data-embed-play aria-label={t(locale, 'embed.playAria', { title, provider: providerName })}>
+      {t(locale, 'common.play')}
     </button>
-    <!-- The player is inserted here on tap (embed.ts). Empty on purpose. -->
     <div class="embed-frame" data-embed-frame></div>
     <p class="player-status" role="status" data-embed-status></p>
   </div>
 
-  <p class="embed-note">
-    Plays on {providerName}. The player loads after you tap, and {providerName} may set its own cookies once it does.
-  </p>
+  <p class="embed-note">{t(locale, 'embed.note', { provider: providerName })}</p>
 </section>

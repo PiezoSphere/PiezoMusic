@@ -1,0 +1,148 @@
+---
+// Mood view shared by `/mood/[slug]/` and `/<prefix>/mood/[slug]/`.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import MoodChip from '../components/MoodChip.astro';
+import SleeveCard from '../components/SleeveCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import {
+  audioOriginFromEnv,
+  audioSrc,
+  moodsWithTracks,
+  type Mood,
+} from '../../../shared/tracks.ts';
+import { coverUrl } from '../../../shared/cover-source.ts';
+import { moodBreadcrumbSchema } from '../../../shared/seo.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t, tp } from '../../../shared/i18n/format.ts';
+import { moodLabel, moodProse } from '../../../shared/i18n/moods.ts';
+import providersFile from '../../../content/providers.json';
+
+interface Props {
+  mood: Mood;
+  locale?: LocaleCode;
+}
+
+const { mood, locale = DEFAULT_LOCALE } = Astro.props;
+const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
+const entries = await getCollection('tracks');
+const tracks = entries
+  .filter((entry) => entry.data.mood === mood)
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    durationSec: entry.data.durationSec,
+    kind: entry.data.kind,
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
+    cover: coverUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }))
+  .sort((a, b) => a.slug.localeCompare(b.slug));
+
+const label = moodLabel(locale, mood);
+const sentenceMood = locale === 'en' ? label.toLowerCase() : label;
+const prose = moodProse(locale, mood);
+const populated = moodsWithTracks(entries.map((entry) => entry.data));
+const fallback = populated[0];
+const empty = tracks.length === 0;
+const description = empty
+  ? t(locale, 'mood.metaDescription.empty', { mood: sentenceMood })
+  : tp(locale, 'mood.metaDescription.tracks', tracks.length, { mood: sentenceMood });
+const structuredData = moodBreadcrumbSchema({
+  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
+  mood,
+  locale,
+  homeLabel: t(locale, 'breadcrumbs.home'),
+  moodLabel: prose,
+});
+const moodHref = (item: Mood): string => localizePath(locale, `/mood/${item}/`);
+---
+
+<Base
+  title={t(locale, 'mood.metaTitle', { mood: label })}
+  description={description}
+  canonical={`/mood/${mood}/`}
+  image={`/og/mood-${mood}.png`}
+  structuredData={structuredData}
+  activeMood={mood}
+  locale={locale}
+>
+  <Breadcrumbs
+    locale={locale}
+    items={[
+      { label: t(locale, 'breadcrumbs.home'), href: localizePath(locale, '/') },
+      { label: prose },
+    ]}
+  />
+
+  <div class="page-head">
+    <p class="eyebrow">{t(locale, 'mood.eyebrow')}</p>
+    <h1 class="display display-2">{label}</h1>
+    <p class="lede">
+      {
+        empty
+          ? t(locale, 'mood.lede.empty', { mood: sentenceMood })
+          : tp(locale, 'mood.lede.tracks', tracks.length, { mood: prose })
+      }
+    </p>
+  </div>
+
+  <nav class="chips" aria-label={t(locale, 'mood.chipsAria')}>
+    {
+      populated.map((item: Mood) => (
+        <MoodChip locale={locale} mood={item} href={moodHref(item)} current={item === mood} />
+      ))
+    }
+    {empty && <MoodChip locale={locale} mood={mood} current />}
+  </nav>
+
+  {
+    empty ? (
+      <section class="empty-state" data-empty-state aria-labelledby="empty-title">
+        <h2 class="section-title" id="empty-title">
+          {t(locale, 'mood.empty.title')}
+        </h2>
+        <p class="empty">{t(locale, 'mood.empty.body')}</p>
+        <p class="empty-actions">
+          <a class="pill-btn sun" href={localizePath(locale, '/')}>
+            {t(locale, 'common.browseAllMusic')}
+          </a>
+          {fallback && (
+            <a class="pill-btn" href={moodHref(fallback)}>
+              {t(locale, 'mood.empty.try', {
+                mood: locale === 'en' ? moodLabel(locale, fallback).toLowerCase() : moodLabel(locale, fallback),
+              })}
+            </a>
+          )}
+        </p>
+      </section>
+    ) : (
+      <ul class="grid">
+        {tracks.map((track, i) => (
+          <SleeveCard
+            locale={locale}
+            slug={track.slug}
+            title={track.title}
+            mood={mood}
+            durationSec={track.durationSec}
+            cover={track.cover}
+            audio={track.audio}
+            position={i + 1}
+            index={i}
+            loading={i < 2 ? 'eager' : 'lazy'}
+            fetchPriority={i === 0 ? 'high' : 'auto'}
+            kind={track.kind}
+            providerName={track.providerName}
+          />
+        ))}
+      </ul>
+    )
+  }
+
+  <AdSlot locale={locale} />
+</Base>

@@ -46,7 +46,7 @@ test.describe('home', () => {
     expect(broken, JSON.stringify(broken.slice(0, 3))).toEqual([]);
   });
 
-  test('renders one rail per populated mood, with the mood chips above them', async ({ page }) => {
+  test('renders one rail per populated mood, with mood navigation in the sidebar instead of a home chip row', async ({ page }) => {
     await page.goto('/');
 
     const populated = populatedMoods();
@@ -62,13 +62,17 @@ test.describe('home', () => {
       expect(await rail.locator('li.sleeve-card').count()).toBeGreaterThan(0);
     }
 
-    // The chips are the navigation, so they are only rendered when there is
-    // somewhere to go.
-    const chips = page.locator('nav.chips[aria-label="Moods"] a.chip');
-    await expect(chips).toHaveCount(populated.size);
+    // The horizontal mood-chip row was removed from home; mood navigation now
+    // lives in the desktop sidebar (present in the DOM on every viewport).
+    await expect(page.locator('[data-search-rails] nav.chips')).toHaveCount(0);
+    await expect(page.locator('main nav.chips')).toHaveCount(0);
+    const sidebarMoods = page.locator('nav.mood-sidebar a.sidebar-mood');
+    await expect(sidebarMoods).toHaveCount(populated.size);
+    const classes = await sidebarMoods.first().getAttribute('class');
+    expect(classes).toMatch(/\btint-[a-z]+\b/);
   });
 
-  test('mood chips link only to moods that have tracks', async ({ page }) => {
+  test('mood links on home point only to moods that have tracks', async ({ page }) => {
     await page.goto('/');
 
     const populated = populatedMoods();
@@ -261,5 +265,43 @@ test.describe('home', () => {
     // that is in content/tracks but missing from the home page is a data bug
     // that no type checks.
     await expect(page.locator('li.sleeve-card')).toHaveCount(catalog().length);
+  });
+
+  test('the hero Play song zone starts the featured track on / and pauses on a second tap', async ({ page }) => {
+    const audioRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('.mp3') || request.url().endsWith('/queue.json')) audioRequests.push(request.url());
+    });
+    await page.goto('/', { waitUntil: 'load' });
+
+    const hero = page.locator('[data-hero-play]');
+    const play = hero.locator('button[data-play]');
+    await expect(hero).toBeVisible();
+    await expect(play).toContainText('Play song');
+    const expected = catalog().find((track) => track.kind === 'walzer');
+    expect(expected).toBeTruthy();
+    await expect(play).toHaveAttribute('data-slug', expected?.slug ?? '');
+    await expect(hero).toContainText(expected?.title ?? '');
+    await expect(hero).toContainText(expected?.mood.toUpperCase() ?? '');
+
+    // Nothing is requested or loaded before the tap.
+    const audio = page.locator('[data-player-audio]');
+    expect(await audio.getAttribute('src')).toBeNull();
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'false');
+    expect(audioRequests).toEqual([]);
+
+    await play.click();
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'true');
+    await expect.poll(async () => audio.evaluate((el) => (el as HTMLAudioElement).src)).not.toBe('');
+    await expect.poll(async () => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(false);
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-mini]')).toBeVisible();
+    await expect(page).toHaveURL(BASE_URL + '/');
+
+    await play.click();
+    await expect(page.locator('html')).toHaveAttribute('data-playing', 'false');
+    await expect.poll(async () => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(true);
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(BASE_URL + '/');
   });
 });

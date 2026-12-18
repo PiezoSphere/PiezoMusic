@@ -90,9 +90,13 @@ describe('path containment', () => {
     await expect(resolveRequest(root, '/leak.txt')).resolves.toEqual({ problem: 'forbidden' });
   });
 
-  it('refuses dot-paths and `..` traversal that share the prefix', async () => {
+  it('refuses dot-paths, nested dot-directories and `..` traversal that share the prefix', async () => {
     await expect(resolveRequest(root, '/../portal/dist-copy/x')).resolves.toEqual({ problem: 'forbidden' });
     await expect(resolveRequest(root, '/.env')).resolves.toEqual({ problem: 'forbidden' });
+    // A dot-directory in the middle of the path used to pass because only the
+    // final basename was checked.
+    await expect(resolveRequest(root, '/.git/config')).resolves.toEqual({ problem: 'forbidden' });
+    await expect(resolveRequest(root, '/covers/.env')).resolves.toEqual({ problem: 'forbidden' });
   });
 
   it('reports a missing file as missing so the caller can answer 404.html', async () => {

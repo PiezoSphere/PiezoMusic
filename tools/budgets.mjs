@@ -29,6 +29,7 @@ import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { cacheControlFor, htmlPaths, parseHeaderBlocks, SECURITY_HEADERS } from './headers.mjs';
+import { contactEmailFromEnv, DEFAULT_CONTACT_EMAIL } from './config.mjs';
 
 /** SPEC §9 / §10 budgets, in bytes.
  *
@@ -668,8 +669,25 @@ export function loopbackHits(root = '.') {
 }
 
 /**
- * The deploy gate: real https, non-loopback origins, and a built tree that names
- * no loopback host anywhere in the bytes about to be uploaded.
+ * Problems with the contact email a deploy would print on the trust pages.
+ * The normal build only warns while the RFC 2606 `.example` placeholder is in
+ * place; a deploy must refuse to ship a takedown inbox that cannot receive mail.
+ * @returns {string[]}
+ */
+export function deployContactProblems(env = process.env) {
+  const contact = contactEmailFromEnv(env.PUBLIC_CONTACT_EMAIL);
+  if (!contact.placeholder) return [];
+  const raw = typeof env.PUBLIC_CONTACT_EMAIL === 'string' ? env.PUBLIC_CONTACT_EMAIL.trim() : '';
+  return [
+    `PUBLIC_CONTACT_EMAIL ${raw ? `is still the placeholder (${contact.email})` : 'is unset'} — ` +
+      `the trust pages would show ${DEFAULT_CONTACT_EMAIL}, which cannot receive takedown mail (Docs/TODO.md, Docs/DEPLOY.md §3b)`,
+  ];
+}
+
+/**
+ * The deploy gate: real https, non-loopback origins, a real contact address,
+ * and a built tree that names no loopback host anywhere in the bytes about to
+ * be uploaded.
  * @returns {{failures: string[]}}
  */
 export function deployAudit({ root = '.', env = process.env, report = () => {} } = {}) {
@@ -682,6 +700,7 @@ export function deployAudit({ root = '.', env = process.env, report = () => {} }
     fail(`FAIL ${DIST}/index.html is missing — a deploy check needs the tree that would ship`);
   }
   for (const problem of deployOriginProblems(env)) fail(`FAIL ${problem}`);
+  for (const problem of deployContactProblems(env)) fail(`FAIL ${problem}`);
   const hits = loopbackHits(root);
   for (const hit of hits.slice(0, 25)) {
     fail(`FAIL built file ${hit.file} still contains "${hit.match}" — a deploy must not ship a loopback origin`);
@@ -702,7 +721,7 @@ function main() {
       console.log('deploy check FAILED: the tree and the PUBLIC_* origins are not deployable');
       process.exit(1);
     }
-    console.log('deploy check ok: https, non-loopback origins and a loopback-free built tree');
+    console.log('deploy check ok: https, non-loopback origins, a real contact email and a loopback-free built tree');
     process.exit(0);
   }
 

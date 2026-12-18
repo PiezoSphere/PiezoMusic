@@ -1,30 +1,28 @@
 ---
 // Reserved ad slot (SPEC §10, ADR-007). One per page, below the content it
 // belongs to, fixed reserved height so nothing shifts when a network fills it.
-//
-// `PUBLIC_AD_SLOT`:
-//   - unset / `placeholder`: the reserved box is rendered with its "Ad" chip and
-//     a note, so the space ads will take is visible in every preview. No
-//     third-party request is made - it is markup, not an ad.
-//   - `on`: same box without the "reserved" note, for the network script that
-//     will replace its contents (that script is the next step and is not here).
-//   - `off`: nothing is rendered at all.
-//
-// Nothing third-party is requested before the first Play tap in any mode; the
-// slot itself never makes a request (SPEC §9).
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
 interface Props {
   variant?: 'banner';
+  locale?: LocaleCode;
 }
 
-const { variant = 'banner' } = Astro.props;
+const { variant = 'banner', locale = DEFAULT_LOCALE } = Astro.props;
 const mode = (process.env.PUBLIC_AD_SLOT ?? '').trim().toLowerCase();
 const enabled = mode !== 'off';
 const reserved = mode !== 'on';
 ---
 
 {enabled && (
-  <aside class="ad-slot" data-ad-slot={variant} data-ad-reserved={reserved ? 'true' : undefined} aria-label="Advertisement">
-    <span class="ad-label">Ad</span>
-    {reserved && <span class="ad-note">Reserved space for advertising</span>}
+  <aside
+    class="ad-slot"
+    data-ad-slot={variant}
+    data-ad-reserved={reserved ? 'true' : undefined}
+    aria-label={t(locale, 'ad.aria')}
+  >
+    <span class="ad-label">{t(locale, 'ad.label')}</span>
+    {reserved && <span class="ad-note">{t(locale, 'ad.reserved')}</span>}
   </aside>
 )}

@@ -1,0 +1,49 @@
+---
+// Server-rendered language switcher (`<details>` works with no JavaScript).
+// Links preserve the equivalent page path across locales, except on English-only
+// trust/404 pages where they target each locale's home page and carry the
+// English-only notice (ADR-023).
+import { LOCALES, getLocale, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Props {
+  locale: LocaleCode;
+  /** Unprefixed base path (or '/' on English-only pages). */
+  basePath: string;
+  englishOnly?: boolean;
+}
+
+const { locale, basePath, englishOnly = false } = Astro.props;
+const current = getLocale(locale);
+const aria = t(locale, 'lang.switchAria');
+// English keeps its own page path on English-only trust pages (Base passes the
+// base path, or '/' for the 404); every other locale still targets its home.
+const hrefFor = (code: LocaleCode): string => {
+  if (code === 'en' && englishOnly) return basePath || '/';
+  return localizePath(code, englishOnly ? '/' : basePath);
+};
+---
+
+<details class="lang-switcher" data-english-only={englishOnly ? 'true' : undefined}>
+  <summary class="lang-summary" aria-label={`${aria}: ${current.nativeName}`}>
+    <span class="lang-name">{current.nativeName}</span>
+  </summary>
+  <nav class="lang-menu" aria-label={aria}>
+    {
+      LOCALES.filter((def) => def.enabled).map((def) => (
+        <a
+          class="lang-option"
+          href={hrefFor(def.code)}
+          data-base-href={hrefFor(def.code)}
+          hreflang={def.hreflang}
+          lang={def.bcp47}
+          dir={def.dir}
+          aria-current={def.code === locale ? 'true' : undefined}
+        >
+          {def.nativeName}
+        </a>
+      ))
+    }
+    {englishOnly && <p class="lang-note">{t(locale, 'lang.englishOnlyNotice')}</p>}
+  </nav>
+</details>

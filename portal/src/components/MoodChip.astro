@@ -1,16 +1,19 @@
 ---
 // Mood chip (DESIGN §5): a pill that always carries the mood's name next to the
 // mood's colour. Static (track page) or a link (home, mood pages).
-import { MOOD_LABELS, type Mood } from '../../../shared/tracks.ts';
+import type { Mood } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { moodLabel } from '../../../shared/i18n/moods.ts';
 
 interface Props {
   mood: Mood;
   href?: string;
   current?: boolean;
+  locale?: LocaleCode;
 }
 
-const { mood, href, current = false } = Astro.props;
-const label = MOOD_LABELS[mood];
+const { mood, href, current = false, locale = DEFAULT_LOCALE } = Astro.props;
+const label = moodLabel(locale, mood);
 ---
 
 {
@@ -19,8 +22,6 @@ const label = MOOD_LABELS[mood];
       {label}
     </a>
   ) : (
-    // A static chip can still be the current page: an empty mood has no link to
-    // itself (nav only links to moods with tracks), so this is how it is marked.
     <span class:list={['chip', `tint-${mood}`]} aria-current={current ? 'page' : undefined}>
       {label}
     </span>

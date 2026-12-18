@@ -118,6 +118,28 @@ export function clock(seconds: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+
+/**
+ * Maps a query's words through localized mood labels to canonical mood ids so
+ * a reader who searches the label the UI shows ("relajante", "focus",
+ * "焦点") finds the same tracks as "chill". English labels are the canonical
+ * ids (lower-cased), so English queries are unchanged. Unknown words pass
+ * through untouched.
+ */
+export function expandMoodQuery(query: string, moods: Record<string, string>): string {
+  const aliases = new Map<string, string>();
+  for (const [mood, label] of Object.entries(moods)) {
+    const key = normalize(label);
+    if (key) aliases.set(key, mood);
+  }
+  if (aliases.size === 0) return query;
+  return query
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((term) => aliases.get(normalize(term)) ?? term)
+    .join(' ');
+}
+
 /**
  * The `q` a page was opened with, or ''. `/?q=rain` is what the site's own
  * SearchAction template (shared/seo.ts) points at, so the parameter has to be

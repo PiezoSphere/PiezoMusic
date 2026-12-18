@@ -65,9 +65,9 @@ Rules that travel with it:
 - **The track title is step 2, not a section heading.** A track's own name must be the largest thing on its page: it is ≥1.33× the section h2 at every width (32 vs 24 at 360, 53.8 vs 30.7 at 768, 64 vs 36 at 1280).
 - **Measure is a token in `em`, never `ch`**: `--measure-prose: 30em`, `--measure-hint: 28em`. In these faces `ch` is the advance of "0", so a `ch` measure silently renders 20–25% longer lines than the number claims.
 - **Weight is meaning**: 400 body and display, 600 meta and headings, 700 labels, titles and buttons. Nothing above 700 ships.
-- **ALL CAPS belongs to chips and the eyebrow** (via `text-transform`), never to sentence case in a `<p>`.
+- **ALL CAPS belongs to chips and the eyebrow** (via `text-transform`) on the English root, never to sentence case in a `<p>`. Localized routes use natural-case labels/prose; the shipped locale CSS disables uppercase for non-English locales (ADR-023).
 - Nothing in the reading column falls below the `--type-label` step: a 17px lede and an 11px footer sentence were both off this scale.
-- No regional script face in v1 (ADR-017): the launch language is English, `titleLocal` stays optional in the schema, and no page renders it — there is no local-title line under a track title. A track's `language` is printed in the hint as an English name ("in Urdu"), never as an ALL-CAPS code.
+- No new regional script webfont in Phase 1 (ADR-023): English root keeps the existing self-hosted subsets, non-Latin locales use system font fallback (raw font budget 60 KB, already about 49 KB; no new webfonts), and localized pages display the localized language name from `languageName` rather than an ALL-CAPS code. `titleLocal` stays optional in the schema and remains unrendered — there is no local-title line under a track title, and track titles/tags stay untranslated. Trust/legal pages stay English-only in Phase 1.
 
 ## 4. Shape and surface
 
@@ -81,37 +81,44 @@ Rules that travel with it:
 
 ## 5. Components
 - Sleeve card: square cover in the mood pastel — an illustrated `covers/<slug>.webp` when that track has one (ADR-021), otherwise a seeded composition generated at build time (SVG; 194 distinct shape sequences per 1000 slugs) — the card plate in the same mood colour, eyebrow = the position in its row (`01`, `02`, …), title, duration chip. Both sources are square, 3px white edge (one `--sleeve-edge` token, white in both themes) and reach the mood from the same token as the card, so an illustrated sleeve and a generated one are interchangeable on a rail. The mood is printed in the eyebrow only where the mood is genuinely new information: the mixed-mood Related rail on a track page (`HAPPY / 02`). Inside a mood rail or a mood grid the section heading already says it. Tap plays. No hover-only affordances.
-- Mood chip: pill, mood pastel, ALL-CAPS label — English in v1 (ADR-017); a second launch language would put its script here with the English key as a hidden accessible name.
+- Mood chip: pill, mood pastel, mood name always next to its colour. English root keeps the ALL-CAPS labels from `shared/tracks.ts`; Phase 1 localized routes print natural-case localized labels from `shared/i18n/moods.ts` (locale CSS disables uppercase for non-English locales), never a mood colour without its name (ADR-023). The chip visual language now lives in the desktop mood sidebar rather than a horizontal home row.
 - Rail: horizontal scroll, snap, 12px peek of the next card so scrolling is obvious.
 - Mini-player (sticky, bottom, 64px): sleeve thumbnail, title, Play/Pause, Next, a thick `--sun` progress bar on its top edge, over a `--track-bg` groove so the unfilled part is still visible at >= 3:1. Tap the body to open the full screen.
 - Now-playing screen: sleeve on the left, a larger vinyl disc overlapping its right edge (the disc is 62% of the stage, inset 4% from the stage edge, with the sleeve 53%; 66–69% of the disc face stays visible and the whole label clears the sleeve). While playing, the disc turns at 33⅓ rpm — one turn in 4 s (`--disc-spin`), transform only, `linear`, so the off-centre mark can be seen moving. Paused: still, and the angle is kept. Below: title, mood chip, scrubber, Play/Pause, Previous, Next, Fullscreen. "Related songs" rail underneath.
 - Equalizer: four bars on the playing card and in the mini-player, animated with transform only, static when paused or when reduced motion is on.
 - Ad slot: a quiet dashed bordered rectangle labelled with a small "Ad" chip and (while reserved) a muted note, a fixed reserved height (`height`, not `min-height`, so a filled slot clips instead of moving the page), one on every page below the content it belongs to - the rails on home, the grid on a mood page, the related rail on a track page, the prose on the trust pages and the empty-state box on the 404 - and never above the fold. It is markup only: no request, no script.
 - Embed facade: the sleeve with a Play button; the iframe loads only after the tap.
+- Navigation shell: persistent desktop mood sidebar (≥1024) with all-moods link, populated mood links (possibly pips/arrows and tinted chips, 44px targets) and Browse/Settings links; mobile bottom tab bar with Home, Browse, Search (`/?focus=search`) and Settings; breadcrumbs (Home > Mood > Track) on mood/track pages; server-rendered language switcher (`<details>`, no JS needed, preserves equivalent path/query/hash and shows the English-only notice on trust pages).
+- PWA install metadata: manifest, 192/512/maskable/apple-touch icons and root service worker. Offline navigation falls back locale-aware to the cached `/<prefix>/` home shell then `/`; the shell's CSS/JS/fonts are precached so offline pages remain styled and the theme toggle works.
 - Search results: the rail area is replaced by a plain list of rows (title, then mood and duration), one link per track. Arrow keys highlight a row with the sun fill, `Enter` opens it, `Esc` returns to the rails. No new visual language: same chips, same ink, same flat fills.
 
 ## 6. Layout (mobile first, 360 px baseline)
 ```
-HOME                          TRACK
+HOME (mobile)                 TRACK (mobile)
 +------------------------+    +------------------------+
-| LOGO        [Aa] [moon]|    | <            [Aa][moon]|
-| [ Search songs...    ] |    |   +----------+         |
-| MOODS  (chips, scroll) |    |   |  sleeve  |)) disc  |
-| CHILL                  |    |   +----------+         |
-| [sl][sl][sl]>          |    | Title                  |
-| FOCUS                  |    | [CHILL]  3:12          |
+| LOGO      [lang] [moon]|    | <       [lang] [moon]|
+| Eyebrow                |    | Home / Mood / Title    |
+| Home h1                |    |   +----------+         |
+| [sleeve] Featured      |    |   |  sleeve  |)) disc  |
+|   Play song             |    |   +----------+         |
+| [ Search songs...    ] |    | Title                  |
+| CHILL                  |    | [CHILL]  3:12          |
 | [sl][sl][sl]>          |    | Instrumental, in ...   |
-| ...                    |    | ====o----------        |
-|                        |    | [<<] [ PLAY ] [>>] [FS]|
-| [ mini-player        ] |    | Related                |
-+------------------------+    | [sl][sl][sl]>          |
-                              | [ad slot, reserved]    |
-                              | [ mini-player        ] |
+| FOCUS                  |    | ====o----------        |
+| [sl][sl][sl]>          |    | [<<] [ PLAY ] [>>] [FS]|
+| ...                    |    | Related                |
+| [ mini-player        ] |    | [sl][sl][sl]>          |
+| [Home][Browse][Q][Set] |    | [ad slot, reserved]    |
++------------------------+    | [ mini-player        ] |
+                              | [Home][Browse][Q][Set] |
                               +------------------------+
 ```
+The home page has no horizontal mood-chip row: mood navigation lives in the desktop sidebar, the mobile bottom tabs, and the `/browse/` directory. The language switcher sits in the header; breadcrumbs sit above mood/track content.
+
 Alignment: left aligned text, centred only for the now-playing column and its transport controls.
 
 Desktop (≥1024) — the two-column rule this section always promised, now shipped:
+- A **persistent left mood sidebar** shows the all-music total, every populated mood (tinted sidebar chips with counts, current page marked) and Browse/Settings links; the mobile bottom tab bar is hidden.
 - Home is a **two-column grid of mood rails**. A full-width rail holding one or two sleeves left 58–63% of the row empty; half-width rails with cards that grow to fill them leave less than one card of dead space.
 - A **related rail is four columns** of equal width, so the row fills the 1200px wrap exactly (no dead space at 1280).
 - The **header pill stops at 720px** and centres; the **scrubber stops at 520–560px** and shares the transport's centre axis, instead of spanning the whole page.

@@ -1,0 +1,62 @@
+---
+// Browse view shared by `/browse/` and `/<prefix>/browse/`.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { MOODS, type Mood } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t, tp } from '../../../shared/i18n/format.ts';
+import { moodLabel } from '../../../shared/i18n/moods.ts';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const entries = await getCollection('tracks');
+const counts = new Map<Mood, number>();
+for (const entry of entries) {
+  const mood = entry.data.mood;
+  counts.set(mood, (counts.get(mood) ?? 0) + 1);
+}
+const total = entries.length;
+const description = tp(locale, 'browse.metaDescription', total);
+---
+
+<Base
+  title={t(locale, 'browse.metaTitle')}
+  description={description}
+  canonical="/browse/"
+  locale={locale}
+>
+  <div class="page-head">
+    <p class="eyebrow">{t(locale, 'browse.eyebrow')}</p>
+    <h1 class="display display-2">{t(locale, 'browse.title')}</h1>
+    <p class="lede">{t(locale, 'browse.lede')}</p>
+  </div>
+
+  <ul class="mood-directory">
+    {
+      MOODS.map((mood) => {
+        const count = counts.get(mood) ?? 0;
+        return (
+          <li>
+            {count > 0 ? (
+              <a class:list={['mood-directory-item', `tint-${mood}`]} href={localizePath(locale, `/mood/${mood}/`)}>
+                <span class="mood-directory-name">{moodLabel(locale, mood)}</span>
+                <span class="mood-directory-count">{tp(locale, 'count.tracks', count)}</span>
+              </a>
+            ) : (
+              <span class:list={['mood-directory-item', 'mood-directory-empty', `tint-${mood}`]}>
+                <span class="mood-directory-name">{moodLabel(locale, mood)}</span>
+                <span class="mood-directory-count">{tp(locale, 'count.tracks', count)}</span>
+              </span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  <AdSlot locale={locale} />
+</Base>

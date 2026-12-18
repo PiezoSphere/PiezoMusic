@@ -66,6 +66,7 @@ export declare function originProblems(
 ): string[];
 
 export declare function deployOriginProblems(env?: Record<string, string | undefined>): string[];
+export declare function deployContactProblems(env?: Record<string, string | undefined>): string[];
 
 export declare function loopbackHits(root?: string): { file: string; match: string }[];
 

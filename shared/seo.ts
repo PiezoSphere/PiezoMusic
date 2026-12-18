@@ -12,6 +12,7 @@
 //    the deploy build emits the real domain from the same code.
 import type { Mood } from './tracks.ts';
 import { MOODS } from './tracks.ts';
+import { DEFAULT_LOCALE, NON_DEFAULT_LOCALES, getLocale, localizePath, type LocaleCode } from './i18n/locales.ts';
 
 export const SITE_NAME = 'PochiMusic';
 
@@ -62,24 +63,40 @@ export function ldJson(value: unknown): string {
 export interface SiteSchemaOptions {
   origin: string;
   description: string;
+  /** Optional localized site name/description override; defaults to English
+   *  output byte-for-byte. */
+  name?: string;
+  /** Optional locale for url/inLanguage/SearchAction target; defaults to en. */
+  locale?: LocaleCode;
+}
+
+/** The SearchAction target for a locale's home page. English is
+ *  `<origin>/?q={search_term_string}`; non-English uses its localized home. */
+export function searchActionTarget(origin: string, locale: LocaleCode = DEFAULT_LOCALE): string {
+  return `${absoluteUrl(origin, localizePath(locale, '/'))}?q={search_term_string}`;
 }
 
 /** `/` — the site itself, with the client-side search as a SearchAction. The
  *  target honours `?q=` (portal/src/scripts/search.ts reads it back), so the
  *  template points at a URL that really does show results. */
-export function websiteSchema({ origin, description }: SiteSchemaOptions): Record<string, unknown> {
+export function websiteSchema({
+  origin,
+  description,
+  name = SITE_NAME,
+  locale = DEFAULT_LOCALE,
+}: SiteSchemaOptions): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: SITE_NAME,
-    url: absoluteUrl(origin, '/'),
+    name,
+    url: absoluteUrl(origin, localizePath(locale, '/')),
     description,
-    inLanguage: SITE_LANGUAGE,
+    inLanguage: getLocale(locale).bcp47,
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${absoluteUrl(origin, '/')}?q={search_term_string}`,
+        urlTemplate: searchActionTarget(origin, locale),
       },
       'query-input': 'required name=search_term_string',
     },
@@ -131,12 +148,32 @@ export interface TrackSchemaOptions {
   audioUrl?: string | undefined;
   /** The provider's player URL for an embed track. */
   embedUrl?: string | undefined;
+  /** Optional locale for the page URL and breadcrumb; defaults to English. The
+   *  recording's `name` stays the track title itself (titles are not translated). */
+  locale?: LocaleCode;
+  /** Localized breadcrumb labels; defaults keep the English names. */
+  homeLabel?: string | undefined;
+  moodLabel?: string | undefined;
 }
 
 /** `/track/<slug>/` — the recording itself, and the trail that leads to it. */
 export function trackSchema(options: TrackSchemaOptions): Record<string, unknown>[] {
-  const { origin, slug, title, mood, durationSec, description, datePublished, language, audioUrl, embedUrl } = options;
-  const url = absoluteUrl(origin, `/track/${slug}/`);
+  const {
+    origin,
+    slug,
+    title,
+    mood,
+    durationSec,
+    description,
+    datePublished,
+    language,
+    audioUrl,
+    embedUrl,
+    locale = DEFAULT_LOCALE,
+    homeLabel,
+    moodLabel,
+  } = options;
+  const url = absoluteUrl(origin, localizePath(locale, `/track/${slug}/`));
   const duration = isoDuration(durationSec);
   const recording: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -161,7 +198,7 @@ export function trackSchema(options: TrackSchemaOptions): Record<string, unknown
   }
   if (embedUrl) recording.embedUrl = embedUrl;
 
-  return [recording, breadcrumbSchema({ origin, mood, title, slug })];
+  return [recording, breadcrumbSchema({ origin, mood, title, slug, locale, homeLabel, moodLabel })];
 }
 
 export interface BreadcrumbOptions {
@@ -169,17 +206,67 @@ export interface BreadcrumbOptions {
   mood: Mood;
   title: string;
   slug: string;
+  /** Optional locale for URLs; defaults to English. */
+  locale?: LocaleCode;
+  /** Optional localized breadcrumb labels; default English values. */
+  homeLabel?: string | undefined;
+  moodLabel?: string | undefined;
 }
 
 /** Home > mood > track, the same order the page itself shows. */
-export function breadcrumbSchema({ origin, mood, title, slug }: BreadcrumbOptions): Record<string, unknown> {
+export function breadcrumbSchema({
+  origin,
+  mood,
+  title,
+  slug,
+  locale = DEFAULT_LOCALE,
+  homeLabel,
+  moodLabel,
+}: BreadcrumbOptions): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: SITE_NAME, item: absoluteUrl(origin, '/') },
-      { '@type': 'ListItem', position: 2, name: `${mood.charAt(0).toUpperCase()}${mood.slice(1)}`, item: absoluteUrl(origin, `/mood/${mood}/`) },
-      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl(origin, `/track/${slug}/`) },
+      { '@type': 'ListItem', position: 1, name: homeLabel ?? SITE_NAME, item: absoluteUrl(origin, localizePath(locale, '/')) },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: moodLabel ?? `${mood.charAt(0).toUpperCase()}${mood.slice(1)}`,
+        item: absoluteUrl(origin, localizePath(locale, `/mood/${mood}/`)),
+      },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl(origin, localizePath(locale, `/track/${slug}/`)) },
+    ],
+  };
+}
+
+export interface MoodBreadcrumbOptions {
+  origin: string;
+  mood: Mood;
+  /** Optional locale for URLs; defaults to English. */
+  locale?: LocaleCode;
+  homeLabel?: string | undefined;
+  moodLabel?: string | undefined;
+}
+
+/** Home > mood, for a mood page that shows the same visible trail. */
+export function moodBreadcrumbSchema({
+  origin,
+  mood,
+  locale = DEFAULT_LOCALE,
+  homeLabel,
+  moodLabel,
+}: MoodBreadcrumbOptions): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: homeLabel ?? SITE_NAME, item: absoluteUrl(origin, localizePath(locale, '/')) },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: moodLabel ?? `${mood.charAt(0).toUpperCase()}${mood.slice(1)}`,
+        item: absoluteUrl(origin, localizePath(locale, `/mood/${mood}/`)),
+      },
     ],
   };
 }
@@ -220,19 +307,51 @@ export function sitemapXml(entries: readonly SitemapEntry[]): string {
   ].join('\n');
 }
 
+export interface SitemapOptions {
+  /**
+   * Extra enabled non-default locales to include after the English block.
+   * Omitted/`['en']` preserves the original English-only output byte-for-byte.
+   * English indexable pages and the English-only trust pages are always
+   * emitted exactly once; each requested non-default locale adds its localized
+   * home, 8 mood pages, track pages, browse page and settings page (ADR-023).
+   */
+  locales?: readonly LocaleCode[];
+}
+
 /** Every page the site publishes, in a stable order. Mood pages exist for all
  *  eight moods (SPEC §6), tracks carry their own `createdOn`, and the trust pages
- *  are listed because they are the pages a rights-holder may need to find. */
+ *  are listed because they are the pages a rights-holder may need to find.
+ *
+ *  Localized track entries deliberately carry no `lastmod`: the date belongs to
+ *  the original catalog record, and repeating it on translations would inflate
+ *  `lastmod` counts without new content. Trust pages stay English-only in
+ *  Phase 1, so they are never duplicated under a locale prefix. */
 export function sitemapEntries(
   origin: string,
   tracks: readonly { slug: string; createdOn: string }[],
+  options: SitemapOptions = {},
 ): SitemapEntry[] {
+  const orderedTracks = [...tracks].sort((a, b) => a.slug.localeCompare(b.slug));
   const entries: SitemapEntry[] = [{ loc: absoluteUrl(origin, '/') }];
   for (const mood of MOODS) entries.push({ loc: absoluteUrl(origin, `/mood/${mood}/`) });
-  for (const track of [...tracks].sort((a, b) => a.slug.localeCompare(b.slug))) {
+  for (const track of orderedTracks) {
     entries.push({ loc: absoluteUrl(origin, `/track/${track.slug}/`), lastmod: track.createdOn });
   }
-  for (const page of ['/credits/', '/privacy/', '/takedown/']) entries.push({ loc: absoluteUrl(origin, page) });
+  for (const page of ['/browse/', '/credits/', '/privacy/', '/settings/', '/takedown/']) entries.push({ loc: absoluteUrl(origin, page) });
+
+  const requested = new Set<LocaleCode>(
+    (options.locales ?? []).filter((code): code is LocaleCode => code !== DEFAULT_LOCALE),
+  );
+  if (requested.size > 0) {
+    for (const locale of NON_DEFAULT_LOCALES) {
+      if (!requested.has(locale.code)) continue;
+      const at = (path: string): string => absoluteUrl(origin, localizePath(locale.code, path));
+      entries.push({ loc: at('/') });
+      for (const mood of MOODS) entries.push({ loc: at(`/mood/${mood}/`) });
+      for (const track of orderedTracks) entries.push({ loc: at(`/track/${track.slug}/`) });
+      entries.push({ loc: at('/browse/') }, { loc: at('/settings/') });
+    }
+  }
   return entries;
 }
 

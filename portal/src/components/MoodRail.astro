@@ -1,8 +1,10 @@
 ---
 // A mood rail (DESIGN §5): horizontal scroll, snap, a 12px peek of the next
-// sleeve so scrolling is obvious on a phone. Structure is the numbered eyebrow
-// inside each card, so the rail itself only needs its heading and "All" link.
-import { MOOD_LABELS, type Mood, type TrackKind } from '../../../shared/tracks.ts';
+// sleeve so scrolling is obvious on a phone.
+import { type Mood, type TrackKind } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+import { moodLabel } from '../../../shared/i18n/moods.ts';
 import SleeveCard from './SleeveCard.astro';
 
 export interface RailTrack {
@@ -11,7 +13,6 @@ export interface RailTrack {
   durationSec: number;
   cover: string;
   audio: string;
-  /** A rail can hold both kinds; the card branches on it (ADR-011). */
   kind: TrackKind;
   providerName?: string | undefined;
 }
@@ -20,27 +21,28 @@ interface Props {
   mood: Mood;
   tracks: RailTrack[];
   startIndex?: number;
-  /**
-   * How many leading sleeves are on screen at first paint. The home page sets 2
-   * for the first rail only: a horizontal rail shows one and a half cards on a
-   * phone, and every other rail is below the fold.
-   */
   leading?: number;
+  locale?: LocaleCode;
 }
 
-const { mood, tracks, startIndex = 0, leading = 0 } = Astro.props;
+const { mood, tracks, startIndex = 0, leading = 0, locale = DEFAULT_LOCALE } = Astro.props;
 const headingId = `rail-${mood}`;
+const label = moodLabel(locale, mood);
+const sentenceMood = locale === 'en' ? label.toLowerCase() : label;
 ---
 
 <section class="rail" aria-labelledby={headingId}>
   <div class="rail-head">
-    <h2 class="section-title" id={headingId}>{MOOD_LABELS[mood]}</h2>
-    <a class="rail-all" href={`/mood/${mood}/`}>All {MOOD_LABELS[mood].toLowerCase()} <span aria-hidden="true">→</span></a>
+    <h2 class="section-title" id={headingId}>{label}</h2>
+    <a class="rail-all" href={localizePath(locale, `/mood/${mood}/`)}>
+      {t(locale, 'rail.all', { mood: sentenceMood })} <span class="rail-arrow" aria-hidden="true">→</span>
+    </a>
   </div>
   <ul class="rail-track">
     {
       tracks.map((track, i) => (
         <SleeveCard
+          locale={locale}
           slug={track.slug}
           title={track.title}
           mood={mood}

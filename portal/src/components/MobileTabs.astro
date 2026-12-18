@@ -1,0 +1,49 @@
+---
+// Mobile fixed bottom navigation (<1024): four plain links, no FAB and no Recent.
+// Hidden by CSS on desktop and in fullscreen; active state is server-rendered per
+// route, so ClientRouter soft navigations arrive with the right aria-current.
+import { DEFAULT_LOCALE, localizePath, stripLocale, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const pathname = stripLocale(Astro.url.pathname);
+const home = pathname === '/';
+const browse = pathname === '/browse/' || pathname.startsWith('/browse/') || pathname.startsWith('/mood/') || pathname.startsWith('/track/');
+const settings = pathname === '/settings/' || pathname.startsWith('/settings/');
+---
+
+<nav class="mobile-tabs" aria-label={t(locale, 'tabs.primaryAria')}>
+  <a class="tab-item" href={localizePath(locale, '/')} aria-current={home ? 'page' : undefined}>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+      <path d="M3 9.5 10 3l7 6.5V17H3z" />
+    </svg>
+    <span>{t(locale, 'tabs.home')}</span>
+  </a>
+  <a class="tab-item" href={localizePath(locale, '/browse/')} aria-current={browse ? 'page' : undefined}>
+    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="6" height="6" rx="1" />
+      <rect x="11" y="3" width="6" height="6" rx="1" />
+      <rect x="3" y="11" width="6" height="6" rx="1" />
+      <rect x="11" y="11" width="6" height="6" rx="1" />
+    </svg>
+    <span>{t(locale, 'tabs.browse')}</span>
+  </a>
+  <a class="tab-item" href={localizePath(locale, '/?focus=search')}>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+      <circle cx="9" cy="9" r="5" />
+      <path d="m13 13 4 4" />
+    </svg>
+    <span>{t(locale, 'tabs.search')}</span>
+  </a>
+  <a class="tab-item" href={localizePath(locale, '/settings/')} aria-current={settings ? 'page' : undefined}>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="2.5" />
+      <path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.5 1.5M13.5 13.5 15 15M15 5l-1.5 1.5M6.5 13.5 5 15" />
+    </svg>
+    <span>{t(locale, 'tabs.settings')}</span>
+  </a>
+</nav>

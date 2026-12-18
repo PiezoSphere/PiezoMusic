@@ -19,6 +19,7 @@ import { readFile, realpath } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseHeaderBlocks } from './headers.mjs';
 
 const DIR = process.argv[2] ?? 'portal/dist';
 const PORT = Number(process.argv[3] ?? process.env.PORT ?? 4321);
@@ -28,6 +29,22 @@ const ROOT = resolve(DIR);
 export const TOKEN_ENV = 'PM_SERVE_TOKEN';
 export const TOKEN_PATH = '/_pm-token';
 const TOKEN = (process.env[TOKEN_ENV] ?? '').trim();
+
+/** Global `/*` response headers from the generated `_headers` file, so a local
+ *  preview/e2e/Lighthouse run exercises the same CSP and security headers the
+ *  edge will apply. Cache-Control stays the preview server's own revalidate
+ *  policy; only the global security block is copied. */
+function readGlobalHeaders(root) {
+  try {
+    const block = parseHeaderBlocks(readFileSync(join(root, '_headers'), 'utf8')).find(
+      (entry) => entry.pattern === '/*',
+    );
+    return block?.headers ?? {};
+  } catch {
+    return {};
+  }
+}
+const GLOBAL_HEADERS = readGlobalHeaders(ROOT);
 
 /** The line printed when the port already belongs to another process. */
 export function addressInUseMessage(port, dir) {
@@ -42,6 +59,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
@@ -64,6 +82,12 @@ const MIME = {
  */
 export async function resolveRequest(root, pathname) {
   const base = resolve(root);
+  // Reject any dot-prefixed segment anywhere in the request path, not just the
+  // final basename: `/.git/config` and `/.env` must never be served.
+  const segments = String(pathname).split(/[\\/]+/);
+  if (segments.some((segment) => segment.startsWith('.'))) {
+    return { problem: 'forbidden' };
+  }
   const file = resolve(base, `.${pathname}`);
   const rel = relative(base, file);
   if (rel.startsWith('..') || isAbsolute(rel) || basename(file).startsWith('.')) {
@@ -83,7 +107,12 @@ export async function resolveRequest(root, pathname) {
     realBase = base;
   }
   const realRel = relative(realBase, real);
-  if (realRel.startsWith('..') || isAbsolute(realRel) || basename(real).startsWith('.')) {
+  if (
+    realRel.startsWith('..') ||
+    isAbsolute(realRel) ||
+    realRel.split(/[\\/]+/).some((segment) => segment.startsWith('.')) ||
+    basename(real).startsWith('.')
+  ) {
     return { problem: 'forbidden' };
   }
   return { file: real };
@@ -191,6 +220,7 @@ const server = createServer(async (req, res) => {
   }
 
   res.writeHead(status, {
+    ...GLOBAL_HEADERS,
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
     'cache-control': status < 400 ? 'public, max-age=0, must-revalidate' : 'no-store',
     'x-content-type-options': 'nosniff',

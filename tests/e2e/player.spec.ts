@@ -15,7 +15,7 @@
 // on the manifest actually being read.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { AUDIO_ORIGIN, DIST, PLAYER_TRACK } from './support.ts';
+import { AUDIO_ORIGIN, BASE_URL, DIST, PLAYER_TRACK, catalog } from './support.ts';
 import {
   buildSessionQueue,
   stepQueue,
@@ -118,7 +118,9 @@ test.describe('player', () => {
     // value/max × media.duration, so the fixture has to have the same length as
     // the JSON or this would land somewhere else entirely.
     await expect(page.locator(SCRUB)).toBeEnabled();
-    await expect.poll(async () => (await audioState(page)).duration).toBeCloseTo(120, 0);
+    const expectedDuration = catalog().find((track) => track.slug === PLAYER_TRACK)?.durationSec ?? 0;
+    expect(expectedDuration).toBeGreaterThan(0);
+    await expect.poll(async () => (await audioState(page)).duration).toBeCloseTo(expectedDuration, 0);
 
     await page.locator(SCRUB).evaluate((element) => {
       const input = element as HTMLInputElement;
@@ -266,7 +268,7 @@ test.describe('player', () => {
 
     // A soft navigation through the mood chips: ClientRouter keeps the <audio>
     // element (ADR-009), so the session survives into the focus page.
-    await page.locator('a[href="/mood/focus/"]').first().click();
+    await page.locator('nav.chips[aria-label="Moods"] a[href="/mood/focus/"]').click();
     await expect(page).toHaveURL(/\/mood\/focus\/$/);
 
     await page.locator('.grid button[data-play]').first().click();
@@ -370,21 +372,54 @@ test.describe('player', () => {
     const alert = page.locator('[data-player-alert]');
     await expect(alert).toHaveText('');
 
-    await page.locator('button[data-play]').first().click();
+    const card = page.locator('.rail-grid li.sleeve-card button[data-play]').first();
+    await card.click();
     await expect(alert).toHaveText(ERROR_COPY);
     await expect(alert).toBeVisible();
     // The sleeve must not claim to be playing when nothing is.
     await expect(page.locator('html')).not.toHaveAttribute('data-playing', 'true');
-    await expect(page.locator('button[data-play]').first()).toHaveAttribute('aria-pressed', 'false');
+    await expect(card).toHaveAttribute('aria-pressed', 'false');
 
     // B11: a media error is sticky on the element, so the retry has to re-arm the
     // source. With the network back, the same Play tap must load and play instead
     // of staying dead for ever.
     await page.unroute('**/audio/*.mp3');
-    await page.locator('button[data-play]').first().click();
+    await card.click();
     await expect(page.locator('html')).toHaveAttribute('data-playing', 'true');
     await expect.poll(async () => (await audioState(page)).paused).toBe(false);
     await expect(alert).toHaveText('');
+  });
+
+  test('with /queue.json aborted, Next/Prev fallback follows page cards, not the hero duplicate', async ({
+    page,
+  }) => {
+    await page.route('**/queue.json', (route) => route.abort());
+    await page.goto('/');
+    const cards = await page
+      .locator('.rail-grid li.sleeve-card button[data-play]')
+      .evaluateAll((buttons) => buttons.map((button) => (button as HTMLElement).dataset.slug ?? ''));
+    const featured = catalog().find((track) => track.kind === 'walzer')?.slug ?? '';
+    const featuredIndex = cards.indexOf(featured);
+    expect(featuredIndex, 'featured track must have a card in the rails').toBeGreaterThanOrEqual(0);
+    expect(featuredIndex, 'fixture needs a next page card after the featured one').toBeLessThan(cards.length - 1);
+    const nextCard = cards[featuredIndex + 1];
+    expect(nextCard).toBeTruthy();
+    expect(nextCard).not.toBe(cards[0]);
+
+    // Hero play works and its Next follows the featured card's place in page order.
+    await page.locator('[data-hero-play] button[data-play]').click();
+    await expect.poll(() => audioSlug(page)).toBe(featured);
+    await page.locator('[data-mini] [data-player-next]').click();
+    await expect.poll(() => audioSlug(page)).toBe(nextCard);
+
+    // The featured card itself obeys the same page-card order (no cross-mood jump
+    // back to the first card in the DOM).
+    await page.locator(`.rail-grid li.sleeve-card button[data-play][data-slug="${cards[0]}"]`).click();
+    await expect.poll(() => audioSlug(page)).toBe(cards[0]);
+    await page.locator(`.rail-grid li.sleeve-card button[data-play][data-slug="${featured}"]`).click();
+    await expect.poll(() => audioSlug(page)).toBe(featured);
+    await page.locator('[data-mini] [data-player-next]').click();
+    await expect.poll(() => audioSlug(page)).toBe(nextCard);
   });
 
   test('opening another track page while a track plays leaves that page’s URL alone', async ({
@@ -435,7 +470,7 @@ test.describe('player', () => {
     const before = await audioState(page);
 
     await page.locator('header a.brand').click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(BASE_URL + '/');
     await expect(page.locator('h1.display')).toContainText('Music to put on.');
 
     expect((await audioState(page)).marker, 'the audio element was replaced by the navigation').toBe('kept');
@@ -586,6 +621,73 @@ test.describe('player', () => {
     await expect(page.locator('[data-now-playing]')).toHaveAttribute('data-slug', other);
   });
 
+  test('CSS fullscreen fallback isolates siblings, moves focus to Close and restores it on exit', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Document.prototype, 'fullscreenEnabled', {
+        configurable: true,
+        get: () => false,
+      });
+    });
+    await page.goto(`/track/${PLAYER_TRACK}/`);
+    await expect(page.locator('.stage-close')).toBeHidden();
+    const trigger = page.locator('.transport [data-player-fullscreen]');
+    await trigger.focus();
+    await trigger.click();
+    await expect(page.locator('html')).toHaveClass(/is-fullscreen/);
+    await expect(page.locator('.stage-close')).toBeVisible();
+    await expect(page.locator('.stage-close')).toBeFocused();
+
+    const isolation = await page.evaluate(() => {
+      const header = document.querySelector('header.site-header');
+      const related = document.querySelector('main > section.rail');
+      const nowPlaying = document.querySelector('[data-now-playing]');
+      const close = document.querySelector('.stage-close') as HTMLElement | null;
+      return {
+        headerInert: Boolean(header?.hasAttribute('inert')),
+        relatedInert: Boolean(related?.hasAttribute('inert')),
+        nowPlayingInert: Boolean(nowPlaying?.hasAttribute('inert')),
+        closeInert: Boolean(close?.closest('[inert]')),
+        headerDisplay: header ? getComputedStyle(header).display : '',
+      };
+    });
+    expect(isolation.headerInert, 'header must leave the a11y tree/tab order').toBe(true);
+    expect(isolation.relatedInert, 'related rail must be inert').toBe(true);
+    expect(isolation.nowPlayingInert, 'now-playing stays interactive').toBe(false);
+    expect(isolation.closeInert, 'Close stays focusable').toBe(false);
+    expect(isolation.headerDisplay).toBe('none');
+
+    // The fullscreen column aligns with the stage, not the viewport width.
+    const column = await page.evaluate(() => {
+      const stage = document.querySelector('.stage')?.getBoundingClientRect();
+      const scrubber = document.querySelector('.scrubber-row')?.getBoundingClientRect();
+      const title = document.querySelector('h1.track-title')?.getBoundingClientRect();
+      return {
+        stageLeft: stage?.left ?? 0,
+        stageWidth: stage?.width ?? 0,
+        scrubberLeft: scrubber?.left ?? 0,
+        scrubberWidth: scrubber?.width ?? 0,
+        titleLeft: title?.left ?? 0,
+        innerWidth: window.innerWidth,
+      };
+    });
+    expect(column.stageWidth).toBeLessThanOrEqual(Math.min(column.innerWidth * 0.95, 570));
+    expect(Math.abs(column.scrubberLeft - column.stageLeft)).toBeLessThan(2);
+    expect(Math.abs(column.scrubberWidth - column.stageWidth)).toBeLessThan(2);
+    expect(Math.abs(column.titleLeft - column.stageLeft)).toBeLessThan(2);
+    expect(column.stageLeft).toBeGreaterThan(0);
+
+    await page.locator('.stage-close').click();
+    await expect(page.locator('html')).not.toHaveClass(/is-fullscreen/);
+    await expect(page.locator('.stage-close')).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('[data-fullscreen-inert]')].length,
+      ),
+      'exiting removes every inert mark',
+    ).toBe(0);
+  });
+
   test('the CSS fullscreen class does not leak onto a non-player page', async ({ page }) => {
     // B13's regression: re-applying is-fullscreen from state on every page hid
     // the header/footer/mini-player on home, mood and trust pages with no Close
@@ -609,7 +711,7 @@ test.describe('player', () => {
     // The header is hidden by the fullscreen class, so leave by history: a soft
     // navigation back to the home page the suite entered from.
     await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(BASE_URL + '/');
     await expect(page.locator('html')).not.toHaveClass(/is-fullscreen/);
     await expect(page.locator('.site-header')).toBeVisible();
     await expect(page.locator('[data-mini]')).toBeVisible();

@@ -1,0 +1,163 @@
+---
+// Home view shared by the English root and the localized `/<prefix>/` routes.
+// All copy comes from shared/i18n so English stays byte-for-byte identical
+// (ADR-023) while every locale gets its own headings, labels and metadata.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import MoodRail from '../components/MoodRail.astro';
+import AdSlot from '../components/AdSlot.astro';
+import {
+  MOODS,
+  audioOriginFromEnv,
+  audioSrc,
+  formatDuration,
+} from '../../../shared/tracks.ts';
+import { coverUrl } from '../../../shared/cover-source.ts';
+import { websiteSchema } from '../../../shared/seo.ts';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t, tp } from '../../../shared/i18n/format.ts';
+import { moodLabel } from '../../../shared/i18n/moods.ts';
+import providersFile from '../../../content/providers.json';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const localized = locale !== DEFAULT_LOCALE;
+const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
+const entries = await getCollection('tracks');
+const tracks = entries
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    mood: entry.data.mood,
+    kind: entry.data.kind,
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
+    durationSec: entry.data.durationSec,
+    cover: coverUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }))
+  .sort((a, b) => a.slug.localeCompare(b.slug));
+
+const rails = MOODS.map((mood) => ({ mood, tracks: tracks.filter((track) => track.mood === mood) })).filter(
+  (rail) => rail.tracks.length > 0,
+);
+const featured = tracks.find((track) => track.kind === 'walzer');
+
+const total = tracks.length;
+const description = tp(locale, 'home.metaDescription', total);
+const structuredData = websiteSchema({
+  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
+  description,
+  locale,
+});
+
+---
+
+<Base
+  title={t(locale, 'home.metaTitle')}
+  description={description}
+  canonical="/"
+  structuredData={structuredData}
+  locale={locale}
+>
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="page-head">
+      <p class="eyebrow">{t(locale, 'home.eyebrow')}</p>
+      <h1 class="display display-2" id="home-title">{t(locale, 'home.title')}</h1>
+      <p class="lede">{tp(locale, 'home.lede', total)}</p>
+    </div>
+
+    {featured && (
+      <div class:list={['hero-play', `tint-${featured.mood}`]} data-hero-play>
+        <img
+          class="sleeve-art hero-art"
+          src={featured.cover}
+          alt=""
+          width="400"
+          height="400"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="hero-copy">
+          <p class="eyebrow">{t(locale, 'home.featuredEyebrow')}</p>
+          <h2 class="hero-title">
+            {localized ? <bdi dir="ltr" lang="en">{featured.title}</bdi> : featured.title}
+          </h2>
+          <div class="hero-meta">
+            <span class="chip">{moodLabel(locale, featured.mood)}</span>
+            <span class="chip">
+              {localized ? <span dir="ltr" lang="en">{formatDuration(featured.durationSec)}</span> : formatDuration(featured.durationSec)}
+            </span>
+          </div>
+          <button
+            class="pill-btn sun hero-play-btn"
+            type="button"
+            data-play
+            data-slug={featured.slug}
+            data-title={featured.title}
+            data-mood={featured.mood}
+            data-cover={featured.cover}
+            data-audio={featured.audio}
+            data-duration={featured.durationSec}
+            aria-pressed="false"
+          >
+            <span class="visually-hidden">{localized ? <bdi dir="ltr" lang="en">{featured.title}</bdi> : featured.title}: </span>
+            <span class="when-paused">{t(locale, 'home.playSong')}</span>
+            <span class="when-playing">{t(locale, 'common.pause')}</span>
+          </button>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <div class="home-search" role="search">
+    <label class="visually-hidden" for="site-search">{t(locale, 'home.searchLabel')}</label>
+    <input
+      class="search-input"
+      id="site-search"
+      type="search"
+      name="q"
+      placeholder={t(locale, 'home.searchPlaceholder')}
+      autocomplete="off"
+      aria-describedby="search-note"
+      data-search-input
+    />
+  </div>
+  <p class="search-note" id="search-note" data-search-hint></p>
+  <noscript>
+    <p class="search-note">{t(locale, 'home.searchNoscript')}</p>
+  </noscript>
+  <p class="search-count" role="status" data-search-status></p>
+
+  <section class="search-panel" data-search-panel hidden aria-label={t(locale, 'home.searchResultsAria')}>
+    <ul class="search-results" data-search-results></ul>
+    <div class="search-empty" data-search-empty hidden>
+      <p class="empty">{t(locale, 'home.searchEmpty')}</p>
+      <p class="empty-actions">
+        <a class="pill-btn sun" href={localizePath(locale, '/browse/')}>{t(locale, 'nav.browse')}</a>
+      </p>
+    </div>
+  </section>
+
+  <div data-search-rails>
+    <h2 class="visually-hidden">{t(locale, 'home.tracksByMood')}</h2>
+    <div class="rail-grid">
+      {rails.map((rail, railIndex) => (
+        <MoodRail locale={locale} mood={rail.mood} tracks={rail.tracks} leading={railIndex === 0 ? 2 : 0} />
+      ))}
+      {rails.length === 0 && <p class="empty">{t(locale, 'home.empty')}</p>}
+    </div>
+  </div>
+
+  <AdSlot locale={locale} />
+
+  <script>
+    import '../scripts/search.ts';
+  </script>
+</Base>

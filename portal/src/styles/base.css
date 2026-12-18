@@ -101,23 +101,30 @@ ol {
 
 .page-main {
   display: block;
-  padding-bottom: 120px; /* room for the mini-player */
+  /* Room for the mini-player plus the mobile tab bar and the safe area. */
+  padding-bottom: calc(var(--mini-player-h) + var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s5));
+}
+
+@media (min-width: 1024px) {
+  .page-main {
+    padding-bottom: 120px; /* desktop: mini-player only */
+  }
 }
 
 .skip-link {
   position: absolute;
-  left: -9999px;
+  inset-inline-start: -9999px;
   top: 0;
   z-index: 30;
   padding: 12px 16px;
   background: var(--sun);
   color: var(--sun-ink);
   font-weight: 700;
-  border-radius: 0 0 12px 0;
+  border-end-end-radius: 12px;
 }
 
 .skip-link:focus {
-  left: 0;
+  inset-inline-start: 0;
 }
 
 /* Type roles. The display face is one weight (400): never synthesise a bold. */
@@ -209,7 +216,7 @@ ol {
 
 .prose ul {
   list-style: disc;
-  padding-left: 1.25em;
+  padding-inline-start: 1.25em;
   margin-top: var(--s2);
 }
 
@@ -249,4 +256,89 @@ ol {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Non-Latin system fallback stacks (ADR-023) ----------
+   No new webfont files: Latin keeps the self-hosted subsets, non-Latin scripts
+   fall back to the platform's fonts with extra line-height for tall scripts. */
+:root:lang(zh-Hans) {
+  --font-ui: "Inter", system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-display: "Archivo Black", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+:root:lang(hi) {
+  --font-ui: "Inter", system-ui, -apple-system, "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif;
+  --font-display: "Archivo Black", "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --font-ui: "Inter", system-ui, -apple-system, "Noto Sans Bengali", "Nirmala UI", "Vrinda", "Kohinoor Bangla", sans-serif;
+  --font-display: "Archivo Black", "Noto Sans Bengali", "Nirmala UI", "Vrinda", "Kohinoor Bangla", system-ui, sans-serif;
+}
+:root:lang(ar) {
+  --font-ui: "Inter", system-ui, -apple-system, "Noto Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+  --font-display: "Archivo Black", "Noto Kufi Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+}
+:root:lang(ur) {
+  --font-ui: "Inter", system-ui, -apple-system, "Noto Nastaliq Urdu", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Archivo Black", "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+:root:lang(ru) {
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-display: "Archivo Black", "Inter", system-ui, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+}
+:root:lang(zh-Hans) body,
+:root:lang(hi) body,
+:root:lang(bn) body,
+:root:lang(ar) body,
+:root:lang(ur) body,
+:root:lang(ru) body {
+  line-height: 1.65;
+}
+
+/* Localized routes use natural case for chips and eyebrows; English keeps the
+   design system's ALL-CAPS labels via text-transform (DESIGN §3). */
+[lang]:not([lang="en"]) .eyebrow,
+[lang]:not([lang="en"]) .chip,
+[lang]:not([lang="en"]) .sleeve-play-pill,
+[lang]:not([lang="en"]) .sleeve-meta,
+[lang]:not([lang="en"]) .search-result-meta,
+[lang]:not([lang="en"]) .mini-mood,
+[lang]:not([lang="en"]) .ad-label,
+[lang]:not([lang="en"]) .sidebar-mood {
+  text-transform: none;
+  letter-spacing: 0;
+}
+[lang]:not([lang="en"]) .mood-directory-name {
+  letter-spacing: 0;
+}
+/* Non-Latin headings: the Latin display face carries tight negative tracking and
+   1.02–1.1 line-height, which clips matras, diacritics and Nastaliq. Reset
+   tracking and give each script room to breathe (Urdu/Nastaliq strongest). */
+[lang]:not([lang="en"]) .display,
+[lang]:not([lang="en"]) .section-title,
+[lang]:not([lang="en"]) .heading,
+[lang]:not([lang="en"]) .track-title,
+[lang]:not([lang="en"]) .hero-title,
+[lang]:not([lang="en"]) .prose h2 {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+:root:lang(ar) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2),
+:root:lang(ur) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2) {
+  line-height: 1.55;
+}
+:root:lang(ur) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2) {
+  line-height: 1.85;
+}
+:root:lang(hi) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2),
+:root:lang(bn) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2) {
+  line-height: 1.6;
+}
+:root:lang(zh-Hans) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2) {
+  line-height: 1.35;
+}
+:root:lang(ru) :is(.display, .section-title, .heading, .track-title, .hero-title, .prose h2) {
+  line-height: 1.3;
+}
+bdi {
+  unicode-bidi: isolate;
 }

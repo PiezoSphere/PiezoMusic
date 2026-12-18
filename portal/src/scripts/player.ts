@@ -29,6 +29,7 @@ import {
   type PlayerState,
   type TrackSelection,
 } from './player-state.ts';
+import { clientPath, localeCode, moodLabel, t } from './i18n-client.ts';
 
 interface PlayerSlot {
   state: PlayerState;
@@ -58,8 +59,6 @@ interface PlayerSlot {
 interface PlayerHost extends HTMLAudioElement {
   __pm?: PlayerSlot;
 }
-
-const ERROR_COPY = "This song didn't load. Check your connection, then tap Play.";
 
 function host(): PlayerHost | null {
   return document.querySelector<PlayerHost>('[data-player-audio]');
@@ -102,9 +101,33 @@ function datasetOf(element: HTMLElement): TrackSelection & { audio: string } {
   };
 }
 
-/** Every playable on the page, in DOM order: the queue next/prev walks. */
+/** Every playable on the page, in DOM order (state rendering updates all). */
 function playables(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-play]'));
+}
+
+/** One element per track for the queue fallback, preserving page-card order.
+ *  The home hero duplicates the featured track's card: prefer the normal card
+ *  whenever it exists, and keep the hero only when no card carries that slug. */
+function pagePlayables(): HTMLElement[] {
+  const all = playables();
+  const cardSlugs = new Set<string>();
+  for (const element of all) {
+    if (element.closest('[data-hero-play]')) continue;
+    const slug = element.dataset.slug ?? '';
+    if (slug) cardSlugs.add(slug);
+  }
+  const seen = new Set<string>();
+  const unique: HTMLElement[] = [];
+  for (const element of all) {
+    const slug = element.dataset.slug ?? '';
+    const fromHero = Boolean(element.closest('[data-hero-play]'));
+    if (slug && fromHero && cardSlugs.has(slug)) continue;
+    if (slug && seen.has(slug)) continue;
+    if (slug) seen.add(slug);
+    unique.push(element);
+  }
+  return unique;
 }
 
 function remember(selection: TrackSelection & { audio: string }): void {
@@ -128,7 +151,7 @@ function updateMediaSession(current: PlayerState): void {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: current.title,
         artist: 'PochiMusic',
-        album: current.mood.toUpperCase(),
+        album: moodLabel(current.mood),
         artwork: current.cover ? [{ src: current.cover, sizes: '400x400', type: artworkType }] : [],
       });
     }
@@ -203,7 +226,7 @@ function selectOrToggle(selection: TrackSelection & { audio: string }): void {
  * fetch failed, next/prev behaves exactly as before rather than doing nothing.
  */
 function stepWithPagePlayables(direction: 1 | -1, current: PlayerState): void {
-  const items = playables();
+  const items = pagePlayables();
   if (!items.length) return;
   const index = items.findIndex((item) => item.dataset.slug === current.slug);
   const nextIndex = index === -1 ? (direction === 1 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
@@ -338,13 +361,31 @@ function step(direction: 1 | -1): Promise<void> {
   });
 }
 
+function restoreFullscreenFocus(): void {
+  const trigger = fullscreenTrigger;
+  fullscreenTrigger = null;
+  if (trigger?.isConnected) {
+    trigger.focus();
+    return;
+  }
+  q<HTMLElement>('.transport [data-player-fullscreen]')?.focus();
+}
+
 function toggleFullscreen(): void {
   // The whole now-playing block, not just the art: fullscreen without the
   // transport would be a room with no door.
   const stage = q<HTMLElement>('[data-now-playing]') ?? q<HTMLElement>('[data-stage]');
   const finish = (on: boolean): void => {
+    if (on && !state().fullscreen) {
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body && !active.classList.contains('stage-close')) {
+        fullscreenTrigger = active;
+      }
+    }
     dispatch({ type: 'fullscreen', on });
     syncFullscreenButton();
+    if (on) q<HTMLElement>('.stage-close')?.focus();
+    else restoreFullscreenFocus();
   };
   // Exit is derived from the state, never from the class: the class is only the
   // CSS fallback, and Astro strips it off <html> on a soft navigation. Testing it
@@ -389,23 +430,59 @@ function toggleFullscreen(): void {
  * header, footer and mini-player with no way out (B13 regression). Native
  * fullscreen needs no class, so it is left off there too.
  */
+/**
+ * In the CSS fallback, everything outside the now-playing section is behind a
+ * fixed overlay. Marking every sibling along the ancestor path inert removes
+ * the hidden header/footer/related rail/tabs from the accessibility tree and
+ * the tab order; exiting removes the marks. (Native fullscreen already scopes
+ * the top layer to the stage, so it needs no inert marks.)
+ */
+function syncFullscreenIsolation(active: boolean): void {
+  for (const element of document.querySelectorAll<HTMLElement>('[data-fullscreen-inert]')) {
+    element.inert = false;
+    element.removeAttribute('inert');
+    element.removeAttribute('data-fullscreen-inert');
+  }
+  if (!active) return;
+  const stage = q<HTMLElement>('[data-now-playing]');
+  if (!stage) return;
+  let node: Element | null = stage;
+  while (node && node !== document.body) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    const siblings: Element[] = Array.from(parent.children);
+    for (const sibling of siblings) {
+      if (sibling === node || sibling.hasAttribute('data-fullscreen-inert')) continue;
+      (sibling as HTMLElement).inert = true;
+      sibling.setAttribute('inert', '');
+      sibling.setAttribute('data-fullscreen-inert', '');
+    }
+    node = parent;
+  }
+}
+
 function syncFullscreenChrome(current: PlayerState): void {
   const hasStage = Boolean(q('[data-now-playing][data-slug]'));
   const cssFallback = current.fullscreen && !document.fullscreenElement && hasStage;
   document.documentElement.classList.toggle('is-fullscreen', cssFallback);
+  syncFullscreenIsolation(cssFallback);
 }
 
 function syncFullscreenButton(): void {
   const on = state().fullscreen;
   for (const button of document.querySelectorAll<HTMLElement>('[data-player-fullscreen]')) {
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
-    if (!button.classList.contains('stage-close')) {
-      button.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
+    if (button.classList.contains('stage-close')) {
+      button.setAttribute('aria-label', t('track.closeFullscreen'));
+    } else {
+      button.setAttribute('aria-label', on ? t('track.exitFullscreen') : t('track.fullscreen'));
     }
   }
 }
 
 let dragging = false;
+/** The control that opened fullscreen, so Close returns focus to it. */
+let fullscreenTrigger: HTMLElement | null = null;
 
 /** True while the stage on this page is allowed to follow playback.
  *
@@ -462,7 +539,7 @@ function syncTrackPage(current: PlayerState): void {
   // rewriting the URL away from the page they asked for (to the track that was
   // already playing) is worse than leaving playback in the mini-player.
   if (!followPlayback) return;
-  const target = `/track/${current.slug}/`;
+  const target = clientPath(`/track/${current.slug}/`);
   if (navigatingTo === target) return;
   navigatingTo = target;
   void navigate(target, { history: 'replace' }).catch(() => {
@@ -505,29 +582,37 @@ function render(): void {
   if (mini) {
     const onOwnTrackPage = ownTrack !== '' && ownTrack === current.slug;
     mini.hidden = !current.miniVisible || onOwnTrackPage;
+    mini.setAttribute('aria-label', t('track.nowPlaying'));
   }
 
   const miniTitle = q<HTMLElement>('[data-mini-title]');
-  if (miniTitle) miniTitle.textContent = current.title;
+  if (miniTitle) {
+    miniTitle.textContent = current.slug ? current.title : t('track.nothingPlaying');
+    if (current.slug && localeCode() !== 'en') miniTitle.lang = 'en';
+    else miniTitle.removeAttribute('lang');
+  }
   const miniMood = q<HTMLElement>('[data-mini-mood]');
-  if (miniMood) miniMood.textContent = current.mood.toUpperCase();
+  if (miniMood) miniMood.textContent = current.mood ? moodLabel(current.mood) : '';
   // Why is a track from another mood playing? Because the session queue offered
   // it every fourth track (queue-core.ts). The mood label alone looks like a
   // mistake; the note says it was deliberate.
   const miniNote = q<HTMLElement>('[data-mini-note]');
   if (miniNote) {
     const item = host()?.__pm?.queue?.find((entry) => entry.slug === current.slug);
-    miniNote.textContent = item?.suggestion ? 'suggested' : '';
+    miniNote.textContent = item?.suggestion ? t('track.suggested') : '';
   }
   const miniArt = q<HTMLImageElement>('[data-mini-art]');
   if (miniArt && current.cover && miniArt.getAttribute('src') !== current.cover) miniArt.src = current.cover;
   const miniLink = q<HTMLAnchorElement>('[data-mini-link]');
-  if (miniLink && current.slug) miniLink.href = `/track/${current.slug}/`;
+  if (miniLink && current.slug) miniLink.href = clientPath(`/track/${current.slug}/`);
   const miniProgress = q<HTMLProgressElement>('[data-mini-progress]');
-  if (miniProgress) miniProgress.value = progressPercent(current);
+  if (miniProgress) {
+    miniProgress.value = progressPercent(current);
+    miniProgress.setAttribute('aria-label', t('track.progress'));
+  }
 
   for (const button of document.querySelectorAll<HTMLElement>('[data-player-toggle]')) {
-    button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    button.setAttribute('aria-label', playing ? t('common.pause') : t('common.play'));
     // The icon swap is keyed on aria-pressed, so the attribute is not decoration:
     // leaving it false showed a Play triangle on a playing track and told a
     // screen reader the toggle was unpressed while its name said "Pause".
@@ -553,12 +638,18 @@ function render(): void {
   // The track page has a stage that can carry the message; every other page falls
   // back to the layout-level alert, so a failed load is never silent (it was, on
   // the home grid: the button appeared to do nothing at all).
-  const message = current.status === 'error' ? ERROR_COPY : '';
+  const message = current.status === 'error' ? t('track.error') : '';
   const status = q<HTMLElement>('[data-player-status]');
   if (status) status.textContent = message;
   const alert = q<HTMLElement>('[data-player-alert]');
   if (alert) alert.textContent = status ? '' : message;
 
+  for (const button of document.querySelectorAll<HTMLElement>('[data-player-prev]')) {
+    button.setAttribute('aria-label', t('track.previous'));
+  }
+  for (const button of document.querySelectorAll<HTMLElement>('[data-player-next]')) {
+    button.setAttribute('aria-label', t('track.next'));
+  }
   // The disc and the bars answer the Play tap (DESIGN §7): data-playing on <html>
   // drives both, so no element needs a class of its own.
   syncFullscreenButton();
@@ -646,8 +737,11 @@ function wireElement(audio: PlayerHost): void {
  *  element (B12). Delegation survives the body swap that ClientRouter does. */
 function wireDocument(): void {
   document.addEventListener('fullscreenchange', () => {
-    dispatch({ type: 'fullscreen', on: Boolean(document.fullscreenElement) });
+    const wasFullscreen = state().fullscreen;
+    const on = Boolean(document.fullscreenElement);
+    dispatch({ type: 'fullscreen', on });
     syncFullscreenButton();
+    if (wasFullscreen && !on) restoreFullscreenFocus();
   });
 
   // Re-stamp the CSS fullscreen class the swap just stripped, before the first

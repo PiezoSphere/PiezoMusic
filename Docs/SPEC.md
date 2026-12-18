@@ -1,10 +1,10 @@
 # SPEC: Free instant-play music portal (v1)
 
-Status: draft v0.3. Flips applied: A6 (domain outside budget), A10 (48 hrs/week), A3 (launch language is English, ADR-017). Generator = Walzer: ACCEPTED (ADR-004), with the caveat that the M1 listen test was informal.
-Launch language: English only for v1 (ADR-017). No regional script font, no localised mood labels, `titleLocal` stays optional and unrendered. Localisation is a post-v1 decision.
+Status: draft v0.4. Flips applied: A6 (domain outside budget), A10 (48 hrs/week), A3 (launch language: English root plus nine locale-prefixed locales, ADR-023 amends ADR-017). Generator = Walzer: ACCEPTED (ADR-004), with the caveat that the M1 listen test was informal.
+Launch language (Phase 1, ADR-023): English at `/` plus nine static locale-prefixed UI locales — Simplified Chinese (`/zh/`, `zh-Hans`), Hindi (`/hi/`), Spanish (`/es/`), French (`/fr/`), Arabic (`/ar/`, RTL), Bengali (`/bn/`), Portuguese (`/pt/`), Russian (`/ru/`) and Urdu (`/ur/`, RTL). English is the source of truth and fallback; no `/en/` routes exist. Trust/legal pages (`/credits/`, `/privacy/`, `/takedown/`) stay English-authoritative and English-only in Phase 1. There is no locale persistence in localStorage and no redirect: the URL is the source of truth. Non-Latin scripts use system font fallback (no new webfonts, font budget unchanged); `titleLocal` stays optional and unrendered; track titles/tags stay English. UI dictionaries are build-time only; client scripts receive a small runtime JSON payload. Translations are agent-authored drafts pending native-speaker review.
 
 ## 1. Goal
-A free, no-login, mobile-first music site in the layout style of bajao.pk (category rows + search + a song page). Ad-supported. Differentiators, in priority order: mood curation, a clean and fast page, regional language (deferred to post-v1 by ADR-017; v1 is English only).
+A free, no-login, mobile-first music site in the layout style of bajao.pk (category rows + search + a song page). Ad-supported. Differentiators, in priority order: mood curation, a clean and fast page, localized static UI routes (Phase 1, ADR-023; English root plus nine locale prefixes).
 
 ## 2. Audience
 Casual listeners aged 10-35, mostly on mid-range phones over 4G. Assume slow networks and small screens.
@@ -22,11 +22,17 @@ Accounts, payments, native apps, public uploads, comments, playlists saved serve
 ## 5. Pages
 | Route | Purpose |
 |---|---|
-| `/` | Home: search box, mood rows (horizontal rails) |
-| `/mood/[slug]` | All tracks of one mood |
-| `/track/[slug]` | Music page: player, fullscreen, related songs, short text (mood, language named in English, notes) |
-| `/credits`, `/takedown`, `/privacy` | Trust pages (third-party notices, takedown contact, privacy) |
-| `/404` | Missing path: the app shell, the empty-state voice and one way back |
+| `/` | Home: hero Play song, search field, mood rails (horizontal scroll on mobile; two-column rails on desktop), desktop persistent mood sidebar and mobile bottom tabs (no horizontal home chip row) |
+| `/browse/` | Mood directory: all eight moods with labels, counts and links |
+| `/settings/` | Theme control (kept in local browser storage), local-only preference copy and links to the trust pages |
+| `/mood/[slug]` | All tracks of one mood, with breadcrumbs and the desktop sidebar marking the current mood |
+| `/track/[slug]` | Music page: player, fullscreen, related songs, short text (mood, language named in English, notes), breadcrumbs |
+| `/credits`, `/takedown`, `/privacy` | Trust pages (third-party notices, takedown contact, privacy); English-authoritative/English-only in Phase 1 |
+| `/404` | Missing path: the app shell, the empty-state voice and one way back; English-only |
+
+Localized routes (ADR-023, Phase 1) mirror the indexable UI pages under `/<prefix>/` for the nine non-default locales: `/<prefix>/`, `/<prefix>/mood/<slug>/`, `/<prefix>/track/<slug>/`, `/<prefix>/browse/` and `/<prefix>/settings/`. English stays at `/` and is never served under `/en/`. Trust pages and the 404 remain English-only at their unprefixed paths; localized pages and the language switcher carry a visible "English only" notice pointing at them, so no localized route implies the legal texts are translated. The server-rendered language switcher preserves the equivalent path (and query/hash on core pages), `ar`/`ur` render RTL, and the build is 464 static pages (46 English core pages × 10 locales + 3 trust pages + 404).
+
+Navigation and PWA: desktop (≥1024) uses the persistent mood sidebar, mobile uses the four-link bottom tab bar, and mood/track pages show breadcrumbs. The home page has no horizontal mood-chip row; the chip visual language lives in the sidebar. A web app manifest, icons and a root-scope service worker ship with the static site. The worker precaches all ten locale home shells, browse/settings, manifest/icons and the hashed CSS/JS/font assets the shells reference; navigations (including `ClientRouter` HTML fetches) are network-first with locale-aware offline fallback (`/<prefix>/` then `/`), static assets are stale-while-revalidate, cache writes are best-effort, and `/audio/*` Range requests, `/queue.json`, `/search.json`, `/sw.js`, non-GET and cross-origin requests are never intercepted/cached. Its cache version is stamped from the built tree at postbuild and old shell caches are pruned on activate.
 
 Search is client-side over a prebuilt index: a static `/search.json` (slug, title, mood, tags, duration, `aiLabel` and a normalised haystack per track — no audio URLs, no cover data), fetched only after the reader first focuses or types into the field. Its gzip size is a budget in `tools/budgets.mjs`. The player persists across navigation (ADR-009).
 
@@ -48,9 +54,9 @@ Cover art: each track's sleeve is `covers/<slug>.webp`, an illustrated square We
 
 `content/providers.json` is the embed ledger: one row per provider with `id, name, termsUrl, checkedOn, adsAllowed, notes`. A track's `embed.provider` is a ledger id, and `npm run check:embeds` fails when that id is missing, when `adsAllowed` is not `true`, or when `checkedOn` is older than 365 days (ADR-011, SPEC §8).
 
-Starter mood set (English labels; ADR-017 means no localisation pass in v1 — trim or extend the set, but the eight ids are the colour system): chill, focus, happy, romantic, sad, workout, festive, sleep.
+Starter mood set (English root labels stay ALL-CAPS; Phase 1 localized routes use natural-case labels/prose from `shared/i18n/moods.ts`, ADR-023 — trim or extend the set, but the eight ids are the colour system): chill, focus, happy, romantic, sad, workout, festive, sleep.
 
-A mood page is built for **every** mood in the set, including moods with no tracks yet, because `/mood/<slug>/` is guessable and linked from outside. Moods with no tracks render an empty state (no songs in this mood yet, plus the way out); navigation (home chips, mood-page chips) links only to moods that have tracks.
+A mood page is built for **every** mood in the set, including moods with no tracks yet, because `/mood/<slug>/` is guessable and linked from outside. Moods with no tracks render an empty state (no songs in this mood yet, plus the way out); navigation (desktop sidebar, browse directory, mobile tabs) links only to moods that have tracks.
 
 ## 7. Music generation pipeline (kind = walzer)
 1. Agent writes `songs/<slug>.music.js` (Walzer pattern language).

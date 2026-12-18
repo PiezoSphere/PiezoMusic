@@ -18,7 +18,7 @@ says the lead commits.
 
 ## Hard rules
 
-- Node >= 22, npm only, non-interactive. No new runtime dependency: the client
+- Node >= 22.13 (`.nvmrc` pins 22.13), npm only, non-interactive. No new runtime dependency: the client
   is vanilla TypeScript. No React/Vue/Svelte, no Tailwind, no CSS framework.
 - Static output only (ADR-001). Every page is pre-rendered; no server in v1.
 - CSP is `script-src 'self'` and `style-src 'self'`, no `'unsafe-inline'`. So:
@@ -53,9 +53,19 @@ usually too big.
 
 ## Open decisions
 
-- A3 (launch language) is **unresolved**: keep mood labels, copy and fixtures in
-  English, and keep `titleLocal` optional. Do not add a second language ahead of
-  that decision.
+- A3 (launch language) is **resolved/amended by ADR-023 and shipped in the
+  portal**: Phase 1 adds nine static locale-prefixed locales (top-10 total
+  speakers) around the unchanged English root, with English-authoritative trust
+  pages (plus a visible localized English-only notice), system font fallback, no
+  `/en/` routes, and no locale persistence or redirect. Keep `titleLocal`
+  optional and unrendered. The wave-1 dictionaries/helpers (`shared/i18n/`) and
+  the wave-2 portal integration (localized routes under `portal/src/pages/[locale]/`,
+  shared views, language switcher, RTL, localized metadata/hreflang/sitemap,
+  runtime payload) are both in the tree. Translations are agent-authored drafts
+  pending native-speaker review.
+- PWA is live: `portal/public/sw.js` (cache version stamped by `tools/sw.mjs`),
+  manifest and icons; headers include HSTS and the generated `_headers` are
+  applied by the preview server as well as Cloudflare Pages.
 - ADR-004 / ADR-012 (Walzer as the generator, vendored) are PROPOSED.
 - ADR-009 (persistent audio across navigations) is unproven on iOS; treat it as
   an attempt, not a guarantee.

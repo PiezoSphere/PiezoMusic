@@ -11,6 +11,8 @@ export declare const CACHE: {
   image: string;
   media: string;
   script: string;
+  worker: string;
+  manifest: string;
   index: string;
   text: string;
   none: string;

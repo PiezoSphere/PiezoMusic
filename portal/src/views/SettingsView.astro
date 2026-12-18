@@ -1,0 +1,55 @@
+---
+// Settings view shared by `/settings/` and `/<prefix>/settings/`.
+import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const showLegalNotice = locale !== DEFAULT_LOCALE;
+---
+
+<Base
+  title={t(locale, 'settings.metaTitle')}
+  description={t(locale, 'settings.metaDescription')}
+  canonical="/settings/"
+  locale={locale}
+>
+  <div class="page-head">
+    <p class="eyebrow">{t(locale, 'settings.eyebrow')}</p>
+    <h1 class="display display-2">{t(locale, 'settings.title')}</h1>
+    <p class="lede">{t(locale, 'settings.lede')}</p>
+  </div>
+
+  <div class="prose settings">
+    <h2>{t(locale, 'settings.theme.heading')}</h2>
+    <p>{t(locale, 'settings.theme.body')}</p>
+    <button
+      class="pill-btn"
+      type="button"
+      data-theme-toggle="settings"
+      aria-label={t(locale, 'theme.switch')}
+      aria-pressed="false"
+    >
+      <span data-theme-glyph aria-hidden="true">☾</span>
+      <span>{t(locale, 'theme.switch')}</span>
+    </button>
+
+    <h2>{t(locale, 'settings.preferences.heading')}</h2>
+    <p>{t(locale, 'settings.preferences.body')}</p>
+
+    <h2>{t(locale, 'settings.more.heading')}</h2>
+    <ul>
+      <li><a href="/privacy/">{t(locale, 'link.privacy')}</a></li>
+      <li><a href="/credits/">{t(locale, 'link.credits')}</a></li>
+      <li><a href="/takedown/">{t(locale, 'link.takedown')}</a></li>
+    </ul>
+    {showLegalNotice && <p class="hint" data-legal-notice>{t(locale, 'legal.englishOnlyNotice')}</p>}
+  </div>
+
+  <AdSlot locale={locale} />
+</Base>

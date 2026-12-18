@@ -6,10 +6,9 @@
 //
 // The iframe is built with createElement and attributes set one by one: no
 // innerHTML (banned by lint and by the CSP), and no string of HTML to get wrong.
-const ALLOW = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+import { t } from './i18n-client.ts';
 
-const LOADING = 'Loading the player…';
-const FAILED = "This player didn't load. Check your connection, then tap Play.";
+const ALLOW = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
 
 interface Facade {
   button: HTMLButtonElement;
@@ -36,7 +35,7 @@ function build(facade: Facade): void {
   const iframe = document.createElement('iframe');
   iframe.className = 'embed-iframe';
   iframe.src = facade.url;
-  iframe.title = `${facade.title} player on ${facade.providerName}`;
+  iframe.title = t('embed.iframeTitle', { title: facade.title, provider: facade.providerName });
   // lazy: a second tap on another page must not race the first player.
   iframe.loading = 'lazy';
   // Conservative permissions: a player needs audio; nothing here needs camera,
@@ -51,7 +50,7 @@ function build(facade: Facade): void {
     if (document.activeElement === facade.button) iframe.focus();
   });
   iframe.addEventListener('error', () => {
-    facade.status.textContent = FAILED;
+    facade.status.textContent = t('embed.failed');
     facade.frame.replaceChildren();
     facade.button.hidden = false;
     facade.button.focus();
@@ -62,7 +61,7 @@ function build(facade: Facade): void {
 
   facade.frame.replaceChildren(iframe);
   facade.button.hidden = true;
-  facade.status.textContent = LOADING;
+  facade.status.textContent = t('embed.loading');
 }
 
 /** One delegated listener for the whole document: the track page is replaced on

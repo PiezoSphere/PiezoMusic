@@ -3,6 +3,7 @@
 // to a node that no longer exists. The preference is written through store.ts so
 // the next page's boot script paints the same theme.
 import { getThemePref, setThemePref } from './store.ts';
+import { t } from './i18n-client.ts';
 
 type Theme = 'light' | 'dark';
 
@@ -22,10 +23,16 @@ export function resolvedTheme(): Theme {
 /** Keeps the accessible name honest: the label says what the tap does. */
 export function syncThemeToggle(): void {
   const dark = current() === 'dark';
-  const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+  const label = dark ? t('theme.toLight') : t('theme.toDark');
   for (const button of document.querySelectorAll<HTMLElement>('[data-theme-toggle]')) {
-    button.setAttribute('aria-label', label);
-    button.setAttribute('title', label);
+    // The header icon has no visible text, so its name says what the next tap
+    // does. The Settings button has a visible "Switch theme" label, so its
+    // accessible name must contain that label (WCAG 2.5.3); aria-pressed
+    // carries the current state.
+    const settings = button.dataset.themeToggle === 'settings';
+    const name = settings ? t('theme.switch') : label;
+    button.setAttribute('aria-label', name);
+    button.setAttribute('title', name);
     button.setAttribute('aria-pressed', dark ? 'true' : 'false');
     const glyph = button.querySelector<HTMLElement>('[data-theme-glyph]');
     if (glyph) glyph.textContent = dark ? '☀' : '☾';

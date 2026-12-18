@@ -179,6 +179,24 @@ describe('cache policy patterns', () => {
     expect(htmlPatterns(['index.html', 'a/index.html', 'b/index.html'])).toEqual(['/', '/a/', '/b/']);
   });
 
+  it('collapses a locale family including its home URL into one wildcard with no overlap', () => {
+    const patterns = htmlPatterns([
+      'index.html',
+      'credits/index.html',
+      'zh/index.html',
+      'zh/browse/index.html',
+      'zh/settings/index.html',
+      'zh/mood/chill/index.html',
+      'zh/track/a/index.html',
+    ]);
+    expect(patterns).toEqual(['/', '/credits/', '/zh/*']);
+    expect(patterns).not.toContain('/zh/');
+    // The wildcard must cover the locale home URL too (`/zh/`).
+    expect(patternMatches('/zh/*', '/zh/')).toBe(true);
+    expect(patternMatches('/zh/*', '/zh/browse/')).toBe(true);
+    expect(patternMatches('/zh/*', '/zhx/')).toBe(false);
+  });
+
   it('matches paths the way Cloudflare Pages matches them', () => {
     expect(patternMatches('/track/*', '/track/a/')).toBe(true);
     // `*` is zero or more characters, so a wildcard also matches its own prefix.
@@ -199,6 +217,7 @@ describe('the generated file', () => {
 
   it('carries the security headers on every path', () => {
     const global = blocks.find((block) => block.pattern === '/*');
+    expect(global?.headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
     expect(global?.headers['x-content-type-options']).toBe('nosniff');
     expect(global?.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(global?.headers['permissions-policy']).toContain('camera=()');
@@ -219,9 +238,12 @@ describe('the generated file', () => {
     expect(CACHE.index).toBe('public, max-age=0, must-revalidate');
   });
 
-  it('gives fonts a year, the notice texts an hour and the headers file no caching', () => {
+  it('gives un-hashed fonts a day at the browser, notices an hour and the headers file no caching', () => {
     expect(cacheControlFor('/fonts/inter-var-subset.woff2', blocks)).toBe(CACHE.font);
-    expect(CACHE.font).toContain('max-age=31536000');
+    expect(CACHE.font).toContain('max-age=86400');
+    expect(CACHE.font).not.toContain('immutable');
+    // /fonts/* also carries OFL texts and a README, none content-hashed.
+    expect(cacheControlFor('/fonts/OFL-Inter.txt', blocks)).toBe(CACHE.font);
     expect(cacheControlFor('/notices/walzer-LICENSE.txt', blocks)).toBe(CACHE.text);
     expect(cacheControlFor('/_headers', blocks)).toBe(CACHE.none);
   });
@@ -273,6 +295,14 @@ describe('the shipped tree', () => {
   it('gives every built page a Cache-Control rule', () => {
     const blocks = parseHeaderBlocks(readHeaders());
     for (const path of htmlPaths(pages)) expect(cacheControlFor(path, blocks), path).toBe(CACHE.html);
+  });
+
+  it('gives every built page exactly one matching Cache-Control rule (no overlaps)', () => {
+    const blocks = parseHeaderBlocks(readHeaders()).filter((block) => block.headers['cache-control']);
+    for (const path of htmlPaths(pages)) {
+      const matches = blocks.filter((block) => patternMatches(block.pattern, path));
+      expect(matches.map((block) => block.pattern), path).toHaveLength(1);
+    }
   });
 
   it('gives every non-HTML file in the tree a Cache-Control rule, not just pages', () => {

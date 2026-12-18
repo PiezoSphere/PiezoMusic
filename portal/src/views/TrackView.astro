@@ -1,0 +1,200 @@
+---
+// Track view shared by `/track/[slug]/` and `/<prefix>/track/[slug]/`.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import NowPlaying from '../components/NowPlaying.astro';
+import EmbedFacade from '../components/EmbedFacade.astro';
+import SleeveCard from '../components/SleeveCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import {
+  audioOriginFromEnv,
+  audioSrc,
+  relatedTracks,
+  type Mood,
+  type TrackKind,
+} from '../../../shared/tracks.ts';
+import { coverUrl } from '../../../shared/cover-source.ts';
+import { trackSchema } from '../../../shared/seo.ts';
+import providersFile from '../../../content/providers.json';
+import { DEFAULT_LOCALE, localizePath, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t, localizedListJoin } from '../../../shared/i18n/format.ts';
+import { languageName } from '../../../shared/i18n/format.ts';
+import { moodLabel, moodProse } from '../../../shared/i18n/moods.ts';
+
+interface TrackView {
+  slug: string;
+  title: string;
+  mood: Mood;
+  language: string;
+  tags: string[];
+  durationSec: number;
+  aiLabel: boolean;
+  createdOn: string;
+  kind: TrackKind;
+  provider?: string | undefined;
+  providerName?: string | undefined;
+  embedUrl?: string | undefined;
+  cover: string;
+  audio: string;
+}
+
+interface Props {
+  slug: string;
+  locale?: LocaleCode;
+}
+
+const { slug, locale = DEFAULT_LOCALE } = Astro.props;
+const localized = locale !== DEFAULT_LOCALE;
+const origin = audioOriginFromEnv(process.env.PUBLIC_AUDIO_ORIGIN);
+const providerNames = new Map(providersFile.providers.map((provider) => [provider.id, provider.name]));
+const entries = await getCollection('tracks');
+const all: TrackView[] = entries
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    mood: entry.data.mood,
+    language: entry.data.language,
+    tags: entry.data.tags,
+    durationSec: entry.data.durationSec,
+    aiLabel: entry.data.aiLabel,
+    createdOn: entry.data.createdOn,
+    kind: entry.data.kind,
+    provider: entry.data.kind === 'embed' ? entry.data.embed.provider : undefined,
+    providerName:
+      entry.data.kind === 'embed'
+        ? (providerNames.get(entry.data.embed.provider) ?? entry.data.embed.provider)
+        : undefined,
+    embedUrl: entry.data.kind === 'embed' ? entry.data.embed.url : undefined,
+    cover: coverUrl(entry.id, entry.data.mood),
+    audio: audioSrc(origin, entry.id),
+  }))
+  .sort((a, b) => a.slug.localeCompare(b.slug));
+
+const track = all.find((entry) => entry.slug === slug);
+if (!track) throw new Error(`TrackView: unknown track "${slug}"`);
+const related = relatedTracks(all, track);
+
+const moodName = locale === 'en' ? track.mood : moodLabel(locale, track.mood);
+const description = t(locale, 'track.metaDescription', {
+  title: track.title,
+  duration: track.durationSec,
+  mood: moodName,
+});
+const structuredData = trackSchema({
+  origin: (Astro.site ?? new URL('http://localhost:4321')).origin,
+  slug: track.slug,
+  title: track.title,
+  mood: track.mood,
+  durationSec: track.durationSec,
+  description,
+  language: track.language,
+  datePublished: track.createdOn,
+  audioUrl: track.kind === 'walzer' ? track.audio : undefined,
+  embedUrl: track.kind === 'embed' ? track.embedUrl : undefined,
+  locale,
+  homeLabel: t(locale, 'breadcrumbs.home'),
+  moodLabel: moodProse(locale, track.mood),
+});
+
+const kindLine = t(locale, track.kind === 'walzer' ? 'track.kind.instrumental' : 'track.kind.embed');
+const langName = languageName(locale, track.language);
+const tagsJoined = localizedListJoin(locale, track.tags);
+const hint = track.tags.length > 0
+  ? t(locale, 'track.hint.tagged', { kind: kindLine, language: langName, tags: tagsJoined })
+  : t(locale, 'track.hint', { kind: kindLine, language: langName });
+
+const hintTagsAt = localized && tagsJoined ? hint.indexOf(tagsJoined) : -1;
+const hintBefore = hintTagsAt >= 0 ? hint.slice(0, hintTagsAt) : hint;
+const hintAfter = hintTagsAt >= 0 ? hint.slice(hintTagsAt + tagsJoined.length) : '';
+
+const imageAlt = t(locale, 'track.imageAlt', { title: track.title, mood: moodName });
+---
+
+<Base
+  title={t(locale, 'track.metaTitle', { title: track.title })}
+  description={description}
+  canonical={`/track/${track.slug}/`}
+  ogType="music.song"
+  image={`/og/track-${track.slug}.png`}
+  imageAlt={imageAlt}
+  structuredData={structuredData}
+  activeMood={track.mood}
+  locale={locale}
+>
+  <Breadcrumbs
+    locale={locale}
+    items={[
+      { label: t(locale, 'breadcrumbs.home'), href: localizePath(locale, '/') },
+      { label: moodProse(locale, track.mood), href: localizePath(locale, `/mood/${track.mood}/`) },
+      { label: track.title, ltr: true },
+    ]}
+  />
+
+  <div class="track-col">
+    {
+      track.kind === 'embed' && track.provider && track.embedUrl ? (
+        <EmbedFacade
+          locale={locale}
+          title={track.title}
+          mood={track.mood}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          aiLabel={track.aiLabel}
+          provider={track.provider}
+          providerName={track.providerName ?? track.provider}
+          url={track.embedUrl}
+        />
+      ) : (
+        <NowPlaying
+          locale={locale}
+          slug={track.slug}
+          title={track.title}
+          mood={track.mood}
+          durationSec={track.durationSec}
+          cover={track.cover}
+          audio={track.audio}
+          aiLabel={track.aiLabel}
+        />
+      )
+    }
+
+    {hintTagsAt >= 0 ? <p class="hint">{hintBefore}<bdi dir="ltr" lang="en">{tagsJoined}</bdi>{hintAfter}</p> : <p class="hint">{hint}</p>}
+  </div>
+
+  {
+    related.length > 0 && (
+      <section class="rail" aria-labelledby="related-title">
+        <div class="rail-head">
+          <h2 class="section-title" id="related-title">
+            {t(locale, 'track.related')}
+          </h2>
+        </div>
+        <ul class="rail-track">
+          {related.map((item, i) => (
+            <SleeveCard
+              locale={locale}
+              slug={item.slug}
+              title={item.title}
+              mood={item.mood}
+              durationSec={item.durationSec}
+              cover={item.cover}
+              audio={item.audio}
+              position={i + 1}
+              index={i}
+              kind={item.kind}
+              providerName={item.providerName}
+              showMood
+            />
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <AdSlot locale={locale} />
+
+  <script>
+    import '../scripts/embed.ts';
+  </script>
+</Base>

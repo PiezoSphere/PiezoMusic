@@ -1,0 +1,41 @@
+---
+// Visible breadcrumb trail. The last item is the current page (not a link), and
+// the separator is decorative. Order matches the BreadcrumbList JSON-LD.
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Crumb {
+  label: string;
+  href?: string;
+  /** English track titles stay isolated LTR inside RTL breadcrumbs. */
+  ltr?: boolean;
+}
+
+interface Props {
+  items: Crumb[];
+  locale?: LocaleCode;
+}
+
+const { items, locale = DEFAULT_LOCALE } = Astro.props;
+const localized = locale !== DEFAULT_LOCALE;
+---
+
+<nav class="breadcrumbs" aria-label={t(locale, 'breadcrumbs.aria')}>
+  <ol>
+    {
+      items.map((item, index) => {
+        const last = index === items.length - 1;
+        return (
+          <li>
+            {last || !item.href ? (
+              <span aria-current={last ? 'page' : undefined}>{localized && item.ltr ? <bdi dir="ltr" lang="en">{item.label}</bdi> : item.label}</span>
+            ) : (
+              <a href={item.href}>{localized && item.ltr ? <bdi dir="ltr" lang="en">{item.label}</bdi> : item.label}</a>
+            )}
+            {!last && <span class="crumb-sep" aria-hidden="true">/</span>}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>

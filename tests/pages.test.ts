@@ -3,6 +3,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { MOODS } from '../shared/tracks.ts';
+import { localeFromPathname } from '../shared/i18n/locales.ts';
+import { t } from '../shared/i18n/format.ts';
+import { moodLabel } from '../shared/i18n/moods.ts';
 import { internalLinks, resolves, walk } from '../tools/budgets.mjs';
 import { normalize } from '../portal/src/scripts/search-core.ts';
 import { requireBuiltTree } from './global-setup';
@@ -17,7 +20,11 @@ const catalog = readdirSync('content/tracks')
 const populated = new Set(catalog.map((track) => track.mood));
 
 const moodLinks = (html: string): string[] =>
-  internalLinks(html)
+  internalLinks(
+    // Language-switcher links preserve the equivalent path across locales and
+    // are not mood navigation (a current-locale option links to this page).
+    html.replace(/<details class="lang-switcher">[\s\S]*?<\/details>/g, ''),
+  )
     .map((href) => /^\/mood\/([a-z]+)\/$/.exec(href)?.[1] ?? '')
     .filter(Boolean);
 
@@ -333,7 +340,7 @@ describe('cover loading', () => {
 const EMPTY_MOOD: (typeof MOODS)[number] = 'sleep';
 const FIXTURE_ROOT_ENTRIES = ['content', 'shared', 'tools', 'package.json', 'tsconfig.json'];
 const FIXTURE_PORTAL_ENTRIES = ['src', 'astro.config.mjs'];
-const FIXTURE_PUBLIC_ENTRIES = ['covers', 'fonts', 'notices', 'scripts', 'favicon.svg'];
+const FIXTURE_PUBLIC_ENTRIES = ['covers', 'fonts', 'icons', 'notices', 'scripts', 'favicon.svg', 'manifest.webmanifest', 'sw.js'];
 
 function buildEmptyMoodFixture(): string {
   const repo = process.cwd();
@@ -433,11 +440,15 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
   it('carries one reserved ad slot on every page and asks nothing of the network', { timeout: 240_000 }, () => {
     // SPEC §10: one banner slot per page, height reserved. The trust pages and
     // the 404 had none, so the promise was only true of three page kinds.
+    const fixtureDist = join(fixture(), 'portal', 'dist');
     for (const page of fixturePages()) {
       const html = readFileSync(page, 'utf8');
       const slots = html.match(/data-ad-slot/g)?.length ?? 0;
       expect(slots, `${page} carries ${slots} ad slots`).toBe(1);
-      expect(html, page).toContain('aria-label="Advertisement"');
+      const rel = page.slice(fixtureDist.length + 1).split('\\').join('/');
+      const pathname = `/${rel.replace(/index\.html$/, '')}`;
+      const localized = localeFromPathname(pathname);
+      expect(html, `${page} ad aria-label`).toContain(`aria-label="${t(localized, 'ad.aria')}"`);
       // A placeholder, not an ad: no third-party URL may be in the markup.
       expect(html).not.toMatch(/<iframe\b/);
     }
@@ -479,6 +490,18 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
     for (const page of fixturePages()) expect(readFileSync(page, 'utf8'), page).not.toMatch(/no image files/i);
   });
 
+  it('renders /browse/ empty moods as non-links with a zero count', { timeout: 240_000 }, () => {
+    for (const path of ['browse/index.html', 'es/browse/index.html']) {
+      const html = fixtureRead(path);
+      const label = path === 'browse/index.html' ? moodLabel('en', EMPTY_MOOD) : moodLabel('es', EMPTY_MOOD);
+      expect(html, `${path} must not link the empty ${EMPTY_MOOD} mood`).not.toContain(`href="/mood/${EMPTY_MOOD}/"`);
+      if (path !== 'browse/index.html') expect(html).not.toContain(`href="/es/mood/${EMPTY_MOOD}/"`);
+      expect(html, `${path} lists the empty mood`).toContain(`mood-directory-empty tint-${EMPTY_MOOD}`);
+      expect(html, `${path} names the empty mood`).toContain(label);
+      expect(html, `${path} zero count`).toMatch(new RegExp(`mood-directory-empty[\\s\\S]*?0 (?:track|pista|tracks|pistas)`));
+    }
+  });
+
   it('ships the design hard rules in the built stylesheet', { timeout: 240_000 }, () => {
     // The rules DESIGN §4/§6 state, checked against what a browser actually
     // receives rather than against the source file: a rule that the bundler drops
@@ -515,5 +538,22 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
     // The 3px white sleeve edge is one token, used by all three places that draw it.
     expect(css.match(/solid #fff/g)?.length ?? 0).toBe(1);
     expect(css.match(/border:var\(--sleeve-edge\)/g)?.length ?? 0).toBe(3);
+
+    // B29: hidden embed Play button must actually hide after mounting.
+    expect(rule('.pill-btn[hidden]').join('')).toContain('display:none');
+
+    // DESIGN §4/§10: no ink outline on card bodies (hero plate, mood directory);
+    // dark mood directory keeps a mood-disc edge instead.
+    expect(rule('.hero-play').join('')).not.toContain('border:var(--border)');
+    expect(rule('.mood-directory-item').join('')).not.toContain('border:var(--border)');
+    expect(css).toMatch(/\[data-theme=["']?dark["']?\] \.mood-directory-item\{[^}]*var\(--mood-disc/);
+
+    // RTL timeline and mirrored glyphs ship.
+    expect(css).toContain('[dir=rtl] .scrubber-row');
+    expect(css).toContain('.mini-progress');
+    expect(css).toMatch(/\[dir=rtl\] \.flip-rtl/);
+    // Buttons stay 44px and non-Latin headings reset negative tracking.
+    expect(css).toContain('flex:0 0 44px');
+    expect(css).toMatch(/\[lang\]:not\(\[lang=en\]\) \.display/);
   });
 });

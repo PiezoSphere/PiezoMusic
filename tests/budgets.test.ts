@@ -9,6 +9,7 @@ import {
   audit,
   catalog,
   deployAudit,
+  deployContactProblems,
   deployOriginProblems,
   fileResolves,
   headersProblems,
@@ -460,11 +461,31 @@ describe('the deploy guard (B3)', () => {
     }
   });
 
+  it('rejects an unset or placeholder contact email on deploy, accepts a real address', () => {
+    expect(deployContactProblems({}).join('\n')).toContain('PUBLIC_CONTACT_EMAIL is unset');
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'hello@pochimusic.example' }).join('\n')).toContain(
+      'placeholder',
+    );
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.example' }).join('\n')).toContain(
+      'placeholder',
+    );
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.com' })).toEqual([]);
+
+    const root = fixture();
+    const originEnv = {
+      PUBLIC_SITE_ORIGIN: 'https://pochimusic.example',
+      PUBLIC_AUDIO_ORIGIN: 'https://audio.pochimusic.example/audio',
+    };
+    const { failures } = deployAudit({ root, env: { ...originEnv, PUBLIC_CONTACT_EMAIL: 'hello@pochimusic.example' } });
+    expect(failures.join('\n')).toContain('PUBLIC_CONTACT_EMAIL is still the placeholder');
+  });
+
   it('passes a clean tree and fails one that still names a loopback origin', () => {
     const root = fixture();
     const env = {
       PUBLIC_SITE_ORIGIN: 'https://pochimusic.example',
       PUBLIC_AUDIO_ORIGIN: 'https://audio.pochimusic.example/audio',
+      PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.com',
     };
     expect(deployAudit({ root, env }).failures).toEqual([]);
     expect(loopbackHits(root)).toEqual([]);
@@ -484,6 +505,7 @@ describe('the deploy guard (B3)', () => {
     expect(failures.join('\n')).toContain('portal/dist/index.html is missing');
     expect(failures.join('\n')).toContain('PUBLIC_SITE_ORIGIN is unset');
     expect(failures.join('\n')).toContain('PUBLIC_AUDIO_ORIGIN is unset');
+    expect(failures.join('\n')).toContain('PUBLIC_CONTACT_EMAIL is unset');
   });
 });
 

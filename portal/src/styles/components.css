@@ -10,6 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
+  min-width: 0;
   min-height: 56px;
   padding: 6px 10px;
   background: var(--card);
@@ -20,6 +21,8 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 10px;
   min-height: 44px;
   font-size: 18px;
@@ -31,6 +34,7 @@
 .brand-mark {
   display: grid;
   place-items: center;
+  flex: 0 0 34px;
   width: 34px;
   height: 34px;
   border: var(--border);
@@ -43,19 +47,25 @@
 }
 
 .brand-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: var(--s2);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .icon-btn {
   display: inline-grid;
   place-items: center;
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -72,12 +82,115 @@
   color: var(--ink);
 }
 
+/* ---------- Language switcher (server-side <details>) ---------- */
+.lang-switcher {
+  position: relative;
+  min-width: 0;
+}
+
+.lang-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--type-meta);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lang-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lang-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-summary::after {
+  content: "▾";
+  font-size: 11px;
+  line-height: 1;
+}
+
+.lang-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 35;
+  min-width: 180px;
+  max-height: 70vh;
+  overflow: auto;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: var(--type-meta);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lang-option[aria-current="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.lang-note {
+  max-width: 22em;
+  margin: 4px 6px;
+  color: var(--muted);
+  font-size: var(--type-label);
+  line-height: 1.4;
+}
+
+@media (max-width: 380px) {
+  .header-bar {
+    gap: var(--s1);
+    padding: 6px 8px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .header-actions {
+    gap: var(--s1);
+  }
+
+  .lang-summary {
+    gap: 4px;
+    padding: 0 8px;
+  }
+}
+
 /* ---------- Buttons ---------- */
 .pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
+  max-width: 100%;
   min-height: 48px;
   padding: 0 20px;
   border: var(--border);
@@ -108,6 +221,10 @@
 .pill-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.pill-btn[hidden] {
+  display: none;
 }
 
 /* ---------- Search (SPEC §5) ---------- */
@@ -228,8 +345,7 @@
   color: var(--sun-ink);
 }
 
-/* The chips row inside the empty-search box needs no margin override: `.chips`
-   already carries the gap, and the ring room is padding, not spacing. */
+/* Empty search uses `.empty-actions` (same as empty states), not a chip row. */
 
 /* ---------- Mood chips ---------- */
 .chips {
@@ -317,7 +433,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--s2);
-  margin-right: calc(-1 * var(--s2));
+  margin-inline-end: calc(-1 * var(--s2));
   font-size: var(--type-meta);
   font-weight: 700;
   text-decoration: underline;
@@ -385,7 +501,7 @@
   border-radius: var(--radius-thumb);
   background: none;
   color: var(--ink);
-  text-align: left;
+  text-align: start;
 }
 
 .sleeve-art {
@@ -408,21 +524,20 @@
    text size. */
 .sleeve-pills {
   position: absolute;
-  left: 6px;
-  right: 6px;
+  inset-inline: 4px;
   bottom: 6px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .sleeve-play-pill,
 .sleeve-meta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   font-size: var(--type-label);
@@ -458,7 +573,7 @@
   /* The duration never shrinks and is pushed to the right edge: it is at most
      five characters, and a truncated clock is a lie. */
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: var(--type-label-mini);
   font-variant-numeric: tabular-nums;
   background: var(--sun);
@@ -578,14 +693,18 @@
     align-items: start;
   }
 
+  /* Five-track home rails beside the sidebar keep a readable card floor
+     (160px): at 1200+ all five share the row, at 1024 the row scrolls
+     horizontally instead of squeezing Play/Pause pills into an ellipsis. */
   .rail-grid .rail-track {
     display: flex;
-    overflow: visible;
+    gap: var(--s3);
+    overflow-x: auto;
     scroll-snap-type: none;
   }
 
   .rail-grid .sleeve-card {
-    flex: 1 1 0;
+    flex: 1 0 max(160px, calc((100% - 48px) / 5));
     max-width: 320px;
     min-width: 0;
   }
@@ -668,7 +787,7 @@
   height: auto;
   aspect-ratio: 1 / 1;
   justify-self: start;
-  margin-left: 2%;
+  margin-inline-start: 2%;
   border: var(--sleeve-edge);
   border-radius: var(--radius-card);
   background: var(--paper);
@@ -680,7 +799,7 @@
   /* Centred with a translate, not margin-top: -31%: the width is a min() below,
      so a percentage margin that assumed 62% would drift off centre. */
   translate: 0 -50%;
-  right: 4%;
+  inset-inline-end: 4%;
   z-index: 1;
   /* 62% of the stage, capped by the height the stage actually has: the padding
      box is 0.53 x (stage - 32px) + 48px tall, i.e. `53% + 31px` of its own
@@ -735,7 +854,7 @@
   content: "";
   position: absolute;
   top: 10%;
-  left: 64%;
+  inset-inline-start: 64%;
   width: 7%;
   height: 7%;
   border-radius: 50%;
@@ -791,20 +910,31 @@ html.is-fullscreen [data-now-playing] {
   overflow-y: auto;
 }
 
-/* Both fullscreen modes (the API and the CSS fallback) centre the sheet: the
-   old layout was top-aligned, which left ~45% of the sheet empty below the
-   transport and put Close on the artwork's corner. */
+/* Both fullscreen modes (the API and the CSS fallback) centre the sheet in a
+   max-width column matching the track column, so title/transport align with the
+   stage instead of spanning the viewport. */
 html.is-fullscreen [data-now-playing],
 html[data-fullscreen="true"] [data-now-playing] {
   display: grid;
+  grid-template-columns: minmax(0, min(92vw, 560px));
+  justify-content: center;
   align-content: center;
   padding: var(--s5) var(--s4) var(--s6);
   background: var(--paper);
 }
 
+/* The CSS fallback is a fixed overlay over the whole document: hide the shell
+   and every sibling outside the now-playing block so only the stage exists. */
 html.is-fullscreen .site-header,
 html.is-fullscreen .site-footer,
-html.is-fullscreen .mini-player {
+html.is-fullscreen .mini-player,
+html.is-fullscreen .sidebar-shell,
+html.is-fullscreen .mood-sidebar,
+html.is-fullscreen .mobile-tabs,
+html.is-fullscreen .player-alert,
+html.is-fullscreen .breadcrumbs,
+html.is-fullscreen main > :not(.track-col),
+html.is-fullscreen .track-col > :not([data-now-playing]) {
   display: none;
 }
 
@@ -819,7 +949,7 @@ html[data-fullscreen="true"] .stage {
 .stage-close {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   z-index: 3;
   display: none;
   align-items: center;
@@ -940,7 +1070,7 @@ html.is-fullscreen .stage-close {
 }
 
 .scrub-time:last-child {
-  text-align: right;
+  text-align: end;
 }
 
 /* ---------- Equalizer (transform only, still when paused) ---------- */
@@ -981,19 +1111,26 @@ html[data-playing="false"] .eq-bar {
 /* ---------- Mini-player (DESIGN §5: sticky 64px bar) ---------- */
 .mini-player {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset-inline: 0;
+  /* Stacked directly above the fixed mobile tab bar; the bar owns the safe area. */
+  bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
   z-index: 25;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s2);
-  min-height: 64px;
-  padding: 8px var(--s4) calc(8px + env(safe-area-inset-bottom));
+  min-height: var(--mini-player-h);
+  padding: 8px var(--s4);
   border-top: var(--border);
   background: var(--card);
   animation: mini-in 160ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  .mini-player {
+    bottom: 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
 }
 
 .mini-player[hidden] {
@@ -1059,7 +1196,7 @@ html[data-playing="false"] .eq-bar {
 
 .mini-note::before {
   content: '·';
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 .mini-controls {
@@ -1090,7 +1227,7 @@ html[data-playing="false"] .eq-bar {
 .mini-progress {
   position: absolute;
   top: -2px;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   height: 6px;
   border: 0;
@@ -1260,7 +1397,7 @@ html[data-playing="false"] .eq-bar {
 
 /* ---------- Provider ledger (/credits) ---------- */
 .provider-list {
-  padding-left: 0;
+  padding-inline-start: 0;
   list-style: none;
 }
 
@@ -1288,8 +1425,15 @@ html[data-playing="false"] .eq-bar {
 /* ---------- Footer ---------- */
 .site-footer {
   margin-top: var(--s7);
-  padding: var(--s5) 0 var(--s6);
+  /* Leave room for the fixed bottom stack so the legal text is never covered. */
+  padding: var(--s5) 0 calc(var(--s6) + var(--mini-player-h) + var(--tab-bar-h) + env(safe-area-inset-bottom));
   border-top: 2px solid var(--hairline);
+}
+
+@media (min-width: 1024px) {
+  .site-footer {
+    padding-bottom: calc(var(--s6) + var(--mini-player-h) + env(safe-area-inset-bottom));
+  }
 }
 
 .footer-inner {
@@ -1326,7 +1470,8 @@ html[data-playing="false"] .eq-bar {
   min-height: 44px;
 }
 
-.footer-legal {
+.footer-legal,
+.footer-legal-notice {
   color: var(--muted);
   font-size: var(--type-label);
   line-height: 1.5;
@@ -1360,7 +1505,7 @@ html[data-playing="false"] .eq-bar {
 .player-alert:not(:empty) {
   position: fixed;
   left: 50%;
-  bottom: calc(64px + env(safe-area-inset-bottom) + var(--s3));
+  bottom: calc(var(--mini-player-h) + var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s3));
   z-index: 40;
   transform: translateX(-50%);
   width: max-content;
@@ -1373,4 +1518,400 @@ html[data-playing="false"] .eq-bar {
   font-size: var(--type-meta);
   font-weight: 600;
   text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .player-alert:not(:empty) {
+    bottom: calc(var(--mini-player-h) + env(safe-area-inset-bottom) + var(--s3));
+  }
+}
+
+
+/* ---------- Breadcrumbs ---------- */
+.breadcrumbs {
+  margin-top: var(--s3);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+
+.breadcrumbs [aria-current="page"] {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.crumb-sep {
+  color: var(--muted);
+}
+
+/* ---------- Desktop page shell + persistent mood sidebar ---------- */
+.page-shell {
+  display: block;
+}
+
+.page-shell > .page-main {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.sidebar-shell {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .page-shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-areas: "sidebar main";
+    column-gap: var(--s6);
+    align-items: start;
+  }
+
+  .page-shell > .page-main {
+    grid-area: main;
+  }
+
+  .sidebar-shell {
+    grid-area: sidebar;
+    display: block;
+    min-width: 0;
+    padding-top: var(--s5);
+  }
+
+  /* The sidebar narrows the home main column; a single rail per row keeps
+     four/five sleeves readable instead of squeezing them to 57-75px. */
+  .page-shell .rail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-shell .rail-grid .rail-track {
+    min-width: 0;
+  }
+
+  .sidebar-all,
+  .sidebar-mood,
+  .sidebar-empty,
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    min-height: 44px;
+    padding: 0 var(--s3);
+    border-radius: var(--radius-pill);
+    font-size: var(--type-meta);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .sidebar-all {
+    border: var(--border);
+    background: var(--card);
+    font-weight: 700;
+  }
+
+  /* The mood-chip visual language now lives in the left navigation: rounded
+     pills with the mood pastel, English ALL-CAPS labels and natural-case
+     localized labels (the [lang] rule disables uppercase for non-English). */
+  .sidebar-mood {
+    border: var(--border);
+    background: var(--mood, var(--card));
+    color: var(--ink);
+    font-size: var(--type-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  [data-theme="dark"] .sidebar-mood {
+    border-color: var(--mood-disc, var(--ink));
+  }
+
+  .sidebar-mood .sidebar-count {
+    color: var(--muted);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* On the near-black dark tints --muted drops to 4.33:1 on sad; --ink clears
+     4.5:1 on all eight (the active pill below still inherits its own colour). */
+  [data-theme="dark"] .sidebar-mood .sidebar-count {
+    color: var(--ink);
+  }
+
+  .sidebar-list {
+    display: grid;
+    gap: var(--s1);
+    margin-top: var(--s2);
+  }
+
+  .sidebar-all[aria-current="page"],
+  .sidebar-link[aria-current="page"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .sidebar-mood[aria-current="page"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  [data-theme="dark"] .sidebar-mood[aria-current="page"] {
+    background: var(--mood-disc, var(--ink));
+    color: var(--sun-ink);
+  }
+
+  .sidebar-all[aria-current="page"] .sidebar-count,
+  .sidebar-mood[aria-current="page"] .sidebar-count {
+    color: inherit;
+  }
+
+  .sidebar-empty {
+    color: var(--muted);
+  }
+
+  .sidebar-links {
+    display: grid;
+    gap: var(--s1);
+    margin-top: var(--s4);
+    padding-top: var(--s3);
+    border-top: 2px solid var(--hairline);
+  }
+
+  .sidebar-count {
+    color: var(--muted);
+    font-size: var(--type-label);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------- Mobile fixed bottom tab bar ---------- */
+.mobile-tabs {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 24;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: var(--border);
+  background: var(--card);
+}
+
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 2px;
+  color: var(--muted);
+  font-size: var(--type-label);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.tab-item svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.tab-item[aria-current="page"] {
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+@media (min-width: 1024px) {
+  .mobile-tabs {
+    display: none;
+  }
+}
+
+/* ---------- Browse directory ---------- */
+.mood-directory {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+@media (min-width: 640px) {
+  .mood-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .mood-directory {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.mood-directory-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 96px;
+  padding: var(--s4);
+  border: 0;
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* Dark mood fills are near-black greys: the light mood edge keeps the
+   directory recognisable as moods (DESIGN §2), without an ink card outline. */
+[data-theme="dark"] .mood-directory-item {
+  border: 2px solid var(--mood-disc, var(--ink));
+}
+
+.mood-directory-empty {
+  color: var(--muted);
+}
+
+.mood-directory-name {
+  font-size: var(--type-heading);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mood-directory-count {
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+/* ---------- Settings ---------- */
+.settings .pill-btn {
+  margin-top: var(--s3);
+}
+
+
+/* ---------- Home hero launchpad ---------- */
+.home-hero {
+  padding-top: var(--s5);
+}
+
+.home-hero .page-head {
+  padding-top: 0;
+}
+
+.hero-play {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+  padding: var(--s4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--mood, var(--card)) 45%, var(--card));
+}
+
+.hero-art {
+  width: 100%;
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-title {
+  margin-top: 2px;
+  font-size: var(--type-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.hero-meta .chip {
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.hero-play-btn {
+  max-width: 100%;
+  margin-top: var(--s3);
+  white-space: normal;
+}
+
+@media (max-width: 420px) {
+  .hero-play {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    padding: var(--s3);
+  }
+
+  .hero-play .hero-art {
+    width: 120px;
+  }
+
+  .hero-play-btn {
+    width: 100%;
+    padding-inline: 12px;
+    line-height: 1.25;
+  }
+}
+
+@media (min-width: 640px) {
+  .hero-play {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: var(--s5);
+    padding: var(--s5);
+  }
+}
+
+/* ---------- RTL playback timeline (ADR-023) ---------- */
+/* The timeline is always left-to-right: the row, the range input and the
+   mini-player progress all grow in the same direction, and elapsed sits to the
+   left of total, regardless of the page's reading direction. */
+[dir="rtl"] .scrubber-row,
+[dir="rtl"] .scrubber,
+[dir="rtl"] .mini-progress {
+  direction: ltr;
+}
+
+/* Directional glyphs mirror under RTL so Previous/Next point outward and the
+   rail's "All mood" arrow follows the new reading direction. Play is
+   deliberately not mirrored. */
+[dir="rtl"] .flip-rtl,
+[dir="rtl"] .rail-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
 }

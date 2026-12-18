@@ -1,0 +1,14 @@
+---
+// Localized browse route.
+import BrowseView from '../../views/BrowseView.astro';
+import { NON_DEFAULT_LOCALES, localeFromPathname, type LocaleCode } from '../../../../shared/i18n/locales.ts';
+
+export function getStaticPaths() {
+  return NON_DEFAULT_LOCALES.map((def) => ({ params: { locale: def.pathPrefix } }));
+}
+
+const { locale: prefix } = Astro.params;
+const locale = localeFromPathname(`/${prefix}/`) as LocaleCode;
+---
+
+<BrowseView locale={locale} />

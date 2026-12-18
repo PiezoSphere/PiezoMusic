@@ -1,0 +1,64 @@
+---
+// Desktop persistent mood sidebar (>=1024). Counts come from the collection, so
+// adding a track updates the sidebar without editing this file. Only moods with
+// tracks are links, matching the rest of the navigation.
+import { getCollection } from 'astro:content';
+import { MOODS, type Mood } from '../../../shared/tracks.ts';
+import { DEFAULT_LOCALE, localizePath, stripLocale, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t, tp } from '../../../shared/i18n/format.ts';
+import { moodLabel } from '../../../shared/i18n/moods.ts';
+
+interface Props {
+  activeMood?: Mood | undefined;
+  activeHome?: boolean;
+  locale?: LocaleCode;
+}
+
+const { activeMood, activeHome = false, locale = DEFAULT_LOCALE } = Astro.props;
+const entries = await getCollection('tracks');
+const counts = new Map<Mood, number>();
+for (const entry of entries) {
+  const mood = entry.data.mood;
+  counts.set(mood, (counts.get(mood) ?? 0) + 1);
+}
+const total = entries.length;
+const pathname = stripLocale(Astro.url.pathname);
+const browseActive = pathname === '/browse/' || pathname.startsWith('/browse/');
+const settingsActive = pathname === '/settings/' || pathname.startsWith('/settings/');
+---
+
+<div class="sidebar-shell">
+  <nav class="mood-sidebar" aria-label={t(locale, 'nav.moodsAria')}>
+    <a class="sidebar-all" href={localizePath(locale, '/')} aria-current={activeHome ? 'page' : undefined}>
+      <span>{t(locale, 'nav.allMusic')}</span>
+      <span class="sidebar-count">{total} <span class="visually-hidden">{tp(locale, 'count.trackLabel', total)}</span></span>
+    </a>
+    <ul class="sidebar-list">
+      {
+        MOODS.map((mood) => {
+          const count = counts.get(mood) ?? 0;
+          const current = activeMood === mood ? 'page' : undefined;
+          return (
+            <li>
+              {count > 0 ? (
+                <a class:list={['sidebar-mood', `tint-${mood}`]} href={localizePath(locale, `/mood/${mood}/`)} aria-current={current}>
+                  <span>{moodLabel(locale, mood)}</span>
+                  <span class="sidebar-count">{count} <span class="visually-hidden">{tp(locale, 'count.trackLabel', count)}</span></span>
+                </a>
+              ) : (
+                <span class="sidebar-empty" aria-current={current}>
+                  <span>{moodLabel(locale, mood)}</span>
+                  <span class="sidebar-count">0 <span class="visually-hidden">{tp(locale, 'count.trackLabel', count)}</span></span>
+                </span>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </nav>
+  <nav class="sidebar-links" aria-label={t(locale, 'nav.siteLinksAria')}>
+    <a class="sidebar-link" href={localizePath(locale, '/browse/')} aria-current={browseActive ? 'page' : undefined}>{t(locale, 'nav.browse')}</a>
+    <a class="sidebar-link" href={localizePath(locale, '/settings/')} aria-current={settingsActive ? 'page' : undefined}>{t(locale, 'nav.settings')}</a>
+  </nav>
+</div>
