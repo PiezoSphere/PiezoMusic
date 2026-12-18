@@ -184,4 +184,15 @@ export const ru: Messages = {
   'bookmark.body': "Добавьте PiezoSphere Music на панель закладок браузера, чтобы возвращаться в один клик: нажмите {shortcut} и выберите «Панель закладок».",
   'bookmark.cta': "Понятно",
 
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "Установить приложение PiezoSphere Music",
+  'install.title': "Установить PiezoSphere Music",
+  'install.textAndroid': "Добавьте на главный экран для полноэкранного доступа и работы офлайн.",
+  'install.textIos': "Добавьте PiezoSphere Music на главный экран для полноэкранного доступа и работы офлайн.",
+  'install.step1': "Нажмите кнопку «Поделиться» на панели браузера.",
+  'install.step2': "Прокрутите вниз и выберите «Добавить на экран „Домой“».",
+  'install.step3': "Нажмите «Добавить» — PiezoSphere Music откроется как приложение.",
+  'install.installBtn': "Установить приложение",
+  'install.notNow': "Не сейчас",
+
 };

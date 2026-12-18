@@ -154,4 +154,15 @@ export const zhHans: Messages = {
   'bookmark.body': "将 PiezoSphere Music 保存到浏览器书签栏，下次一点即可打开：按 {shortcut}，然后选择“书签栏”。",
   'bookmark.cta': "知道了",
 
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "安装 PiezoSphere Music 应用",
+  'install.title': "安装 PiezoSphere Music",
+  'install.textAndroid': "将其添加到主屏幕，获得全屏、可离线使用的访问体验。",
+  'install.textIos': "将 PiezoSphere Music 添加到主屏幕，获得全屏、可离线使用的访问体验。",
+  'install.step1': "轻点浏览器工具栏中的“分享”按钮。",
+  'install.step2': "向下滚动并选择“添加到主屏幕”。",
+  'install.step3': "轻点“添加”——PiezoSphere Music 会像应用一样打开。",
+  'install.installBtn': "安装应用",
+  'install.notNow': "暂不",
+
 };

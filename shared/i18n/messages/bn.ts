@@ -162,4 +162,15 @@ export const bn: Messages = {
   'bookmark.body': "PiezoSphere Music আপনার ব্রাউজারের বুকমার্ক বারে সেভ করুন যেন পরের বার এক ক্লিকেই ফিরে আসতে পারেন: {shortcut} চাপুন এবং Bookmarks bar বেছে নিন।",
   'bookmark.cta': "বুঝেছি",
 
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "PiezoSphere Music অ্যাপ ইনস্টল করুন",
+  'install.title': "PiezoSphere Music ইনস্টল করুন",
+  'install.textAndroid': "পূর্ণ পর্দা ও অফলাইন-প্রস্তুত ব্যবহারের জন্য হোম স্ক্রিনে যোগ করুন।",
+  'install.textIos': "পূর্ণ পর্দা ও অফলাইন-প্রস্তুত ব্যবহারের জন্য PiezoSphere Music হোম স্ক্রিনে যোগ করুন।",
+  'install.step1': "ব্রাউজার টুলবারে Share বোতামে চাপ দিন।",
+  'install.step2': "নিচে স্ক্রল করে Add to Home Screen বেছে নিন।",
+  'install.step3': "Add চাপুন — PiezoSphere Music অ্যাপের মতো খুলবে।",
+  'install.installBtn': "অ্যাপ ইনস্টল করুন",
+  'install.notNow': "এখন নয়",
+
 };

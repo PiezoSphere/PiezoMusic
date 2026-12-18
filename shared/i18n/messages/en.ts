@@ -194,6 +194,17 @@ export const en = {
   'bookmark.title': "Keep us on your bookmarks bar",
   'bookmark.body': "Save PiezoSphere Music to your bookmarks bar so it's one click away: press {shortcut} and choose Bookmarks bar.",
   'bookmark.cta': "Got it",
+
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "Install PiezoSphere Music app",
+  'install.title': "Install PiezoSphere Music",
+  'install.textAndroid': "Add it to your home screen for full-screen, offline-ready access.",
+  'install.textIos': "Add PiezoSphere Music to your home screen for full-screen, offline-ready access.",
+  'install.step1': "Tap the Share button in your browser toolbar.",
+  'install.step2': "Scroll down and choose Add to Home Screen.",
+  'install.step3': "Tap Add — PiezoSphere Music opens like an app.",
+  'install.installBtn': "Install app",
+  'install.notNow': "Not now",
 } as const;
 
 export type MessageKey = keyof typeof en;

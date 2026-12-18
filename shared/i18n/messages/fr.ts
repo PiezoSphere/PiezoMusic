@@ -172,4 +172,15 @@ export const fr: Messages = {
   'bookmark.body': "Enregistrez PiezoSphere Music dans la barre de favoris de votre navigateur pour revenir en un clic : appuyez sur {shortcut} puis choisissez Barre de favoris.",
   'bookmark.cta': "Compris",
 
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "Installer l’application PiezoSphere Music",
+  'install.title': "Installer PiezoSphere Music",
+  'install.textAndroid': "Ajoutez-la à votre écran d’accueil pour un accès plein écran et prêt hors connexion.",
+  'install.textIos': "Ajoutez PiezoSphere Music à votre écran d’accueil pour un accès plein écran et prêt hors connexion.",
+  'install.step1': "Touchez le bouton Partager dans la barre d’outils du navigateur.",
+  'install.step2': "Faites défiler vers le bas et choisissez Ajouter à l’écran d’accueil.",
+  'install.step3': "Touchez Ajouter — PiezoSphere Music s’ouvre comme une application.",
+  'install.installBtn': "Installer l’application",
+  'install.notNow': "Pas maintenant",
+
 };

@@ -1,0 +1,44 @@
+---
+// Mobile PWA install prompt. Android receives the native beforeinstallprompt
+// flow; iOS gets the Share -> Add to Home Screen steps. Hidden by default so a
+// desktop or already-installed launch never shows it.
+import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
+import { t } from '../../../shared/i18n/format.ts';
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+---
+
+<aside
+  class="install-prompt"
+  data-install-prompt
+  role="region"
+  aria-label={t(locale, 'install.regionLabel')}
+  data-install-text-android={t(locale, 'install.textAndroid')}
+  data-install-text-ios={t(locale, 'install.textIos')}
+  hidden
+>
+  <span class="install-prompt-icon" aria-hidden="true">
+    <img src="/icons/icon-192.png" width="40" height="40" alt="" decoding="async" />
+  </span>
+  <div class="install-prompt-copy">
+    <p class="install-prompt-title">{t(locale, 'install.title')}</p>
+    <p class="install-prompt-text" data-install-text>{t(locale, 'install.textAndroid')}</p>
+    <ol class="install-prompt-steps" data-install-steps hidden>
+      <li>{t(locale, 'install.step1')}</li>
+      <li>{t(locale, 'install.step2')}</li>
+      <li>{t(locale, 'install.step3')}</li>
+    </ol>
+  </div>
+  <div class="install-prompt-actions">
+    <button class="pill-btn quiet" type="button" data-install-dismiss>
+      {t(locale, 'install.notNow')}
+    </button>
+    <button class="pill-btn sun quiet" type="button" data-install-accept>
+      {t(locale, 'install.installBtn')}
+    </button>
+  </div>
+</aside>

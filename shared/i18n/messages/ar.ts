@@ -197,4 +197,15 @@ export const ar: Messages = {
   'bookmark.body': "احفظ PiezoSphere Music في شريط الإشارات المرجعية في متصفحك لتعود بنقرة واحدة: اضغط {shortcut} ثم اختر شريط الإشارات المرجعية.",
   'bookmark.cta': "حسنًا",
 
+  // ---- Install prompt ------------------------------------------------------
+  'install.regionLabel': "تثبيت تطبيق PiezoSphere Music",
+  'install.title': "ثبّت PiezoSphere Music",
+  'install.textAndroid': "أضِفه إلى شاشتك الرئيسية للوصول بملء الشاشة وجاهزًا دون اتصال.",
+  'install.textIos': "أضِف PiezoSphere Music إلى شاشتك الرئيسية للوصول بملء الشاشة وجاهزًا دون اتصال.",
+  'install.step1': "اضغط زر المشاركة في شريط أدوات المتصفح.",
+  'install.step2': "مرِّر لأسفل واختر «إضافة إلى الشاشة الرئيسية».",
+  'install.step3': "اضغط «إضافة» — يفتح PiezoSphere Music مثل تطبيق.",
+  'install.installBtn': "تثبيت التطبيق",
+  'install.notNow': "ليس الآن",
+
 };

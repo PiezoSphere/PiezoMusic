@@ -39,6 +39,8 @@ function schedulePrompt(): void {
   timer = window.setTimeout(() => {
     const current = promptElement();
     if (!current || readPm().bookmarkDismissed) return;
+    // On mobile the install prompt owns the first nudge; let it land alone.
+    if (document.documentElement.dataset.activePrompt === 'install') return;
     markSeen();
     current.hidden = false;
   }, SHOW_DELAY_MS);

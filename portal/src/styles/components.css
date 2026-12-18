@@ -1494,6 +1494,98 @@ html[data-playing="false"] .eq-bar {
   line-height: 1.5;
 }
 
+/* ---------- Mobile install prompt ---------- */
+.install-prompt {
+  position: fixed;
+  inset-inline: var(--s3);
+  bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s3));
+  z-index: 46;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s2) var(--s3);
+  width: auto;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: var(--s3);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  animation: bookmark-in 180ms ease-out;
+}
+
+.install-prompt[hidden] {
+  display: none;
+}
+
+body:has(.mini-player:not([hidden])) .install-prompt {
+  bottom: calc(var(--mini-player-h) + var(--tab-bar-h) + env(safe-area-inset-bottom) + var(--s3));
+}
+
+@media (min-width: 900px) {
+  .install-prompt {
+    display: none !important;
+  }
+}
+
+.install-prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.install-prompt-icon img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: var(--border);
+  border-radius: 11px;
+  background: var(--sun);
+}
+
+.install-prompt-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.install-prompt-title {
+  font-size: var(--type-body);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.install-prompt-text {
+  color: var(--muted);
+  font-size: var(--type-meta);
+  line-height: 1.45;
+}
+
+.install-prompt-steps[hidden] {
+  display: none;
+}
+
+.install-prompt-steps {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  list-style: decimal;
+  font-size: var(--type-meta);
+  line-height: 1.45;
+}
+
+.install-prompt-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
 /* ---------- Bookmark prompt ---------- */
 .bookmark-prompt {
   position: fixed;
@@ -1600,7 +1692,8 @@ body:has(.mini-player:not([hidden])) .bookmark-prompt {
   }
 
   .mini-player,
-  .bookmark-prompt {
+  .bookmark-prompt,
+  .install-prompt {
     animation: none;
   }
 }

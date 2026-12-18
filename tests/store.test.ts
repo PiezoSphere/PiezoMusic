@@ -47,6 +47,13 @@ describe('the pm record', () => {
     }
   });
 
+  it('carries the install prompt snooze timestamp, and only as a finite number', () => {
+    expect(parsePm('{"v":1,"installDismissedAt":1234}')).toEqual({ v: 1, installDismissedAt: 1234 });
+    for (const raw of ['{"v":1,"installDismissedAt":"1234"}', '{"v":1,"installDismissedAt":null}']) {
+      expect(parsePm(raw), raw).toEqual({ v: 1 });
+    }
+  });
+
   it('survives corrupt or hostile input', () => {
     for (const raw of [null, '', 'not json', '[]', '"dark"', 'null', '42', '{"v":1,"theme":{}}']) {
       expect(parsePm(raw), String(raw)).toEqual({ v: 1 });
