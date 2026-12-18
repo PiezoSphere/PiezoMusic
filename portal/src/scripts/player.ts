@@ -150,7 +150,7 @@ function updateMediaSession(current: PlayerState): void {
       const artworkType = current.cover.split('?')[0]?.endsWith('.webp') ? 'image/webp' : 'image/svg+xml';
       navigator.mediaSession.metadata = new MediaMetadata({
         title: current.title,
-        artist: 'PochiMusic',
+        artist: 'PiezoSphere Music',
         album: moodLabel(current.mood),
         artwork: current.cover ? [{ src: current.cover, sizes: '400x400', type: artworkType }] : [],
       });

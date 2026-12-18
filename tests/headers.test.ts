@@ -124,9 +124,9 @@ describe('the CSP with analytics on', () => {
 
 describe('media-src and the audio origin', () => {
   it('names the origin of PUBLIC_AUDIO_ORIGIN, without the path prefix', () => {
-    const origin = audioOriginFromEnv('https://audio.pochimusic.com/audio');
-    expect(origin).toBe('https://audio.pochimusic.com');
-    expect(directives(csp({ audioOrigin: origin }))['media-src']).toBe("'self' https://audio.pochimusic.com");
+    const origin = audioOriginFromEnv('https://audio.piezosphere.com/audio');
+    expect(origin).toBe('https://audio.piezosphere.com');
+    expect(directives(csp({ audioOrigin: origin }))['media-src']).toBe("'self' https://audio.piezosphere.com");
   });
 
   it('falls back to the loopback origin a build without the variable uses', () => {

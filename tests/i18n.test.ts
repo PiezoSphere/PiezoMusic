@@ -38,7 +38,7 @@ import {
 
 const LOCALE_CODES = LOCALES.map((locale) => locale.code);
 const EN_KEYS = Object.keys(en) as MessageKey[];
-const ORIGIN = 'https://pochimusic.example.test';
+const ORIGIN = 'https://piezosphere.example.test';
 
 function placeholders(value: MessageValue): Set<string> {
   const strings = typeof value === 'string' ? [value] : Object.values(value).filter((s): s is string => typeof s === 'string');
@@ -268,14 +268,14 @@ describe('dictionaries', () => {
     expect(en['base.skip']).toBe('Skip to content');
     expect(en['base.footer.tagline']).toBe('Free music to put on. No account, no download, no autoplay.');
     expect(en['base.footer.legal']).toBe(
-      '© {year} PochiMusic. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.',
+      '© {year} PiezoSphere Music. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.',
     );
     expect(en['nav.allMusic']).toBe('All music');
     expect(en['nav.browse']).toBe('Browse');
     expect(en['nav.settings']).toBe('Settings');
     expect(en['tabs.home']).toBe('Home');
     expect(en['tabs.search']).toBe('Search');
-    expect(en['home.metaTitle']).toBe('PochiMusic — free music by mood');
+    expect(en['home.metaTitle']).toBe('PiezoSphere Music — free music by mood');
     expect(en['home.title']).toBe('Music to put on.');
     expect(en['home.lede']).toBe(
       'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
@@ -470,7 +470,7 @@ describe('localized SEO helpers', () => {
     const site = websiteSchema({ origin: ORIGIN, description: 'd' });
     expect(site.url).toBe(`${ORIGIN}/`);
     expect(site.inLanguage).toBe('en');
-    expect(site.name).toBe('PochiMusic');
+    expect(site.name).toBe('PiezoSphere Music');
     expect((site.potentialAction as Record<string, unknown>).target).toEqual({
       '@type': 'EntryPoint',
       urlTemplate: `${ORIGIN}/?q={search_term_string}`,
@@ -479,8 +479,8 @@ describe('localized SEO helpers', () => {
   });
 
   it('localizes the website schema and its SearchAction target', () => {
-    const site = websiteSchema({ origin: ORIGIN, description: 'وصف', name: 'PochiMusic', locale: 'ar' });
-    expect(site.name).toBe('PochiMusic');
+    const site = websiteSchema({ origin: ORIGIN, description: 'وصف', name: 'PiezoSphere Music', locale: 'ar' });
+    expect(site.name).toBe('PiezoSphere Music');
     expect(site.url).toBe(`${ORIGIN}/ar/`);
     expect(site.inLanguage).toBe('ar');
     expect(site.description).toBe('وصف');
@@ -525,7 +525,7 @@ describe('localized SEO helpers', () => {
   it('localizes standalone breadcrumb helpers with optional labels', () => {
     const moodCrumb = moodBreadcrumbSchema({ origin: ORIGIN, mood: 'chill', locale: 'es' });
     const items = moodCrumb.itemListElement as Record<string, unknown>[];
-    expect(items.map((item) => item.name)).toEqual(['PochiMusic', 'Chill']);
+    expect(items.map((item) => item.name)).toEqual(['PiezoSphere Music', 'Chill']);
     expect(items.map((item) => item.item)).toEqual([`${ORIGIN}/es/`, `${ORIGIN}/es/mood/chill/`]);
     const localized = breadcrumbSchema({
       origin: ORIGIN,

@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const es: Messages = {
   'base.skip': 'Saltar al contenido',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'La portada de PochiMusic: un disco sobre una tarjeta del color del estado de ánimo',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'La portada de PiezoSphere Music: un disco sobre una tarjeta del color del estado de ánimo',
   'base.footer.tagline': 'Música gratis para poner. Sin cuenta, sin descargas, sin reproducción automática.',
   'base.footer.linksAria': 'Pie de página',
   'base.footer.legal':
-    '© {year} PochiMusic. Las pistas están compuestas por inteligencia artificial salvo que una página diga lo contrario. Las preferencias de reproducción se quedan en este dispositivo.',
+    '© {year} PiezoSphere Music. Las pistas están compuestas por inteligencia artificial salvo que una página diga lo contrario. Las preferencias de reproducción se quedan en este dispositivo.',
 
   'theme.toDark': 'Cambiar a tema oscuro',
   'theme.toLight': 'Cambiar a tema claro',
@@ -47,7 +47,7 @@ export const es: Messages = {
   'link.takedown': 'Retirada',
   'legal.englishOnlyNotice': 'Las páginas legales, de créditos y de retirada solo están disponibles en inglés.',
 
-  'home.metaTitle': 'PochiMusic — música gratis por estado de ánimo',
+  'home.metaTitle': 'PiezoSphere Music — música gratis por estado de ánimo',
   'home.metaDescription': {
     one: '{count} pista gratis para poner según tu estado de ánimo. Sin cuenta, sin descargas, sin reproducción automática: toca una portada y suena.',
     many:
@@ -82,13 +82,13 @@ export const es: Messages = {
   'search.firstOfTotal': 'primeras {shown} de {total} canciones',
   'search.tagged': 'etiqueta: {value}',
 
-  'browse.metaTitle': 'Explorar estados de ánimo — PochiMusic',
+  'browse.metaTitle': 'Explorar estados de ánimo — PiezoSphere Music',
   'browse.metaDescription': {
-    one: 'Los ocho estados de ánimo de PochiMusic con sus recuentos de pistas. {count} pista gratis para explorar según tu ánimo.',
+    one: 'Los ocho estados de ánimo de PiezoSphere Music con sus recuentos de pistas. {count} pista gratis para explorar según tu ánimo.',
     many:
-      'Los ocho estados de ánimo de PochiMusic con sus recuentos de pistas. {count} pistas gratis para explorar según tu ánimo.',
+      'Los ocho estados de ánimo de PiezoSphere Music con sus recuentos de pistas. {count} pistas gratis para explorar según tu ánimo.',
     other:
-      'Los ocho estados de ánimo de PochiMusic con sus recuentos de pistas. {count} pistas gratis para explorar según tu ánimo.',
+      'Los ocho estados de ánimo de PiezoSphere Music con sus recuentos de pistas. {count} pistas gratis para explorar según tu ánimo.',
   },
   'browse.eyebrow': 'Los ocho estados de ánimo',
   'browse.title': 'Explorar',
@@ -96,7 +96,7 @@ export const es: Messages = {
 
   'mood.chip.aria': 'Estado de ánimo {mood}',
   'mood.eyebrow': 'Estado de ánimo',
-  'mood.metaTitle': 'Música {mood} — PochiMusic',
+  'mood.metaTitle': 'Música {mood} — PiezoSphere Music',
   'mood.metaDescription.empty': 'Aún no hay pistas {mood}. Explora los estados de ánimo con canciones o toda la música.',
   'mood.metaDescription.tracks': {
     one: '{count} pista {mood} gratis. Toca una portada y suena en esta página.',
@@ -114,7 +114,7 @@ export const es: Messages = {
   'mood.empty.body': 'Las canciones aparecerán aquí a medida que crezca el catálogo. Elige un estado de ánimo con canciones o explora toda la música.',
   'mood.empty.try': 'Probar {mood}',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription': '{title}, una pista {mood} de {duration} segundos. Gratis para reproducir, sin cuenta, sin reproducción automática.',
   'track.imageAlt': 'La portada de {title}: un disco sobre una tarjeta {mood}',
   'track.hint': '{kind}, en {language}.',
@@ -147,8 +147,8 @@ export const es: Messages = {
   'ad.label': 'Anuncio',
   'ad.reserved': 'Espacio reservado para publicidad',
 
-  'settings.metaTitle': 'Ajustes — PochiMusic',
-  'settings.metaDescription': 'Ajustes de PochiMusic: tema claro u oscuro, guardado solo en este dispositivo. Sin cuenta.',
+  'settings.metaTitle': 'Ajustes — PiezoSphere Music',
+  'settings.metaDescription': 'Ajustes de PiezoSphere Music: tema claro u oscuro, guardado solo en este dispositivo. Sin cuenta.',
   'settings.eyebrow': 'En este dispositivo',
   'settings.title': 'Ajustes',
   'settings.lede': 'Una página corta porque hay muy poco que configurar. Nada de esto necesita una cuenta.',
@@ -158,8 +158,8 @@ export const es: Messages = {
   'settings.preferences.body': 'Tu preferencia de tema se guarda solo en este dispositivo, en este navegador. No hay cuenta ni perfil.',
   'settings.more.heading': 'Más',
 
-  'notFound.metaTitle': 'Página no encontrada — PochiMusic',
-  'notFound.metaDescription': 'Esa página no está aquí. Todo lo que tiene PochiMusic está en la página de inicio.',
+  'notFound.metaTitle': 'Página no encontrada — PiezoSphere Music',
+  'notFound.metaDescription': 'Esa página no está aquí. Todo lo que tiene PiezoSphere Music está en la página de inicio.',
   'notFound.eyebrow': 'No encontrada',
   'notFound.title': 'Esa página no está aquí.',
   'notFound.body': 'Puede que el enlace esté desactualizado o que el estado de ánimo esté vacío. Todo lo que tenemos está en la página de inicio.',

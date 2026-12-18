@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const hi: Messages = {
   'base.skip': 'सामग्री पर जाएं',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'PochiMusic का स्लीव: मूड रंग के कार्ड पर एक रिकॉर्ड',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'PiezoSphere Music का स्लीव: मूड रंग के कार्ड पर एक रिकॉर्ड',
   'base.footer.tagline': 'चलाने के लिए मुफ़्त संगीत। कोई खाता नहीं, कोई डाउनलोड नहीं, कोई ऑटोप्ले नहीं।',
   'base.footer.linksAria': 'फ़ुटर',
   'base.footer.legal':
-    '© {year} PochiMusic। जब तक किसी पेज पर अलग न कहा जाए, ट्रैक AI से बने हैं। प्लेबैक प्राथमिकताएं इसी डिवाइस पर रहती हैं।',
+    '© {year} PiezoSphere Music। जब तक किसी पेज पर अलग न कहा जाए, ट्रैक AI से बने हैं। प्लेबैक प्राथमिकताएं इसी डिवाइस पर रहती हैं।',
 
   'theme.toDark': 'गहरे थीम पर जाएं',
   'theme.toLight': 'हल्के थीम पर जाएं',
@@ -47,7 +47,7 @@ export const hi: Messages = {
   'link.takedown': 'टेकडाउन',
   'legal.englishOnlyNotice': 'कानूनी, श्रेय और टेकडाउन पेज केवल अंग्रेज़ी में उपलब्ध हैं।',
 
-  'home.metaTitle': 'PochiMusic — मूड के अनुसार मुफ़्त संगीत',
+  'home.metaTitle': 'PiezoSphere Music — मूड के अनुसार मुफ़्त संगीत',
   'home.metaDescription': {
     one: '{count} मुफ़्त ट्रैक, मूड के अनुसार चलाने के लिए। कोई खाता नहीं, कोई डाउनलोड नहीं, कोई ऑटोप्ले नहीं: स्लीव पर टैप करें और यह चल पड़ेगा।',
     other:
@@ -80,11 +80,11 @@ export const hi: Messages = {
   'search.firstOfTotal': 'पहले {shown} गाने, कुल {total} गानों में से',
   'search.tagged': 'टैग: {value}',
 
-  'browse.metaTitle': 'मूड ब्राउज़ करें — PochiMusic',
+  'browse.metaTitle': 'मूड ब्राउज़ करें — PiezoSphere Music',
   'browse.metaDescription': {
-    one: 'PochiMusic के आठों मूड और उनकी ट्रैक गिनती। भावना से ब्राउज़ करने के लिए {count} मुफ़्त ट्रैक।',
+    one: 'PiezoSphere Music के आठों मूड और उनकी ट्रैक गिनती। भावना से ब्राउज़ करने के लिए {count} मुफ़्त ट्रैक।',
     other:
-      'PochiMusic के आठों मूड और उनकी ट्रैक गिनती। भावना से ब्राउज़ करने के लिए {count} मुफ़्त ट्रैक।',
+      'PiezoSphere Music के आठों मूड और उनकी ट्रैक गिनती। भावना से ब्राउज़ करने के लिए {count} मुफ़्त ट्रैक।',
   },
   'browse.eyebrow': 'आठों मूड',
   'browse.title': 'ब्राउज़',
@@ -92,7 +92,7 @@ export const hi: Messages = {
 
   'mood.chip.aria': '{mood} मूड',
   'mood.eyebrow': 'मूड',
-  'mood.metaTitle': '{mood} संगीत — PochiMusic',
+  'mood.metaTitle': '{mood} संगीत — PiezoSphere Music',
   'mood.metaDescription.empty': 'अभी {mood} ट्रैक नहीं हैं। उन मूड्स को ब्राउज़ करें जिनमें गाने हैं, या सभी संगीत देखें।',
   'mood.metaDescription.tracks': {
     one: '{count} मुफ़्त {mood} ट्रैक। स्लीव पर टैप करें और यह इसी पेज पर चलेगा।',
@@ -108,7 +108,7 @@ export const hi: Messages = {
   'mood.empty.body': 'कैटलॉग बढ़ने के साथ गाने यहां आएंगे। कोई ऐसा मूड चुनें जिसमें गाने हों, या सभी संगीत ब्राउज़ करें।',
   'mood.empty.try': '{mood} आज़माएं',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription': '{title}, {duration} सेकंड का {mood} ट्रैक। मुफ़्त चलाएं, कोई खाता नहीं, कोई ऑटोप्ले नहीं।',
   'track.imageAlt': '{title} का स्लीव: {mood} कार्ड पर एक रिकॉर्ड',
   'track.hint': '{kind}, {language} में।',
@@ -141,8 +141,8 @@ export const hi: Messages = {
   'ad.label': 'विज्ञापन',
   'ad.reserved': 'विज्ञापन के लिए आरक्षित जगह',
 
-  'settings.metaTitle': 'सेटिंग्स — PochiMusic',
-  'settings.metaDescription': 'PochiMusic सेटिंग्स: हल्का या गहरा थीम, केवल इसी डिवाइस पर सहेजा गया। कोई खाता नहीं।',
+  'settings.metaTitle': 'सेटिंग्स — PiezoSphere Music',
+  'settings.metaDescription': 'PiezoSphere Music सेटिंग्स: हल्का या गहरा थीम, केवल इसी डिवाइस पर सहेजा गया। कोई खाता नहीं।',
   'settings.eyebrow': 'इस डिवाइस पर',
   'settings.title': 'सेटिंग्स',
   'settings.lede': 'पेज छोटा है क्योंकि सेट करने को बहुत कम है। यहां किसी चीज़ के लिए खाता नहीं चाहिए।',
@@ -152,8 +152,8 @@ export const hi: Messages = {
   'settings.preferences.body': 'आपकी थीम प्राथमिकता केवल इसी डिवाइस के इसी ब्राउज़र में सहेजी जाती है। कोई खाता नहीं और कोई प्रोफ़ाइल नहीं।',
   'settings.more.heading': 'अधिक',
 
-  'notFound.metaTitle': 'पेज नहीं मिला — PochiMusic',
-  'notFound.metaDescription': 'यह पेज यहां नहीं है। PochiMusic का सब कुछ होम पेज पर है।',
+  'notFound.metaTitle': 'पेज नहीं मिला — PiezoSphere Music',
+  'notFound.metaDescription': 'यह पेज यहां नहीं है। PiezoSphere Music का सब कुछ होम पेज पर है।',
   'notFound.eyebrow': 'नहीं मिला',
   'notFound.title': 'यह पेज यहां नहीं है।',
   'notFound.body': 'लिंक पुराना हो सकता है, या मूड खाली हो सकता है। हमारे पास जो कुछ है, वह सब होम पेज पर है।',

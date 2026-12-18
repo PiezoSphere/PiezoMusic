@@ -47,10 +47,27 @@
 }
 
 .brand-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
+  line-height: 1.02;
+}
+
+.brand-word {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.brand-sub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .header-actions {

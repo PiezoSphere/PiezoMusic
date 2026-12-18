@@ -23,7 +23,7 @@ interface CardProps {
 export async function getStaticPaths() {
   const entries = await getCollection('tracks');
   return [
-    { params: { name: 'site' }, props: { seed: 'pochimusic' } satisfies CardProps },
+    { params: { name: 'site' }, props: { seed: 'piezosphere' } satisfies CardProps },
     ...MOODS.map((mood) => ({ params: { name: `mood-${mood}` }, props: { mood, seed: `mood:${mood}` } satisfies CardProps })),
     ...entries.map((entry) => ({
       params: { name: `track-${entry.id}` },

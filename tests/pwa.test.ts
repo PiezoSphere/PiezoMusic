@@ -54,8 +54,8 @@ describe('web app manifest', () => {
     const manifest = readManifest(PUBLIC);
     expect(manifest).toMatchObject({
       id: '/',
-      name: 'PochiMusic',
-      short_name: 'PochiMusic',
+      name: 'PiezoSphere Music',
+      short_name: 'PiezoSphere Music',
       lang: 'en',
       start_url: '/',
       scope: '/',
@@ -120,7 +120,7 @@ describe('service worker source', () => {
 
   it('keeps a valid-JS build placeholder for the cache version and precaches every locale home shell', () => {
     expect(source).toContain(`const CACHE_VERSION = '${CACHE_VERSION_PLACEHOLDER}';`);
-    expect(source).toContain('pochi-shell-');
+    expect(source).toContain('piezosphere-shell-');
     expect(source).toContain("['zh', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur']");
     expect(source).toContain('LOCALE_PREFIXES.map((prefix) => `/${prefix}/`)');
     for (const url of [
@@ -378,7 +378,7 @@ describe('built PWA tree', () => {
       expect(html, page).toContain('<link rel="manifest" href="/manifest.webmanifest"');
       expect(html, page).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"');
       expect(html, page).toContain('name="apple-mobile-web-app-capable" content="yes"');
-      expect(html, page).toMatch(/<meta name="application-name" content="PochiMusic"/);
+      expect(html, page).toMatch(/<meta name="application-name" content="PiezoSphere Music"/);
     }
 
     // The registration lives in an emitted same-origin module chunk, never inline.

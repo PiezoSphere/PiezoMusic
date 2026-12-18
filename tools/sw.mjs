@@ -5,7 +5,7 @@
 // so it can be linted/parsed and copied by Astro; postbuild runs this tool to
 // replace that placeholder with a hash of the built tree (excluding sw.js,
 // _headers and e2e audio stand-ins). A new deploy therefore gets a new
-// `pochi-shell-v<hash>` cache, and activate prunes every older shell cache.
+// `piezosphere-shell-v<hash>` cache, and activate prunes every older shell cache.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';

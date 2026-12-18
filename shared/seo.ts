@@ -14,7 +14,7 @@ import type { Mood } from './tracks.ts';
 import { MOODS } from './tracks.ts';
 import { DEFAULT_LOCALE, NON_DEFAULT_LOCALES, getLocale, localizePath, type LocaleCode } from './i18n/locales.ts';
 
-export const SITE_NAME = 'PochiMusic';
+export const SITE_NAME = 'PiezoSphere Music';
 
 /** The Open Graph card size, in `og:image:width`/`height` and in the renderer
  *  (shared/og-image.ts). Kept here so a page can advertise the size without
@@ -30,7 +30,7 @@ export const SITE_LANGUAGE = 'en';
  *  page summary ("third-party notices for…") is not an organisation's
  *  description, and JSON-LD on the trust page is the Organization node. */
 export const SITE_DESCRIPTION =
-  'PochiMusic is a free, no-login music site: AI-composed instrumental tracks to put on by mood, with no autoplay and no third-party player before the first tap.';
+  'PiezoSphere Music is a free, no-login music site: AI-composed instrumental tracks to put on by mood, with no autoplay and no third-party player before the first tap.';
 
 /** Joins an origin and a root-relative path without doubling the slash. */
 export function absoluteUrl(origin: string, path: string): string {

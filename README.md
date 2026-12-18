@@ -1,4 +1,4 @@
-# PochiMusic
+# PiezoSphere Music
 
 A free, no-login, mobile-first music portal: mood rails, sleeve cards, one
 persistent player, and a top-10 static localization (464 pre-rendered pages:
@@ -63,7 +63,7 @@ the build if it does not.
 `postbuild` runs `tools/config.mjs` (resolved analytics/contact config and
 warnings), `tools/headers.mjs` (writes `portal/dist/_headers` for the build
 inputs), and `tools/sw.mjs` (replaces the service-worker cache placeholder with a
-hash of the built tree so each deploy gets a fresh `pochi-shell-*` cache).
+hash of the built tree so each deploy gets a fresh `piezosphere-shell-*` cache).
 
 ## What ships
 
@@ -109,7 +109,7 @@ hash of the built tree so each deploy gets a fresh `pochi-shell-*` cache).
   stale-while-revalidate, and cache writes are best-effort so a quota error never
   hides a fresh 200. `/audio/*` (Range/streaming), `/queue.json`, `/search.json`,
   `/sw.js`, non-GET and cross-origin requests are bypassed/never cached. The
-  cache version is stamped at postbuild and old `pochi-shell-*` caches are pruned
+  cache version is stamped at postbuild and old `piezosphere-shell-*` caches are pruned
   on activate.
 - **Trust, privacy and analytics**: privacy copy matches the build — analytics
   is off unless `PUBLIC_GA_ID` is a real GA4 id, and when on it injects gtag.js
@@ -139,7 +139,7 @@ hash of the built tree so each deploy gets a fresh `pochi-shell-*` cache).
 | --- | --- | --- |
 | `PUBLIC_SITE_ORIGIN` | `http://localhost:4321` | `site` in `portal/astro.config.mjs`, canonical/OG URLs, sitemap, JSON-LD |
 | `PUBLIC_AUDIO_ORIGIN` | `http://localhost:4321/audio` | mp3 URLs on pages and CSP `media-src` origin (production: the R2 origin, optionally with `/audio` path) |
-| `PUBLIC_CONTACT_EMAIL` | `hello@pochimusic.example` (placeholder) | address on `/takedown`, `/privacy`, `/credits`; non-deploy builds warn while placeholder, deploy guard fails |
+| `PUBLIC_CONTACT_EMAIL` | `hello@piezosphere.example` (placeholder) | address on `/takedown`, `/privacy`, `/credits`; non-deploy builds warn while placeholder, deploy guard fails |
 | `PUBLIC_GA_ID` | unset (analytics off) | GA4 measurement id (`G-…`); unset/malformed emits no script and no third-party CSP allowance |
 | `PUBLIC_AD_SLOT` | `placeholder` | `placeholder` renders the reserved ad box markup only (no request); `on` is the future network-slot switch; `off` renders nothing |
 

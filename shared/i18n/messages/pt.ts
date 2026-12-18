@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const pt: Messages = {
   'base.skip': 'Pular para o conteúdo',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'A capa da PochiMusic: um disco sobre um cartão da cor do humor',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'A capa da PiezoSphere Music: um disco sobre um cartão da cor do humor',
   'base.footer.tagline': 'Música grátis para tocar. Sem conta, sem download, sem reprodução automática.',
   'base.footer.linksAria': 'Rodapé',
   'base.footer.legal':
-    '© {year} PochiMusic. As faixas são compostas por inteligência artificial a menos que uma página diga o contrário. As preferências de reprodução ficam neste dispositivo.',
+    '© {year} PiezoSphere Music. As faixas são compostas por inteligência artificial a menos que uma página diga o contrário. As preferências de reprodução ficam neste dispositivo.',
 
   'theme.toDark': 'Mudar para tema escuro',
   'theme.toLight': 'Mudar para tema claro',
@@ -47,7 +47,7 @@ export const pt: Messages = {
   'link.takedown': 'Remoção',
   'legal.englishOnlyNotice': 'As páginas legais, de créditos e de remoção estão disponíveis apenas em inglês.',
 
-  'home.metaTitle': 'PochiMusic — música grátis por humor',
+  'home.metaTitle': 'PiezoSphere Music — música grátis por humor',
   'home.metaDescription': {
     one: '{count} faixa grátis para tocar conforme o seu humor. Sem conta, sem download, sem reprodução automática: toque numa capa e ela toca.',
     many: '{count} faixas grátis para tocar conforme o seu humor. Sem conta, sem download, sem reprodução automática: toque numa capa e ela toca.',
@@ -81,12 +81,12 @@ export const pt: Messages = {
   'search.firstOfTotal': 'primeiras {shown} de {total} músicas',
   'search.tagged': 'etiqueta: {value}',
 
-  'browse.metaTitle': 'Navegar pelos humores — PochiMusic',
+  'browse.metaTitle': 'Navegar pelos humores — PiezoSphere Music',
   'browse.metaDescription': {
-    one: 'Os oito humores da PochiMusic com suas contagens de faixas. {count} faixa grátis para navegar pelo seu humor.',
-    many: 'Os oito humores da PochiMusic com suas contagens de faixas. {count} faixas grátis para navegar pelo seu humor.',
+    one: 'Os oito humores da PiezoSphere Music com suas contagens de faixas. {count} faixa grátis para navegar pelo seu humor.',
+    many: 'Os oito humores da PiezoSphere Music com suas contagens de faixas. {count} faixas grátis para navegar pelo seu humor.',
     other:
-      'Os oito humores da PochiMusic com suas contagens de faixas. {count} faixas grátis para navegar pelo seu humor.',
+      'Os oito humores da PiezoSphere Music com suas contagens de faixas. {count} faixas grátis para navegar pelo seu humor.',
   },
   'browse.eyebrow': 'Os oito humores',
   'browse.title': 'Navegar',
@@ -94,7 +94,7 @@ export const pt: Messages = {
 
   'mood.chip.aria': 'Humor {mood}',
   'mood.eyebrow': 'Humor',
-  'mood.metaTitle': 'Música {mood} — PochiMusic',
+  'mood.metaTitle': 'Música {mood} — PiezoSphere Music',
   'mood.metaDescription.empty': 'Ainda não há faixas {mood}. Navegue pelos humores que têm músicas ou por toda a música.',
   'mood.metaDescription.tracks': {
     one: '{count} faixa {mood} grátis. Toque numa capa e ela toca nesta página.',
@@ -113,7 +113,7 @@ export const pt: Messages = {
     'As músicas aparecerão aqui conforme o catálogo crescer. Escolha um humor com músicas ou navegue por toda a música.',
   'mood.empty.try': 'Experimentar {mood}',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription':
     '{title}, uma faixa {mood} de {duration} segundos. Grátis para tocar, sem conta, sem reprodução automática.',
   'track.imageAlt': 'A capa de {title}: um disco sobre um cartão {mood}',
@@ -147,8 +147,8 @@ export const pt: Messages = {
   'ad.label': 'Anúncio',
   'ad.reserved': 'Espaço reservado para publicidade',
 
-  'settings.metaTitle': 'Configurações — PochiMusic',
-  'settings.metaDescription': 'Configurações da PochiMusic: tema claro ou escuro, salvo somente neste dispositivo. Sem conta.',
+  'settings.metaTitle': 'Configurações — PiezoSphere Music',
+  'settings.metaDescription': 'Configurações da PiezoSphere Music: tema claro ou escuro, salvo somente neste dispositivo. Sem conta.',
   'settings.eyebrow': 'Neste dispositivo',
   'settings.title': 'Configurações',
   'settings.lede': 'Uma página curta porque há muito pouco para ajustar. Nada aqui precisa de conta.',
@@ -160,8 +160,8 @@ export const pt: Messages = {
     'Sua preferência de tema é salva somente neste dispositivo, neste navegador. Não há conta nem perfil.',
   'settings.more.heading': 'Mais',
 
-  'notFound.metaTitle': 'Página não encontrada — PochiMusic',
-  'notFound.metaDescription': 'Essa página não está aqui. Tudo o que a PochiMusic tem está na página inicial.',
+  'notFound.metaTitle': 'Página não encontrada — PiezoSphere Music',
+  'notFound.metaDescription': 'Essa página não está aqui. Tudo o que a PiezoSphere Music tem está na página inicial.',
   'notFound.eyebrow': 'Não encontrada',
   'notFound.title': 'Essa página não está aqui.',
   'notFound.body':

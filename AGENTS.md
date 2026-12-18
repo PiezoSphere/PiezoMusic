@@ -1,4 +1,4 @@
-# AGENTS.md — PochiMusic
+# AGENTS.md — PiezoSphere Music
 
 Read this before changing anything. `Docs/SPEC.md`, `Docs/DESIGN.md` and
 `Docs/DECISIONS.md` are the authority; this file is the working agreement for

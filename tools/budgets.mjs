@@ -631,7 +631,7 @@ export function originProblems(name, raw, { allowPath = false } = {}) {
     problems.push(`${name} "${value}" must be an origin${allowPath ? ' (optionally with a path prefix)' : ''}, not a query or fragment`);
   }
   if (!allowPath && url.pathname !== '/') {
-    problems.push(`${name} "${value}" must be a bare origin such as https://pochimusic.com`);
+    problems.push(`${name} "${value}" must be a bare origin such as https://piezosphere.com`);
   }
   return problems;
 }

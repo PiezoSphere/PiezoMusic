@@ -43,8 +43,8 @@ test.describe('pwa', () => {
       icons: { src: string; sizes: string; type: string; purpose: string }[];
     };
     expect(manifest).toMatchObject({
-      name: 'PochiMusic',
-      short_name: 'PochiMusic',
+      name: 'PiezoSphere Music',
+      short_name: 'PiezoSphere Music',
       start_url: '/',
       scope: '/',
       display: 'standalone',
@@ -90,7 +90,7 @@ test.describe('pwa', () => {
 
     // Online navigations stay network-first: the real page still renders.
     await page.goto('/settings/');
-    await expect(page.locator('header a.brand')).toContainText('PochiMusic');
+    await expect(page.locator('header a.brand')).toContainText('PiezoSphere Music');
     expect(errors).toEqual([]);
   });
 
@@ -106,7 +106,7 @@ test.describe('pwa', () => {
       await context.setOffline(true);
       const response = await page.goto('/settings/', { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);
-      await expect(page.locator('header a.brand')).toContainText('PochiMusic');
+      await expect(page.locator('header a.brand')).toContainText('PiezoSphere Music');
     } finally {
       await context.setOffline(false);
     }

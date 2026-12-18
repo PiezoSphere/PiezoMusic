@@ -59,7 +59,7 @@ function fixture(options: {
     write(
       name,
       `<!doctype html><html lang="en"><head><title>t</title>` +
-        `<link rel="canonical" href="https://pochimusic.example/${name}">` +
+        `<link rel="canonical" href="https://piezosphere.example/${name}">` +
         `<meta property="og:title" content="t">` +
         `<link rel="stylesheet" href="${CSS}">${extraHead}${scripts}</head><body>${body}</body></html>`,
     );
@@ -100,11 +100,11 @@ function fixture(options: {
   write('search.json', '[]');
   write('queue.json', '[]');
   write('robots.txt', 'User-agent: *\n');
-  write('sitemap.xml', `<?xml version="1.0"?><urlset>${pages.map((name) => `<url><loc>https://pochimusic.example/${name === 'index.html' ? '' : name.replace(/index\.html$/, '')}</loc></url>`).join('')}</urlset>`);
+  write('sitemap.xml', `<?xml version="1.0"?><urlset>${pages.map((name) => `<url><loc>https://piezosphere.example/${name === 'index.html' ? '' : name.replace(/index\.html$/, '')}</loc></url>`).join('')}</urlset>`);
   write('og/site.png', Buffer.from('png'));
   const headers =
     options.headersText ??
-    headersFile({ pages, gaId: null, audioOrigin: 'https://audio.pochimusic.example' });
+    headersFile({ pages, gaId: null, audioOrigin: 'https://audio.piezosphere.example' });
   write('_headers', headers);
   return root;
 }
@@ -432,60 +432,60 @@ describe('headersProblems (B4, B7)', () => {
 
 describe('the deploy guard (B3)', () => {
   it('accepts https origins, including the audio path prefix', () => {
-    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://pochimusic.example')).toEqual([]);
-    expect(originProblems('PUBLIC_AUDIO_ORIGIN', 'https://audio.pochimusic.example/audio', { allowPath: true })).toEqual([]);
+    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://piezosphere.example')).toEqual([]);
+    expect(originProblems('PUBLIC_AUDIO_ORIGIN', 'https://audio.piezosphere.example/audio', { allowPath: true })).toEqual([]);
     expect(
       deployOriginProblems({
-        PUBLIC_SITE_ORIGIN: 'https://pochimusic.example',
-        PUBLIC_AUDIO_ORIGIN: 'https://audio.pochimusic.example/audio',
+        PUBLIC_SITE_ORIGIN: 'https://piezosphere.example',
+        PUBLIC_AUDIO_ORIGIN: 'https://audio.piezosphere.example/audio',
       }),
     ).toEqual([]);
   });
 
   it('rejects non-https, loopback, scheme-less and path-carrying origins', () => {
-    expect(originProblems('PUBLIC_SITE_ORIGIN', 'http://pochimusic.example').join('\n')).toContain('must use https://');
+    expect(originProblems('PUBLIC_SITE_ORIGIN', 'http://piezosphere.example').join('\n')).toContain('must use https://');
     expect(originProblems('PUBLIC_SITE_ORIGIN', 'http://localhost:4321').join('\n')).toContain('loopback');
     expect(originProblems('PUBLIC_SITE_ORIGIN', '127.0.0.1:8787').join('\n')).toContain('is not a URL');
-    expect(originProblems('PUBLIC_SITE_ORIGIN', 'pochimusic.example').join('\n')).toContain('is not a URL');
-    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://pochimusic.example/tracks').join('\n')).toContain('bare origin');
+    expect(originProblems('PUBLIC_SITE_ORIGIN', 'piezosphere.example').join('\n')).toContain('is not a URL');
+    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://piezosphere.example/tracks').join('\n')).toContain('bare origin');
     expect(originProblems('PUBLIC_SITE_ORIGIN', '').join('\n')).toContain('is unset');
-    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://user:pw@pochimusic.example').join('\n')).toContain('credentials');
+    expect(originProblems('PUBLIC_SITE_ORIGIN', 'https://user:pw@piezosphere.example').join('\n')).toContain('credentials');
   });
 
   it('recognises loopback and wildcard hosts, and nothing else', () => {
     for (const host of ['localhost', 'api.localhost', '127.0.0.1', '127.1.2.3', '0.0.0.0', '::1', '[::1]']) {
       expect(isLoopbackHost(host), host).toBe(true);
     }
-    for (const host of ['pochimusic.example', 'audio.pochimusic.example', '128.0.0.1']) {
+    for (const host of ['piezosphere.example', 'audio.piezosphere.example', '128.0.0.1']) {
       expect(isLoopbackHost(host), host).toBe(false);
     }
   });
 
   it('rejects an unset or placeholder contact email on deploy, accepts a real address', () => {
     expect(deployContactProblems({}).join('\n')).toContain('PUBLIC_CONTACT_EMAIL is unset');
-    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'hello@pochimusic.example' }).join('\n')).toContain(
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'hello@piezosphere.example' }).join('\n')).toContain(
       'placeholder',
     );
-    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.example' }).join('\n')).toContain(
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@piezosphere.example' }).join('\n')).toContain(
       'placeholder',
     );
-    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.com' })).toEqual([]);
+    expect(deployContactProblems({ PUBLIC_CONTACT_EMAIL: 'rights@piezosphere.com' })).toEqual([]);
 
     const root = fixture();
     const originEnv = {
-      PUBLIC_SITE_ORIGIN: 'https://pochimusic.example',
-      PUBLIC_AUDIO_ORIGIN: 'https://audio.pochimusic.example/audio',
+      PUBLIC_SITE_ORIGIN: 'https://piezosphere.example',
+      PUBLIC_AUDIO_ORIGIN: 'https://audio.piezosphere.example/audio',
     };
-    const { failures } = deployAudit({ root, env: { ...originEnv, PUBLIC_CONTACT_EMAIL: 'hello@pochimusic.example' } });
+    const { failures } = deployAudit({ root, env: { ...originEnv, PUBLIC_CONTACT_EMAIL: 'hello@piezosphere.example' } });
     expect(failures.join('\n')).toContain('PUBLIC_CONTACT_EMAIL is still the placeholder');
   });
 
   it('passes a clean tree and fails one that still names a loopback origin', () => {
     const root = fixture();
     const env = {
-      PUBLIC_SITE_ORIGIN: 'https://pochimusic.example',
-      PUBLIC_AUDIO_ORIGIN: 'https://audio.pochimusic.example/audio',
-      PUBLIC_CONTACT_EMAIL: 'rights@pochimusic.com',
+      PUBLIC_SITE_ORIGIN: 'https://piezosphere.example',
+      PUBLIC_AUDIO_ORIGIN: 'https://audio.piezosphere.example/audio',
+      PUBLIC_CONTACT_EMAIL: 'rights@piezosphere.com',
     };
     expect(deployAudit({ root, env }).failures).toEqual([]);
     expect(loopbackHits(root)).toEqual([]);

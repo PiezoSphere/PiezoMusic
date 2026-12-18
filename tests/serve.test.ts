@@ -27,7 +27,7 @@ describe('audioOriginWarning', () => {
   });
 
   it('says nothing for a real CDN origin, which is a deliberate build', () => {
-    expect(audioOriginWarning('<a data-audio="https://audio.pochimusic.com/audio/x.mp3">', 4321)).toBeNull();
+    expect(audioOriginWarning('<a data-audio="https://audio.piezosphere.com/audio/x.mp3">', 4321)).toBeNull();
   });
 
   it('stays quiet on a page with no audio at all', () => {

@@ -23,7 +23,7 @@ import { htmlPaths } from '../tools/headers.mjs';
 import { requireBuiltTree } from './global-setup';
 
 const DIST = 'portal/dist';
-const ORIGIN = 'https://pochimusic.example.test';
+const ORIGIN = 'https://piezosphere.example.test';
 
 const catalog = readdirSync('content/tracks')
   .filter((name) => name.endsWith('.json'))
@@ -159,7 +159,7 @@ describe('trackSchema', () => {
   it('orders the breadcrumb home > mood > track', () => {
     const breadcrumb = schema[1] as Record<string, unknown>;
     const items = breadcrumb.itemListElement as Record<string, unknown>[];
-    expect(items.map((item) => item.name)).toEqual(['PochiMusic', 'Chill', 'A Track']);
+    expect(items.map((item) => item.name)).toEqual(['PiezoSphere Music', 'Chill', 'A Track']);
     expect(items.map((item) => item.position)).toEqual([1, 2, 3]);
     expect(items[1]?.item).toBe(`${ORIGIN}/mood/chill/`);
   });
@@ -170,7 +170,7 @@ describe('moodBreadcrumbSchema', () => {
     const breadcrumb = moodBreadcrumbSchema({ origin: ORIGIN, mood: 'chill' });
     expect(breadcrumb['@type']).toBe('BreadcrumbList');
     const items = breadcrumb.itemListElement as Record<string, unknown>[];
-    expect(items.map((item) => item.name)).toEqual(['PochiMusic', 'Chill']);
+    expect(items.map((item) => item.name)).toEqual(['PiezoSphere Music', 'Chill']);
     expect(items.map((item) => item.position)).toEqual([1, 2]);
     expect(items[1]?.item).toBe(`${ORIGIN}/mood/chill/`);
   });
@@ -179,12 +179,12 @@ describe('moodBreadcrumbSchema', () => {
 describe('creditSchema', () => {
   it('describes the publisher at organisation level, not with the page summary', () => {
     // REVIEW nit: the /credits meta description says "Third-party notices for
-    // PochiMusic…", which describes the page, not the organisation. JSON-LD on
+    // PiezoSphere Music…", which describes the page, not the organisation. JSON-LD on
     // that page is the Organization node, so it gets a description of the site.
     const [organization] = creditSchema({
       origin: ORIGIN,
       email: 'hello@example.test',
-      description: 'Third-party notices for PochiMusic',
+      description: 'Third-party notices for PiezoSphere Music',
     });
     expect(organization?.['@type']).toBe('Organization');
     expect(organization?.description).toBe(SITE_DESCRIPTION);

@@ -184,7 +184,7 @@ export interface OgCard {
  * shapes, same palette, same rules as the site: no gradient, no shadow, mood
  * colour never without the mood's ink.
  */
-export function ogCard({ mood, seed = 'pochimusic' }: OgCard = {}): Buffer {
+export function ogCard({ mood, seed = 'piezosphere' }: OgCard = {}): Buffer {
   const canvas = new Canvas();
   const ground = mood ? rgbOf(MOOD_TINTS[mood] ?? OG_PAPER) : rgbOf(OG_PAPER);
   canvas.fill(ground);

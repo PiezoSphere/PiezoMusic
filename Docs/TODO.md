@@ -8,7 +8,7 @@ a later reader can check the claim instead of trusting this list.
 1. **A real contact address.** `PUBLIC_CONTACT_EMAIL` is a repository variable
    read by `tools/config.mjs` and printed on `/takedown`, `/privacy` and
    `/credits`. Until it is set, every normal build prints
-   `WARNING contact email is the placeholder hello@pochimusic.example` and the
+   `WARNING contact email is the placeholder hello@piezosphere.example` and the
    pages show the reserved `.example` address, which cannot receive mail.
    `node tools/budgets.mjs --deploy` now **fails** on an unset/placeholder
    address, so a deploy cannot silently ship a dead inbox. A takedown promise

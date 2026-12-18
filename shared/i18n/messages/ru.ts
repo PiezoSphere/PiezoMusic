@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const ru: Messages = {
   'base.skip': 'Перейти к содержимому',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'Обложка PochiMusic: пластинка на карточке цвета настроения',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'Обложка PiezoSphere Music: пластинка на карточке цвета настроения',
   'base.footer.tagline': 'Бесплатная музыка для прослушивания. Без аккаунта, без скачивания, без автовоспроизведения.',
   'base.footer.linksAria': 'Подвал',
   'base.footer.legal':
-    '© {year} PochiMusic. Треки созданы ИИ, если на странице не указано иное. Настройки воспроизведения хранятся только на этом устройстве.',
+    '© {year} PiezoSphere Music. Треки созданы ИИ, если на странице не указано иное. Настройки воспроизведения хранятся только на этом устройстве.',
 
   'theme.toDark': 'Переключить на тёмную тему',
   'theme.toLight': 'Переключить на светлую тему',
@@ -57,7 +57,7 @@ export const ru: Messages = {
   'link.takedown': 'Удаление',
   'legal.englishOnlyNotice': 'Юридические страницы, страницы благодарностей и удаления доступны только на английском.',
 
-  'home.metaTitle': 'PochiMusic — бесплатная музыка по настроению',
+  'home.metaTitle': 'PiezoSphere Music — бесплатная музыка по настроению',
   'home.metaDescription': {
     one: '{count} бесплатный трек для прослушивания по настроению. Без аккаунта, без скачивания, без автовоспроизведения: нажмите на обложку, и он заиграет.',
     few: '{count} бесплатных трека для прослушивания по настроению. Без аккаунта, без скачивания, без автовоспроизведения: нажмите на обложку, и он заиграет.',
@@ -92,13 +92,13 @@ export const ru: Messages = {
   'search.firstOfTotal': 'первые {shown} из {total} песен',
   'search.tagged': 'метка: {value}',
 
-  'browse.metaTitle': 'Обзор настроений — PochiMusic',
+  'browse.metaTitle': 'Обзор настроений — PiezoSphere Music',
   'browse.metaDescription': {
-    one: 'Восемь настроений PochiMusic с количеством треков. {count} бесплатный трек для обзора по настроению.',
-    few: 'Восемь настроений PochiMusic с количеством треков. {count} бесплатных трека для обзора по настроению.',
-    many: 'Восемь настроений PochiMusic с количеством треков. {count} бесплатных треков для обзора по настроению.',
+    one: 'Восемь настроений PiezoSphere Music с количеством треков. {count} бесплатный трек для обзора по настроению.',
+    few: 'Восемь настроений PiezoSphere Music с количеством треков. {count} бесплатных трека для обзора по настроению.',
+    many: 'Восемь настроений PiezoSphere Music с количеством треков. {count} бесплатных треков для обзора по настроению.',
     other:
-      'Восемь настроений PochiMusic с количеством треков. {count} бесплатного трека для обзора по настроению.',
+      'Восемь настроений PiezoSphere Music с количеством треков. {count} бесплатного трека для обзора по настроению.',
   },
   'browse.eyebrow': 'Восемь настроений',
   'browse.title': 'Обзор',
@@ -106,7 +106,7 @@ export const ru: Messages = {
 
   'mood.chip.aria': 'Настроение {mood}',
   'mood.eyebrow': 'Настроение',
-  'mood.metaTitle': 'Музыка {mood} — PochiMusic',
+  'mood.metaTitle': 'Музыка {mood} — PiezoSphere Music',
   'mood.metaDescription.empty': 'Треков {mood} пока нет. Посмотрите настроения с песнями или всю музыку.',
   'mood.metaDescription.tracks': {
     one: '{count} бесплатный {mood} трек. Нажмите на обложку, и он заиграет на этой странице.',
@@ -127,7 +127,7 @@ export const ru: Messages = {
     'Песни появятся здесь по мере роста каталога. Выберите настроение с песнями или посмотрите всю музыку.',
   'mood.empty.try': 'Попробовать {mood}',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription':
     '{title}, {mood} трек длительностью {duration} сек. Бесплатно, без аккаунта, без автовоспроизведения.',
   'track.imageAlt': 'Обложка {title}: пластинка на карточке {mood}',
@@ -161,8 +161,8 @@ export const ru: Messages = {
   'ad.label': 'Реклама',
   'ad.reserved': 'Место для рекламы',
 
-  'settings.metaTitle': 'Настройки — PochiMusic',
-  'settings.metaDescription': 'Настройки PochiMusic: светлая или тёмная тема, хранится только на этом устройстве. Без аккаунта.',
+  'settings.metaTitle': 'Настройки — PiezoSphere Music',
+  'settings.metaDescription': 'Настройки PiezoSphere Music: светлая или тёмная тема, хранится только на этом устройстве. Без аккаунта.',
   'settings.eyebrow': 'На этом устройстве',
   'settings.title': 'Настройки',
   'settings.lede': 'Короткая страница, потому что настраивать почти нечего. Здесь ничего не требует аккаунта.',
@@ -174,8 +174,8 @@ export const ru: Messages = {
     'Ваша тема хранится только на этом устройстве, в этом браузере. Аккаунта и профиля нет.',
   'settings.more.heading': 'Ещё',
 
-  'notFound.metaTitle': 'Страница не найдена — PochiMusic',
-  'notFound.metaDescription': 'Этой страницы здесь нет. Всё, что есть у PochiMusic, — на главной странице.',
+  'notFound.metaTitle': 'Страница не найдена — PiezoSphere Music',
+  'notFound.metaDescription': 'Этой страницы здесь нет. Всё, что есть у PiezoSphere Music, — на главной странице.',
   'notFound.eyebrow': 'Не найдено',
   'notFound.title': 'Этой страницы здесь нет.',
   'notFound.body': 'Возможно, ссылка устарела или настроение пустое. Всё, что у нас есть, — на главной странице.',

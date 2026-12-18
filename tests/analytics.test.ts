@@ -79,9 +79,9 @@ describe('the analytics opt-outs', () => {
 
 describe('what a page view carries', () => {
   it('is the address and nothing else', () => {
-    const event = pageViewEvent('https://pochimusic.example/track/a-track/');
+    const event = pageViewEvent('https://piezosphere.example/track/a-track/');
     expect(Object.keys(event)).toEqual(['page_location']);
-    expect(event.page_location).toBe('https://pochimusic.example/track/a-track/');
+    expect(event.page_location).toBe('https://piezosphere.example/track/a-track/');
     expect(JSON.stringify(event)).not.toMatch(/title|user|id|email/i);
   });
 
@@ -113,15 +113,15 @@ describe('the CSP origins follow the same switch', () => {
 
 describe('the contact address', () => {
   it('ships a placeholder that cannot receive mail, and says so', () => {
-    expect(DEFAULT_CONTACT_EMAIL).toBe('hello@pochimusic.example');
+    expect(DEFAULT_CONTACT_EMAIL).toBe('hello@piezosphere.example');
     expect(isPlaceholderEmail(DEFAULT_CONTACT_EMAIL)).toBe(true);
     expect(contactEmailFromEnv(undefined)).toEqual({ email: DEFAULT_CONTACT_EMAIL, placeholder: true, fellBack: false });
     expect(contactEmailFromEnv('')).toEqual({ email: DEFAULT_CONTACT_EMAIL, placeholder: true, fellBack: false });
   });
 
   it('accepts a real address and stops warning', () => {
-    expect(contactEmailFromEnv('rights@pochimusic.com')).toEqual({
-      email: 'rights@pochimusic.com',
+    expect(contactEmailFromEnv('rights@piezosphere.com')).toEqual({
+      email: 'rights@piezosphere.com',
       placeholder: false,
       fellBack: false,
     });

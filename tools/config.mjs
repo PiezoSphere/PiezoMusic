@@ -39,7 +39,7 @@ export const GA_COLLECT_ORIGINS = Object.freeze([
 
 /** RFC 2606 reserved domain: mail to it cannot be delivered, which is what makes
  *  it a safe placeholder instead of a silent black hole on a real domain. */
-export const DEFAULT_CONTACT_EMAIL = 'hello@pochimusic.example';
+export const DEFAULT_CONTACT_EMAIL = 'hello@piezosphere.example';
 export const PLACEHOLDER_DOMAIN_SUFFIX = '.example';
 
 /**

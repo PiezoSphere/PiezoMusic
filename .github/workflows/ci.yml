@@ -222,4 +222,4 @@ jobs:
           # still contains localhost/127.0.0.1 is refused here, not discovered by
           # a reader. The rules are unit-tested in tests/budgets.test.ts.
           node tools/budgets.mjs --deploy
-          npx --no-install wrangler pages deploy portal/dist --project-name pochimusic-portal
+          npx --no-install wrangler pages deploy portal/dist --project-name piezosphere-music

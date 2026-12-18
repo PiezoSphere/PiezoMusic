@@ -17,12 +17,12 @@
 export const en = {
   // ---- Base shell / header / footer ---------------------------------------
   'base.skip': 'Skip to content',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'The PochiMusic sleeve: a record on a mood-coloured card',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'The PiezoSphere Music sleeve: a record on a mood-coloured card',
   'base.footer.tagline': 'Free music to put on. No account, no download, no autoplay.',
   'base.footer.linksAria': 'Footer',
   'base.footer.legal':
-    '© {year} PochiMusic. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.',
+    '© {year} PiezoSphere Music. Tracks are AI-composed unless a page says otherwise. Playback preferences stay on this device.',
 
   // ---- Theme toggle --------------------------------------------------------
   'theme.toDark': 'Switch to dark theme',
@@ -71,7 +71,7 @@ export const en = {
   'legal.englishOnlyNotice': 'Legal, credits and takedown pages are available in English only.',
 
   // ---- Home page -----------------------------------------------------------
-  'home.metaTitle': 'PochiMusic — free music by mood',
+  'home.metaTitle': 'PiezoSphere Music — free music by mood',
   'home.metaDescription': {
     one: '{count} free track to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.',
     other: '{count} free tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.',
@@ -106,10 +106,10 @@ export const en = {
   'search.tagged': 'tagged {value}',
 
   // ---- Browse page ---------------------------------------------------------
-  'browse.metaTitle': 'Browse moods — PochiMusic',
+  'browse.metaTitle': 'Browse moods — PiezoSphere Music',
   'browse.metaDescription': {
-    one: 'All eight PochiMusic moods with their track counts. {count} free track to browse by feeling.',
-    other: 'All eight PochiMusic moods with their track counts. {count} free tracks to browse by feeling.',
+    one: 'All eight PiezoSphere Music moods with their track counts. {count} free track to browse by feeling.',
+    other: 'All eight PiezoSphere Music moods with their track counts. {count} free tracks to browse by feeling.',
   },
   'browse.eyebrow': 'All eight moods',
   'browse.title': 'Browse',
@@ -118,7 +118,7 @@ export const en = {
   // ---- Mood page -----------------------------------------------------------
   'mood.chip.aria': '{mood} mood',
   'mood.eyebrow': 'Mood',
-  'mood.metaTitle': '{mood} music — PochiMusic',
+  'mood.metaTitle': '{mood} music — PiezoSphere Music',
   'mood.metaDescription.empty': 'No {mood} tracks yet. Browse the moods that have songs, or all music.',
   'mood.metaDescription.tracks': {
     one: '{count} free {mood} track. Tap a sleeve and it plays in this page.',
@@ -135,7 +135,7 @@ export const en = {
   'mood.empty.try': 'Try {mood}',
 
   // ---- Track page / player -------------------------------------------------
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription': '{title}, a {duration}-second {mood} track. Free to play, no account, no autoplay.',
   'track.imageAlt': 'The sleeve for {title}: a record on a {mood} card',
   'track.hint': '{kind}, in {language}.',
@@ -171,8 +171,8 @@ export const en = {
   'ad.reserved': 'Reserved space for advertising',
 
   // ---- Settings page -------------------------------------------------------
-  'settings.metaTitle': 'Settings — PochiMusic',
-  'settings.metaDescription': 'PochiMusic settings: light or dark theme, stored locally on this device only. No account.',
+  'settings.metaTitle': 'Settings — PiezoSphere Music',
+  'settings.metaDescription': 'PiezoSphere Music settings: light or dark theme, stored locally on this device only. No account.',
   'settings.eyebrow': 'On this device',
   'settings.title': 'Settings',
   'settings.lede': 'A short page because there is very little to set. Nothing here needs an account.',
@@ -184,8 +184,8 @@ export const en = {
   'settings.more.heading': 'More',
 
   // ---- 404 (English-only page today; kept for completeness) ----------------
-  'notFound.metaTitle': 'Page not found — PochiMusic',
-  'notFound.metaDescription': 'That page is not here. Everything PochiMusic has is on the home page.',
+  'notFound.metaTitle': 'Page not found — PiezoSphere Music',
+  'notFound.metaDescription': 'That page is not here. Everything PiezoSphere Music has is on the home page.',
   'notFound.eyebrow': 'Not found',
   'notFound.title': "That page isn't here.",
   'notFound.body': 'The link may be out of date, or the mood may be empty. Everything we have is on the home page.',

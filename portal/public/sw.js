@@ -1,8 +1,8 @@
-// Minimal, dependency-free service worker for PochiMusic (root scope).
+// Minimal, dependency-free service worker for piezosphere (root scope).
 // Strategy:
 //  - install: precache the app shell (all ten home shells, browse, settings,
 //    manifest, icons) and the hashed CSS/JS/font assets those shells reference
-//  - activate: drop old `pochi-shell-*` caches, take over open pages
+//  - activate: drop old `piezosphere-shell-*` caches, take over open pages
 //  - navigations and same-origin HTML fetches (ClientRouter): network-first,
 //    falling back to the visited page, then the request's locale home shell,
 //    then the English `/` shell
@@ -12,7 +12,7 @@
 //  - explicit bypasses: non-GET, cross-origin, /audio/* (Range/streaming must pass
 //    straight through), /queue.json and /search.json (manifests/index stay fresh),
 //    and /sw.js itself so a new worker is never shadowed by an old one.
-const CACHE_PREFIX = 'pochi-shell-';
+const CACHE_PREFIX = 'piezosphere-shell-';
 // Stamped by tools/sw.mjs in postbuild; the source file stays valid JavaScript.
 const CACHE_VERSION = '__PM_BUILD_VERSION__';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;

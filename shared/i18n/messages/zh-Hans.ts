@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const zhHans: Messages = {
   'base.skip': '跳到内容',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'PochiMusic 唱片封套：情绪色卡片上的一张唱片',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'PiezoSphere Music 唱片封套：情绪色卡片上的一张唱片',
   'base.footer.tagline': '免费音乐，随时播放。无需账户，无需下载，不会自动播放。',
   'base.footer.linksAria': '页脚',
   'base.footer.legal':
-    '© {year} PochiMusic。除非页面另有说明，曲目均由 AI 创作。播放偏好仅保存在此设备上。',
+    '© {year} PiezoSphere Music。除非页面另有说明，曲目均由 AI 创作。播放偏好仅保存在此设备上。',
 
   'theme.toDark': '切换到深色主题',
   'theme.toLight': '切换到浅色主题',
@@ -47,7 +47,7 @@ export const zhHans: Messages = {
   'link.takedown': '下架',
   'legal.englishOnlyNotice': '法律、鸣谢和下架页面仅提供英文版。',
 
-  'home.metaTitle': 'PochiMusic — 按心情听免费音乐',
+  'home.metaTitle': 'PiezoSphere Music — 按心情听免费音乐',
   'home.metaDescription': {
     other: '{count} 首免费曲目，按心情播放。无需账户，无需下载，不会自动播放：点击封套即可播放。',
   },
@@ -77,9 +77,9 @@ export const zhHans: Messages = {
   'search.firstOfTotal': '前 {shown} 首，共 {total} 首歌曲',
   'search.tagged': '标签：{value}',
 
-  'browse.metaTitle': '浏览心情 — PochiMusic',
+  'browse.metaTitle': '浏览心情 — PiezoSphere Music',
   'browse.metaDescription': {
-    other: 'PochiMusic 的八种心情及其曲目数量。{count} 首免费曲目，按感受浏览。',
+    other: 'PiezoSphere Music 的八种心情及其曲目数量。{count} 首免费曲目，按感受浏览。',
   },
   'browse.eyebrow': '八种心情',
   'browse.title': '浏览',
@@ -87,7 +87,7 @@ export const zhHans: Messages = {
 
   'mood.chip.aria': '{mood}心情',
   'mood.eyebrow': '心情',
-  'mood.metaTitle': '{mood}音乐 — PochiMusic',
+  'mood.metaTitle': '{mood}音乐 — PiezoSphere Music',
   'mood.metaDescription.empty': '暂无{mood}曲目。浏览有歌曲的心情，或查看全部音乐。',
   'mood.metaDescription.tracks': {
     other: '{count} 首免费{mood}曲目。点击封套即可在本页播放。',
@@ -101,7 +101,7 @@ export const zhHans: Messages = {
   'mood.empty.body': '随着曲库增长，歌曲会出现在这里。选择一种有歌曲的心情，或浏览全部音乐。',
   'mood.empty.try': '试试{mood}',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription': '{title}，一首 {duration} 秒的{mood}曲目。免费播放，无需账户，不会自动播放。',
   'track.imageAlt': '{title} 的封套：一张{mood}色卡片上的唱片',
   'track.hint': '{kind}，语言：{language}。',
@@ -133,8 +133,8 @@ export const zhHans: Messages = {
   'ad.label': '广告',
   'ad.reserved': '广告预留空间',
 
-  'settings.metaTitle': '设置 — PochiMusic',
-  'settings.metaDescription': 'PochiMusic 设置：浅色或深色主题，仅存储在此设备本地。无需账户。',
+  'settings.metaTitle': '设置 — PiezoSphere Music',
+  'settings.metaDescription': 'PiezoSphere Music 设置：浅色或深色主题，仅存储在此设备本地。无需账户。',
   'settings.eyebrow': '在此设备上',
   'settings.title': '设置',
   'settings.lede': '页面很短，因为可设置的内容很少。这里的一切都不需要账户。',
@@ -144,8 +144,8 @@ export const zhHans: Messages = {
   'settings.preferences.body': '你的主题偏好仅存储在此设备的此浏览器本地。没有账户，也没有个人资料。',
   'settings.more.heading': '更多',
 
-  'notFound.metaTitle': '页面未找到 — PochiMusic',
-  'notFound.metaDescription': '页面不在这里。PochiMusic 的所有内容都在首页。',
+  'notFound.metaTitle': '页面未找到 — PiezoSphere Music',
+  'notFound.metaDescription': '页面不在这里。PiezoSphere Music 的所有内容都在首页。',
   'notFound.eyebrow': '未找到',
   'notFound.title': '这个页面不在这里。',
   'notFound.body': '链接可能已过期，或者该心情下暂时没有内容。我们的全部内容都在首页。',

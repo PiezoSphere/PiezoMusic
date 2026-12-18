@@ -2,12 +2,12 @@ import type { Messages } from './en.ts';
 
 export const ar: Messages = {
   'base.skip': 'تخطَّ إلى المحتوى',
-  'base.brand': 'PochiMusic',
-  'base.imageAlt': 'غلاف PochiMusic: أسطوانة على بطاقة بلون المزاج',
+  'base.brand': 'PiezoSphere',
+  'base.imageAlt': 'غلاف PiezoSphere Music: أسطوانة على بطاقة بلون المزاج',
   'base.footer.tagline': 'موسيقى مجانية للتشغيل. بلا حساب، بلا تنزيل، وبلا تشغيل تلقائي.',
   'base.footer.linksAria': 'تذييل الصفحة',
   'base.footer.legal':
-    '© {year} PochiMusic. المقطوعات من تأليف الذكاء الاصطناعي ما لم تنص صفحة على خلاف ذلك. تبقى تفضيلات التشغيل على هذا الجهاز.',
+    '© {year} PiezoSphere Music. المقطوعات من تأليف الذكاء الاصطناعي ما لم تنص صفحة على خلاف ذلك. تبقى تفضيلات التشغيل على هذا الجهاز.',
 
   'theme.toDark': 'التبديل إلى السمة الداكنة',
   'theme.toLight': 'التبديل إلى السمة الفاتحة',
@@ -68,7 +68,7 @@ export const ar: Messages = {
   'link.takedown': 'إزالة المحتوى',
   'legal.englishOnlyNotice': 'الصفحات القانونية وصفحات الاعتمادات والإزالة متاحة بالإنجليزية فقط.',
 
-  'home.metaTitle': 'PochiMusic — موسيقى مجانية حسب المزاج',
+  'home.metaTitle': 'PiezoSphere Music — موسيقى مجانية حسب المزاج',
   'home.metaDescription': {
     zero: '{count} مقطع مجاني للتشغيل حسب المزاج. بلا حساب، بلا تنزيل، وبلا تشغيل تلقائي: انقر على الغلاف وسيعمل.',
     one: '{count} مقطع مجاني للتشغيل حسب المزاج. بلا حساب، بلا تنزيل، وبلا تشغيل تلقائي: انقر على الغلاف وسيعمل.',
@@ -104,14 +104,14 @@ export const ar: Messages = {
   'search.firstOfTotal': 'أول {shown} من {total} أغنية',
   'search.tagged': 'موسومة بـ {value}',
 
-  'browse.metaTitle': 'تصفّح الأمزجة — PochiMusic',
+  'browse.metaTitle': 'تصفّح الأمزجة — PiezoSphere Music',
   'browse.metaDescription': {
-    zero: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
-    one: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
-    two: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
-    few: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقاطع مجانية للتصفّح حسب الشعور.',
-    many: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقطعاً مجانياً للتصفّح حسب الشعور.',
-    other: 'أمزجة PochiMusic الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
+    zero: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
+    one: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
+    two: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
+    few: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقاطع مجانية للتصفّح حسب الشعور.',
+    many: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقطعاً مجانياً للتصفّح حسب الشعور.',
+    other: 'أمزجة PiezoSphere Music الثمانية مع عدد مقاطع كل منها. {count} مقطع مجاني للتصفّح حسب الشعور.',
   },
   'browse.eyebrow': 'الأمزجة الثمانية',
   'browse.title': 'تصفّح',
@@ -119,7 +119,7 @@ export const ar: Messages = {
 
   'mood.chip.aria': 'مزاج {mood}',
   'mood.eyebrow': 'المزاج',
-  'mood.metaTitle': 'موسيقى {mood} — PochiMusic',
+  'mood.metaTitle': 'موسيقى {mood} — PiezoSphere Music',
   'mood.metaDescription.empty': 'لا توجد مقاطع {mood} بعد. تصفّح الأمزجة التي فيها أغانٍ، أو كل الموسيقى.',
   'mood.metaDescription.tracks': {
     zero: 'لا توجد مقاطع {mood} مجانية ({count}). انقر على الغلاف وسيعمل في هذه الصفحة.',
@@ -143,7 +143,7 @@ export const ar: Messages = {
   'mood.empty.body': 'ستظهر الأغاني هنا مع نمو الكتالوج. اختر مزاجاً فيه أغانٍ، أو تصفّح كل الموسيقى.',
   'mood.empty.try': 'جرّب {mood}',
 
-  'track.metaTitle': '{title} — PochiMusic',
+  'track.metaTitle': '{title} — PiezoSphere Music',
   'track.metaDescription': '{title}، مقطع {mood} مدته {duration} ثانية. مجاني للتشغيل، بلا حساب، وبلا تشغيل تلقائي.',
   'track.imageAlt': 'غلاف {title}: أسطوانة على بطاقة {mood}',
   'track.hint': '{kind}، باللغة {language}.',
@@ -176,8 +176,8 @@ export const ar: Messages = {
   'ad.label': 'إعلان',
   'ad.reserved': 'مساحة محجوزة للإعلانات',
 
-  'settings.metaTitle': 'الإعدادات — PochiMusic',
-  'settings.metaDescription': 'إعدادات PochiMusic: سمة فاتحة أو داكنة، محفوظة على هذا الجهاز فقط. بلا حساب.',
+  'settings.metaTitle': 'الإعدادات — PiezoSphere Music',
+  'settings.metaDescription': 'إعدادات PiezoSphere Music: سمة فاتحة أو داكنة، محفوظة على هذا الجهاز فقط. بلا حساب.',
   'settings.eyebrow': 'على هذا الجهاز',
   'settings.title': 'الإعدادات',
   'settings.lede': 'صفحة قصيرة لأنه لا يوجد الكثير لضبطه. لا شيء هنا يحتاج إلى حساب.',
@@ -187,8 +187,8 @@ export const ar: Messages = {
   'settings.preferences.body': 'تُحفظ تفضيلات السمة على هذا الجهاز فقط، في هذا المتصفح. لا حساب ولا ملف شخصي.',
   'settings.more.heading': 'المزيد',
 
-  'notFound.metaTitle': 'الصفحة غير موجودة — PochiMusic',
-  'notFound.metaDescription': 'هذه الصفحة ليست هنا. كل ما لدى PochiMusic موجود في الصفحة الرئيسية.',
+  'notFound.metaTitle': 'الصفحة غير موجودة — PiezoSphere Music',
+  'notFound.metaDescription': 'هذه الصفحة ليست هنا. كل ما لدى PiezoSphere Music موجود في الصفحة الرئيسية.',
   'notFound.eyebrow': 'غير موجودة',
   'notFound.title': 'هذه الصفحة ليست هنا.',
   'notFound.body': 'قد يكون الرابط قديماً، أو قد يكون المزاج فارغاً. كل ما لدينا موجود في الصفحة الرئيسية.',
