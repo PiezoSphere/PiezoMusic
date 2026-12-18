@@ -56,12 +56,8 @@ export const pt: Messages = {
   },
   'home.eyebrow': 'Humor primeiro',
   'home.title': 'Música para tocar.',
-  'home.lede': {
-    one: '{count} faixa, ordenada por como você se sente e não por quem a fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
-    many: '{count} faixas, ordenadas por como você se sente e não por quem as fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
-    other:
-      '{count} faixas, ordenadas por como você se sente e não por quem as fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
-  },
+  'home.lede':
+    'Música ordenada por como você se sente e não por quem a fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
   'home.featuredEyebrow': 'Faixa em destaque',
   'home.playSong': 'Tocar música',
   'home.searchLabel': 'Buscar músicas',

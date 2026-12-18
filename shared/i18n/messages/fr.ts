@@ -56,12 +56,8 @@ export const fr: Messages = {
   },
   'home.eyebrow': "L'humeur d'abord",
   'home.title': 'De la musique à mettre.',
-  'home.lede': {
-    one: "{count} piste, triée selon ce que vous ressentez plutôt que selon qui l'a faite. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
-    many: "{count} pistes, triées selon ce que vous ressentez plutôt que selon qui les a faites. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
-    other:
-      "{count} pistes, triées selon ce que vous ressentez plutôt que selon qui les a faites. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
-  },
+  'home.lede':
+    "De la musique triée selon ce que vous ressentez plutôt que selon qui l'a faite. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
   'home.featuredEyebrow': 'Piste à la une',
   'home.playSong': 'Lire la chanson',
   'home.searchLabel': 'Rechercher des chansons',

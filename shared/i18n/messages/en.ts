@@ -78,11 +78,8 @@ export const en = {
   },
   'home.eyebrow': 'Mood first',
   'home.title': 'Music to put on.',
-  'home.lede': {
-    one: '{count} track, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.',
-    other:
-      '{count} tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.',
-  },
+  'home.lede':
+    'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
   'home.featuredEyebrow': 'Featured track',
   'home.playSong': 'Play song',
   'home.searchLabel': 'Search songs',

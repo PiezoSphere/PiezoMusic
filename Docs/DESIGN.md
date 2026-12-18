@@ -135,7 +135,7 @@ Plain verbs, active voice, sentence case. Buttons say what happens: "Play", "Nex
 
 Copy shapes that were fixed and must not come back:
 - The track hint is one sentence: `Instrumental, in English. Tagged lofi, rain and swung.` (embed: `Plays in an embedded player, in English. Tagged …`). The language is an English name from a small code→name map, never the raw tag in caps. No `tags:` field names, no `·` separators, no ALL-CAPS language codes, and no third duration — the duration is already a chip above it.
-- Ledes are sentences, not templates: `2 tracks. Chill is one of eight moods; pick another any time.` and `5 tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.`
+- Ledes are sentences, not templates, and the home lede avoids catalog counts so it does not age as tracks are added: `2 tracks. Chill is one of eight moods; pick another any time.` and `Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.`
 - A list inside a sentence is written as one: `a, b and c` (never `a, b, c`). Tracks made by agents show a small "AI-composed" chip. Errors say what failed and what to do: "This song didn't load. Check your connection, then tap Play." Empty search: "No songs match that. Try a mood instead."
 
 ## 9. Quality floor

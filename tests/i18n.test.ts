@@ -277,11 +277,8 @@ describe('dictionaries', () => {
     expect(en['tabs.search']).toBe('Search');
     expect(en['home.metaTitle']).toBe('PochiMusic — free music by mood');
     expect(en['home.title']).toBe('Music to put on.');
-    expect(tp('en', 'home.lede', 1)).toBe(
-      '1 track, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.',
-    );
-    expect(tp('en', 'home.lede', 5)).toBe(
-      '5 tracks, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.',
+    expect(en['home.lede']).toBe(
+      'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
     );
     expect(formatMessage(tp('en', 'mood.lede.tracks', 5, { mood: 'Chill' }))).toBe(
       '5 tracks. Chill is one of eight moods; pick another any time.',

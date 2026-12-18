@@ -173,12 +173,14 @@ describe('copy (DESIGN §3/§8: sentence case, no field syntax)', () => {
     expect(hint).not.toMatch(/\b[A-Z]{2,}\b/);
   });
 
-  it('renders the ledes in sentence case, with counts from the catalog', () => {
-    // Counts are read from content/tracks/ so growing the catalog never reddens
-    // this test for the wrong reason.
-    const counted = (n: number): string =>
-      `${n} ${n === 1 ? 'track' : 'tracks'}, sorted by how you feel rather than who made them. Tap a sleeve and it plays on this page. Nothing starts on its own.`;
-    expect(paragraphs(read('index.html'))).toContain(counted(catalog.length));
+  it('renders the ledes in sentence case, without catalog counts on the home page', () => {
+    // The home lede avoids a catalog count so the copy does not age as tracks
+    // are added. Counts on mood pages still come from the catalog.
+    const homeLede =
+      'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.';
+    expect(paragraphs(read('index.html'))).toContain(homeLede);
+    expect(paragraphs(read('index.html'))).not.toContain(`${catalog.length} tracks,`);
+    expect(paragraphs(read('index.html'))).not.toContain('sorted by how you feel rather than who made them');
     const chill = catalog.filter((track) => track.mood === 'chill').length;
     expect(paragraphs(read('mood/chill/index.html'))).toContain(
       `${chill} tracks. Chill is one of eight moods; pick another any time.`,

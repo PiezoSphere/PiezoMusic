@@ -57,13 +57,8 @@ export const es: Messages = {
   },
   'home.eyebrow': 'Primero el ánimo',
   'home.title': 'Música para poner.',
-  'home.lede': {
-    one: '{count} pista, ordenada por cómo te sientes y no por quién la hizo. Toca una portada y suena en esta página. Nada empieza solo.',
-    many:
-      '{count} pistas, ordenadas por cómo te sientes y no por quién las hizo. Toca una portada y suena en esta página. Nada empieza solo.',
-    other:
-      '{count} pistas, ordenadas por cómo te sientes y no por quién las hizo. Toca una portada y suena en esta página. Nada empieza solo.',
-  },
+  'home.lede':
+    'Música ordenada por cómo te sientes y no por quién la hizo. Toca una portada y suena en esta página. Nada empieza solo.',
   'home.featuredEyebrow': 'Pista destacada',
   'home.playSong': 'Reproducir canción',
   'home.searchLabel': 'Buscar canciones',

@@ -53,9 +53,7 @@ export const zhHans: Messages = {
   },
   'home.eyebrow': '心情优先',
   'home.title': '放点音乐。',
-  'home.lede': {
-    other: '{count} 首曲目，按你的感受而非创作者排序。点击封套即可在本页播放。不会自动开始。',
-  },
+  'home.lede': '按你的感受而非创作者排序的音乐。点击封套即可在本页播放。不会自动开始。',
   'home.featuredEyebrow': '精选曲目',
   'home.playSong': '播放歌曲',
   'home.searchLabel': '搜索歌曲',
