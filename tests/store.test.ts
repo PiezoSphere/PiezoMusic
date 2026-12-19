@@ -47,11 +47,18 @@ describe('the pm record', () => {
     }
   });
 
-  it('carries the install prompt snooze timestamp, and only as a finite number', () => {
-    expect(parsePm('{"v":1,"installDismissedAt":1234}')).toEqual({ v: 1, installDismissedAt: 1234 });
-    for (const raw of ['{"v":1,"installDismissedAt":"1234"}', '{"v":1,"installDismissedAt":null}']) {
+  it('carries the Not now snooze timestamp, and only as a finite number', () => {
+    expect(parsePm('{"v":1,"installSnoozedAt":1234}')).toEqual({ v: 1, installSnoozedAt: 1234 });
+    for (const raw of ['{"v":1,"installSnoozedAt":"1234"}', '{"v":1,"installSnoozedAt":null}']) {
       expect(parsePm(raw), raw).toEqual({ v: 1 });
     }
+  });
+
+  it('ignores the legacy installDismissedAt field from installs and old dismissals', () => {
+    // Old builds wrote this on appinstalled; keeping it suppressed the prompt
+    // for up to 14 days after an uninstall. Ignoring it re-offers the install.
+    expect(parsePm('{"v":1,"installDismissedAt":1234}')).toEqual({ v: 1 });
+    expect(parsePm('{"v":1,"theme":"dark","installDismissedAt":1234}')).toEqual({ v: 1, theme: 'dark' });
   });
 
   it('survives corrupt or hostile input', () => {

@@ -3,7 +3,8 @@
 // - iOS Safari (and iOS browsers): explains Share -> Add to Home Screen, since
 //   iOS has no programmatic install prompt.
 // Hidden on desktop, installed (standalone) launches and in-app webviews.
-// Dismissal snoozes the prompt for 14 days in the shared `pm` record.
+// Choosing Not now snoozes the prompt for 14 days in the shared `pm` record;
+// installing clears the snooze so an uninstalled app is offered again.
 import { readPm, writePm } from './store.ts';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -18,15 +19,24 @@ const SEEN_KEY = 'pm.install-seen';
 let deferred: BeforeInstallPromptEvent | null = null;
 let timer: number | undefined;
 
-function wasDismissed(): boolean {
-  const timestamp = readPm().installDismissedAt;
+function wasSnoozed(): boolean {
+  const timestamp = readPm().installSnoozedAt;
   if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) return false;
   return Date.now() - timestamp < SNOOZE_MS;
 }
 
-function markDismissed(): void {
+function markSnoozed(): void {
   const record = readPm();
-  record.installDismissedAt = Date.now();
+  record.installSnoozedAt = Date.now();
+  writePm(record);
+}
+
+/** Installing is the opposite of a dismissal: drop any stale snooze so an
+ *  uninstall starts fresh with no hidden 14-day timer. */
+function clearSnoozed(): void {
+  const record = readPm();
+  if (record.installSnoozedAt === undefined) return;
+  delete record.installSnoozedAt;
   writePm(record);
 }
 
@@ -89,7 +99,7 @@ function hidePrompt(): void {
 
 function showPrompt(): void {
   const element = promptElement();
-  if (!element || wasDismissed() || isStandalone()) return;
+  if (!element || wasSnoozed() || isStandalone()) return;
   markSeen();
   // The install prompt takes priority over the bookmark nudge; never stack two
   // fixed cards on a phone screen.
@@ -104,7 +114,7 @@ function schedulePrompt(): void {
   if (timer !== undefined) window.clearTimeout(timer);
   const element = promptElement();
   if (!element) return;
-  if (isStandalone() || wasDismissed() || !isMobileDevice() || isInAppBrowser() || seenThisSession()) {
+  if (isStandalone() || wasSnoozed() || !isMobileDevice() || isInAppBrowser() || seenThisSession()) {
     element.hidden = true;
     delete document.documentElement.dataset.activePrompt;
     return;
@@ -142,10 +152,11 @@ function accept(): void {
     try {
       await pending.prompt();
       const choice = await pending.userChoice;
-      if (choice.outcome === 'accepted' || choice.outcome === 'dismissed') {
-        markDismissed();
-        hidePrompt();
-      }
+      // Only cancelling the native dialog is a dismissal. A completed install
+      // must not leave a 14-day snooze behind: uninstalling the app later should
+      // let the reader install it again.
+      if (choice.outcome === 'dismissed') markSnoozed();
+      hidePrompt();
     } catch {
       hidePrompt();
     }
@@ -153,19 +164,19 @@ function accept(): void {
 }
 
 function dismiss(): void {
-  markDismissed();
+  markSnoozed();
   hidePrompt();
 }
 
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
-  if (isStandalone() || wasDismissed()) return;
+  if (isStandalone() || wasSnoozed()) return;
   deferred = event as BeforeInstallPromptEvent;
   schedulePrompt();
 });
 
 window.addEventListener('appinstalled', () => {
-  markDismissed();
+  clearSnoozed();
   deferred = null;
   hidePrompt();
 });

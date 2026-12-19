@@ -12,8 +12,11 @@ export interface Pm {
   analytics?: boolean;
   /** true = the reader closed the bookmark prompt; absent means it can appear. */
   bookmarkDismissed?: boolean;
-  /** Epoch ms when the reader dismissed the install prompt (14-day snooze). */
-  installDismissedAt?: number;
+  /** Epoch ms when the reader chose Not now on the install prompt (14-day
+   *  snooze). Cleared when the app installs; the legacy `installDismissedAt`
+   *  field is ignored because old builds wrote it on install too, which kept
+   *  suppressing the prompt after an uninstall. */
+  installSnoozedAt?: number;
 }
 
 export const PM_KEY = 'pm';
@@ -32,8 +35,8 @@ export function parsePm(raw: string | null): Pm {
     if (record.theme === 'light' || record.theme === 'dark') out.theme = record.theme;
     if (typeof record.analytics === 'boolean') out.analytics = record.analytics;
     if (typeof record.bookmarkDismissed === 'boolean') out.bookmarkDismissed = record.bookmarkDismissed;
-    if (typeof record.installDismissedAt === 'number' && Number.isFinite(record.installDismissedAt)) {
-      out.installDismissedAt = record.installDismissedAt;
+    if (typeof record.installSnoozedAt === 'number' && Number.isFinite(record.installSnoozedAt)) {
+      out.installSnoozedAt = record.installSnoozedAt;
     }
     return out;
   } catch {

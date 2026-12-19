@@ -40,7 +40,13 @@ test.describe('Android install prompt', () => {
     expect(await page.evaluate(() => (window as unknown as { __installPrompted?: boolean }).__installPrompted)).toBe(
       true,
     );
-    expect(await page.evaluate(() => localStorage.getItem('pm'))).toContain('installDismissedAt');
+    // Accepting installs; it must not write a snooze that survives an uninstall.
+    expect(
+      await page.evaluate(() => {
+        const raw = localStorage.getItem('pm');
+        return raw ? ((JSON.parse(raw) as { installSnoozedAt?: number }).installSnoozedAt ?? null) : null;
+      }),
+    ).toBeNull();
   });
 
   test('Not now dismisses and snoozes the prompt', async ({ page }) => {
@@ -50,10 +56,40 @@ test.describe('Android install prompt', () => {
     await expect(prompt).toBeVisible();
     await page.click('[data-install-dismiss]');
     await expect(prompt).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('pm'))).toContain('installSnoozedAt');
 
     await fireInstallPrompt(page);
     await page.waitForTimeout(2100);
     await expect(prompt).toBeHidden();
+  });
+
+  test('offers install again after an old install/uninstall left the legacy snooze', async ({ page }) => {
+    await page.goto('/');
+    // Simulate site data left behind by the previous build, which wrote this
+    // field on appinstalled and kept the prompt hidden for 14 days afterwards.
+    await page.evaluate(() => {
+      localStorage.setItem('pm', JSON.stringify({ v: 1, installDismissedAt: Date.now() }));
+      sessionStorage.clear();
+    });
+    await page.reload();
+    await fireInstallPrompt(page);
+    await expect(page.locator('[data-install-prompt]')).toBeVisible();
+  });
+
+  test('appinstalled clears a Not now snooze so an uninstall starts fresh', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      localStorage.setItem('pm', JSON.stringify({ v: 1, installSnoozedAt: Date.now() }));
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem('pm');
+          return raw ? ((JSON.parse(raw) as { installSnoozedAt?: number }).installSnoozedAt ?? null) : null;
+        }),
+      )
+      .toBeNull();
   });
 });
 
