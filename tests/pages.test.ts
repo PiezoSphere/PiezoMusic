@@ -96,7 +96,7 @@ describe('links in the built tree', () => {
     expect(resolves('.', '/')).toBe(true);
     expect(resolves('.', '/credits/')).toBe(true);
     expect(resolves('.', '/credits')).toBe(true);
-    expect(resolves('.', '/notices/walzer-THIRD_PARTY_NOTICES.txt')).toBe(true);
+    expect(resolves('.', '/notices/third-party-notices.txt')).toBe(true);
     expect(resolves('.', '/mood/sad/')).toBe(true);
     expect(resolves('.', '/no-such-page/')).toBe(false);
   });
@@ -493,17 +493,17 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
     const prose = [...credits.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)]
       .map((match) => (match[1] ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())
       .join('\n');
-    // The claim that was false for 35 shipped WebPs.
+    // The claim that was false for 35 shipped covers. Keep the copy generic
+    // about formats while still counting both kinds of sleeve truthfully.
     expect(prose).not.toMatch(/no image files/i);
-    expect(prose).toContain('WebP');
-    expect(prose).toContain('SVG sleeve');
+    expect(prose).toContain('generated cover');
     // The count is computed by the page from the files on disk, so it cannot rot
     // the way a typed-in number would.
     const covers = join(fixture(), 'portal', 'public', 'covers');
     const illustrated = readdirSync(join(fixture(), 'content', 'tracks')).filter((name) =>
       existsSync(join(covers, `${name.replace(/\.json$/, '')}.webp`)),
     ).length;
-    expect(prose, `credits must count the ${illustrated} illustrated sleeves`).toContain(`${illustrated} of them in this build`);
+    expect(prose, `credits must count the ${illustrated} illustrated sleeves`).toContain(`${illustrated} of them appear on the site`);
     // And no other page repeats the false claim.
     for (const page of fixturePages()) expect(readFileSync(page, 'utf8'), page).not.toMatch(/no image files/i);
   });

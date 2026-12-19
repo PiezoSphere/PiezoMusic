@@ -274,7 +274,7 @@ describe('the generated file', () => {
     expect(CACHE.font).not.toContain('immutable');
     // /fonts/* also carries OFL texts and a README, none content-hashed.
     expect(cacheControlFor('/fonts/OFL-Inter.txt', blocks)).toBe(CACHE.font);
-    expect(cacheControlFor('/notices/walzer-LICENSE.txt', blocks)).toBe(CACHE.text);
+    expect(cacheControlFor('/notices/third-party-license.txt', blocks)).toBe(CACHE.text);
     expect(cacheControlFor('/_headers', blocks)).toBe(CACHE.none);
   });
 

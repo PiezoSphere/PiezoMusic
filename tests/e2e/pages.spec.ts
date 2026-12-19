@@ -54,35 +54,35 @@ test.describe('pages', () => {
     }
   });
 
-  test('/credits/ links the Walzer notices and the file is actually served', async ({ page }) => {
+  test('/credits/ links the third-party notices and the file is actually served', async ({ page }) => {
     await page.goto('/credits/');
 
-    const link = page.locator('a[href="/notices/walzer-THIRD_PARTY_NOTICES.txt"]');
+    const link = page.locator('a[href="/notices/third-party-notices.txt"]');
     await expect(link).toBeVisible();
-    await expect(link).toContainText('Walzer third-party notices');
+    await expect(link).toContainText('Third-party notices');
 
     // Copied into the build by tools/notices.mjs: a link to a file the build
     // never produced is the failure this asserts against.
-    const response = await page.request.get('/notices/walzer-THIRD_PARTY_NOTICES.txt');
+    const response = await page.request.get('/notices/third-party-notices.txt');
     expect(response.status()).toBe(200);
     expect((await response.text()).length).toBeGreaterThan(0);
   });
 
   test('/credits/ tells the truth about the cover art', async ({ page }) => {
     // The page claimed "no image files in the repository" for months after 35
-    // illustrated WebPs had shipped (Docs/REVIEW B19). The copy now names both
-    // sources, and the count it prints is computed from the files on disk.
+    // illustrated covers had shipped (Docs/REVIEW B19). The copy now names both
+    // sources generically, and the count it prints is computed from the files on
+    // disk.
     await page.goto('/credits/');
     const prose = page.locator('.prose');
-    await expect(prose).toContainText('SVG sleeve');
+    await expect(prose).toContainText('generated cover');
     await expect(prose).not.toContainText('no image files');
 
     // Either the art is there and the page claims it, or there is none and the
     // page does not claim it: both halves are checked, so the copy cannot drift
     // from the files again.
     if (covers.length > 0) {
-      await expect(prose).toContainText('WebP');
-      await expect(prose).toContainText('illustrated images');
+      await expect(prose).toContainText('Illustrated sleeves');
       expect((await page.request.get(`/covers/${covers[0] as string}`)).status()).toBe(200);
     }
   });

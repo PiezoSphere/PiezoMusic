@@ -1,14 +1,16 @@
 ---
 // Credits (SPEC §5, §7 step 6, §8): third-party notices, served not linked. Real
 // copy, not lorem: every item here is something the shipped site actually uses.
+// Keep the public copy generic: name the third-party material and its licence,
+// not the internal stack, file formats or build pipeline.
 //
 // Two rules are enforced here rather than left to the reader:
-//  - every legal text this site depends on is a file on this site. The generator's
-//    notices and MIT licence are copied from vendor/walzer/ by tools/notices.mjs
-//    before the build, the two font licences ship with the fonts, and the provider
-//    ledger is rendered from content/providers.json rather than typed in. A
-//    github.com URL as the only copy of a licence would be one repo move away from
-//    a dead link on a page that is supposed to answer for itself.
+//  - every legal text this site depends on is a file on this site. The audio
+//    notices and licence are copied in by tools/notices.mjs before the build, the
+//    two font licences ship with the fonts, and the provider ledger is rendered
+//    from content/providers.json rather than typed in. A github.com URL as the
+//    only copy of a licence would be one repo move away from a dead link on a page
+//    that is supposed to answer for itself.
 //  - the AI statement is a claim, so tests/seo.test.ts fails if any published
 //    track record stops being AI-composed: the sentence cannot quietly become false.
 import Base from '../layouts/Base.astro';
@@ -20,9 +22,9 @@ import { LICENSE_URL, NOTICE_URL } from '../../../tools/notices.mjs';
 import { contactEmailFromEnv } from '../../../tools/config.mjs';
 import { creditSchema } from '../../../shared/seo.ts';
 
-// tools/notices.mjs copies vendor/walzer/THIRD_PARTY_NOTICES.txt and
-// vendor/walzer/LICENSE to these exact paths before the build; tests/embeds.test.ts
-// fails if the tool and these links ever disagree, so the strings cannot rot.
+// tools/notices.mjs copies the notices and licence to these exact paths before
+// the build; tests/embeds.test.ts fails if the tool and these links ever
+// disagree, so the strings cannot rot.
 const LICENSE_HREF = LICENSE_URL as string;
 const NOTICES_HREF = NOTICE_URL as string;
 
@@ -46,7 +48,7 @@ function adsStatus(provider: Provider): string {
   return 'Not verified: nobody has confirmed that ads may sit beside this player, so it is not used yet.';
 }
 
-const description = 'Third-party notices for PiezoSphere Music: fonts, music generator, licence checks, embed providers and cover art.';
+const description = 'Credits and third-party notices for PiezoSphere Music: fonts, music sources, embedded players and cover art.';
 // How many sleeves are illustrated files rather than generated fallbacks. Read
 // from the build (the same helper the pages use), not typed in: this page used to
 // claim "no image files" long after 35 WebPs had shipped, and a hard-coded count
@@ -74,31 +76,29 @@ const structuredData = creditSchema({
   <div class="prose">
     <h2>How the music is made</h2>
     <p>
-      Every track here is AI-composed. Agents write each song as code in the Walzer pattern language, the generator
-      renders it offline to an mp3, and nothing is recorded, sampled or copied from a commercial release. That is why
-      every track page carries an AI-composed label: it is the same statement this paragraph makes, repeated where the
-      music actually plays.
+      Every track here is AI-composed and instrumental. Nothing is recorded, sampled or copied from a commercial release.
+      That is why every track page carries an AI-composed label: it is the same statement this paragraph makes, repeated
+      where the music actually plays.
     </p>
     <p>
-      Songs are instrumental. Walzer cannot sing words, so there are no lyrics to credit and no vocalist to name. The
-      only permitted sources are Walzer tracks whose sounds are verified (below) and, if any are ever added, embeds from
-      providers whose terms allow playback beside ads.
+      There are no lyrics to credit and no vocalist to name. The only permitted sources are verified audio sources
+      (below) and, if any are ever added, embedded players from providers whose terms allow playback beside ads.
     </p>
 
     <h2>Who runs this</h2>
     <p>
-      PiezoSphere Music is published by PiezoSphere. The person who runs the site writes the portal, renders the
-      tracks with Walzer and answers rights and takedown mail directly at{' '}
-      <a href={`mailto:${contactEmail}`}>{contactEmail}</a>; there is no label or agency between you and them.
+      PiezoSphere Music is published by PiezoSphere. The person who runs the site is responsible for the catalogue and
+      answers rights and takedown mail directly at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>; there is no
+      label or agency between you and them.
     </p>
 
     <h2>Licences at a glance</h2>
     <ul>
-      <li>Music: generated with Walzer, MIT-licensed. The samples it plays are CC0, MIT or Unlicense.</li>
+      <li>Music: original AI-composed instrumental tracks. Sound sources used in making them are CC0, MIT or Unlicense.</li>
       <li>Fonts: Archivo Black and Inter, both SIL Open Font License 1.1, self-hosted.</li>
       <li>
-        Cover art and share cards: illustrated sleeves made for this site, a generated SVG sleeve where a track has no
-        illustrated file, and share cards rendered from the same palette. No stock photography.
+        Cover art and share cards: illustrated sleeves made for this site, with a simple generated cover where a track
+        has no illustrated file. No stock photography.
       </li>
     </ul>
     <p>
@@ -119,23 +119,21 @@ const structuredData = creditSchema({
       </li>
     </ul>
 
-    <h2>The generator</h2>
+    <h2>Audio notices</h2>
     <p>
-      Walzer is MIT-licensed and pinned in this repository (ADR-012). Its licence text is served here:
-      <a href={LICENSE_HREF}>Walzer MIT licence</a>. Its third-party notices — the CC0, MIT and Unlicense sound sources
-      it plays, plus its own dependencies — are served here too: <a href={NOTICES_HREF}>Walzer third-party notices</a>.
-      Both files are copies of the vendored texts, byte-for-byte, written by the build.
+      Some third-party audio components and sound sources used to make the tracks are distributed under their own
+      licences, including CC0, MIT and Unlicense. The relevant notices and licence text are served here:
+      <a href={NOTICES_HREF}>Third-party notices</a> and <a href={LICENSE_HREF}>Third-party software licence</a>.
     </p>
     <p>
-      Each track record also carries the licence it was checked against and the date of that check, and the track page
-      states whether it is instrumental or an embed.
+      Each track page states whether it is instrumental or an embedded player.
     </p>
 
     <h2>Embedded players</h2>
     <p>
-      A track can be an embed instead of an mp3. An embed loads only after you tap Play, so nothing is requested from
-      the provider before that. Each provider below was checked against its own terms on the date shown; a provider
-      marked unverified has not been cleared for a page that runs ads, so no track uses it.
+      A track can be an embedded player instead of an audio file. An embedded player loads only after you tap Play, so
+      nothing is requested from the provider before that. Each provider below was checked against its own terms on the
+      date shown; a provider marked unverified has not been cleared for a page that runs ads, so no track uses it.
     </p>
     <ul class="provider-list">
       {
@@ -156,10 +154,9 @@ const structuredData = creditSchema({
 
     <h2>Cover art</h2>
     <p>
-      Sleeves are illustrated images made for each track where that art exists: square WebP files painted from a
-      palette built on the track's mood colour, {illustrated} of them in this build. A track whose illustrated file is
-      not in yet gets a square SVG sleeve drawn at build time from its slug and mood instead, so adding a track never
-      waits for its art and never leaves a blank cover. Share previews are flat PNG cards rendered at build time.
+      Illustrated sleeves are made for each track; {illustrated} of them appear on the site. A track without an
+      illustrated sleeve gets a simple generated cover, so no track has a blank cover. Share previews are generated to
+      match.
     </p>
     <p>
       No stock photography is used, and no image on this site comes from a source that needs crediting: the illustrated

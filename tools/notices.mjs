@@ -24,13 +24,13 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const NOTICE_FILES = Object.freeze([
   {
     source: resolve(ROOT, 'vendor/walzer/THIRD_PARTY_NOTICES.txt'),
-    output: resolve(ROOT, 'portal/public/notices/walzer-THIRD_PARTY_NOTICES.txt'),
-    url: '/notices/walzer-THIRD_PARTY_NOTICES.txt',
+    output: resolve(ROOT, 'portal/public/notices/third-party-notices.txt'),
+    url: '/notices/third-party-notices.txt',
   },
   {
     source: resolve(ROOT, 'vendor/walzer/LICENSE'),
-    output: resolve(ROOT, 'portal/public/notices/walzer-LICENSE.txt'),
-    url: '/notices/walzer-LICENSE.txt',
+    output: resolve(ROOT, 'portal/public/notices/third-party-license.txt'),
+    url: '/notices/third-party-license.txt',
   },
 ]);
 

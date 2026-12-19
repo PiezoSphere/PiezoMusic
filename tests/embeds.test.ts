@@ -215,7 +215,7 @@ describe('the committed ledger and catalog', () => {
   });
 });
 
-describe('the Walzer notices copy', () => {
+describe('the third-party notices copy', () => {
   it('is a byte-identical copy of the vendored notices', () => {
     emitNotices();
     expect(readFileSync(NOTICE_OUTPUT, 'utf8')).toBe(readFileSync(NOTICE_SOURCE, 'utf8'));
@@ -225,17 +225,17 @@ describe('the Walzer notices copy', () => {
     // The page imports the constant instead of repeating the path, so the two
     // cannot drift; the literal is asserted here so a rename is a deliberate act.
     const source = readFileSync('portal/src/pages/credits.astro', 'utf8');
-    expect(NOTICE_URL).toBe('/notices/walzer-THIRD_PARTY_NOTICES.txt');
+    expect(NOTICE_URL).toBe('/notices/third-party-notices.txt');
     expect(source).toContain("from '../../../tools/notices.mjs'");
     expect(source).toContain('NOTICE_URL');
   });
 
-  it("serves Walzer's own MIT licence too, from this site", () => {
+  it('serves the accompanying software licence too, from this site', () => {
     // SPEC §8/§7: a legal text the site relies on has to be readable here, not
     // behind a github.com URL that can move.
     const copied = emitAllNotices().map((file) => file.url);
-    expect(copied).toContain('/notices/walzer-LICENSE.txt');
-    expect(readFileSync('portal/public/notices/walzer-LICENSE.txt', 'utf8')).toMatch(/MIT License/);
+    expect(copied).toContain('/notices/third-party-license.txt');
+    expect(readFileSync('portal/public/notices/third-party-license.txt', 'utf8')).toMatch(/MIT License/);
     expect(readFileSync('portal/src/pages/credits.astro', 'utf8')).toContain('LICENSE_URL');
   });
 
@@ -267,8 +267,8 @@ describe('the Walzer notices copy', () => {
       const html = readFileSync(page, 'utf8');
       // The vendored notices may mention upstream URLs; what must not happen is a
       // legal document being reachable only through one.
-      expect(html).toContain('/notices/walzer-THIRD_PARTY_NOTICES.txt');
-      expect(html).toContain('/notices/walzer-LICENSE.txt');
+      expect(html).toContain('/notices/third-party-notices.txt');
+      expect(html).toContain('/notices/third-party-license.txt');
       expect(html).toContain('/fonts/OFL-Inter.txt');
       expect(html).toContain('/fonts/OFL-ArchivoBlack.txt');
     }

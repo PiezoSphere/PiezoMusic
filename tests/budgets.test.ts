@@ -95,8 +95,8 @@ function fixture(options: {
   if (options.withCover !== false) write('covers/chill-one.webp', Buffer.from('RIFFxxxxWEBP'));
   write('fonts/a.woff2', 'font-bytes');
   write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-  write('notices/walzer-THIRD_PARTY_NOTICES.txt', 'notices');
-  write('notices/walzer-LICENSE.txt', 'MIT License');
+  write('notices/third-party-notices.txt', 'notices');
+  write('notices/third-party-license.txt', 'MIT License');
   write('search.json', '[]');
   write('queue.json', '[]');
   write('robots.txt', 'User-agent: *\n');
