@@ -1,19 +1,27 @@
 ---
 // Privacy (SPEC §5). The data story is short, and every line of it has to stay
 // true of the build that ships it, so the analytics section is chosen at build
-// time from the same value that decides whether the loader exists at all
+// time from the same values that decide whether the loader exists at all
 // (tools/config.mjs). One localStorage key, named and described, and the exact
 // list of what analytics would measure.
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
-import { contactEmailFromEnv, gaIdFromEnv } from '../../../tools/config.mjs';
+import { cfAnalyticsTokenFromEnv, contactEmailFromEnv, gaIdFromEnv } from '../../../tools/config.mjs';
 
 const { email: contactEmail } = contactEmailFromEnv(process.env.PUBLIC_CONTACT_EMAIL);
-// True only in a build where PUBLIC_GA_ID is a real GA4 id, i.e. a build that
-// ships the loader behind the first Play tap.
-const analyticsOn = gaIdFromEnv(process.env.PUBLIC_GA_ID) !== null;
+// True only when a real GA4 id and/or Cloudflare Web Analytics token is in the
+// build, i.e. a build that ships the loader behind the first Play tap.
+const gaId = gaIdFromEnv(process.env.PUBLIC_GA_ID);
+const cfToken = cfAnalyticsTokenFromEnv(process.env.PUBLIC_CF_ANALYTICS_TOKEN);
+const analyticsOn = gaId !== null || cfToken !== null;
+const analyticsSummary =
+  gaId && cfToken
+    ? 'Google Analytics may set its own cookies and Cloudflare Web Analytics is cookieless'
+    : gaId
+      ? 'Google Analytics may set its own cookies'
+      : 'Cloudflare Web Analytics is cookieless';
 const description = analyticsOn
-  ? 'What PiezoSphere Music stores: a few browser preferences, and page-view analytics that starts only after you press Play. Google Analytics may set its own cookies; no accounts and no ad scripts.'
+  ? `What PiezoSphere Music stores: a few browser preferences, and page-view analytics that starts only after you press Play. ${analyticsSummary}; no accounts and no ad scripts.`
   : 'What PiezoSphere Music stores: a few browser preferences, and nothing else. No accounts, no analytics in this build, no ad scripts.';
 ---
 
@@ -41,7 +49,7 @@ const description = analyticsOn
       console: <code>localStorage.removeItem('pm')</code> resets everything.
     </p>
     {
-      analyticsOn && (
+      gaId && (
         <p>
           This build also contains Google Analytics 4 (see below). Its script is not loaded until your first Play tap,
           but once it loads Google may set its own cookies or similar identifiers in your browser. Those belong to
@@ -49,10 +57,28 @@ const description = analyticsOn
         </p>
       )
     }
+    {
+      cfToken && (
+        <p>
+          This build also loads Cloudflare Web Analytics (see below). Its script is not loaded until your first Play
+          tap, and it does not use cookies or localStorage. It is separate from this site's <code>pm</code> entry.
+        </p>
+      )
+    }
 
     <h2>What is requested while you browse</h2>
     <ul>
-      <li>Pages, styles, scripts and fonts come from this site.</li>
+      <li>
+        Pages, styles, scripts and fonts come from this site.{' '}
+        {
+          analyticsOn && (
+            <>
+              When an analytics provider is enabled in this build, the measurement script described below is requested
+              from that provider only after your first Play tap.
+            </>
+          )
+        }
+      </li>
       <li>
         The search index (<code>/search.json</code>) is fetched only after you focus or type into the search field, not
         on page load. The one exception is opening a search link such as <code>/?q=rain</code>: that URL is meant to
@@ -76,41 +102,84 @@ const description = analyticsOn
       analyticsOn ? (
         <>
           <h2>Analytics</h2>
-          <p>
-            This build measures page views with Google Analytics 4. Nothing is loaded or sent when a page opens: no
-            analytics script, no preconnect, no analytics cookie. The analytics script is injected only after your
-            first Play tap on a track, and from then on each page you open in this visit is counted once. Once it
-            loads, Google Analytics may set its own cookies or read similar identifiers in your browser; this page
-            does not claim those are absent, and they are separate from the site's <code>pm</code> entry.
-          </p>
-          <p>What is measured, exactly:</p>
-          <ul>
-            <li>the page you opened, as its address;</li>
-            <li>the fact that a page was viewed, and when.</li>
-          </ul>
-          <p>
-            What is not measured: no name, no email, no account id, no track title or listening history, no device
-            fingerprint, no advertising identifier, and no data sold or shared for advertising. Google receives the
-            request, so Google's own policy applies to it:{' '}
-            <a href="https://policies.google.com/privacy" rel="nofollow noopener" target="_blank">
-              policies.google.com/privacy
-            </a>
-            .
-          </p>
-          <p>To opt out, any one of these is enough:</p>
-          <ul>
-            <li>
-              turn on Do Not Track in your browser: the analytics script is never injected when the browser sends that
-              flag, so nothing is requested at all;
-            </li>
-            <li>
-              block <code>googletagmanager.com</code> with an extension or a content blocker;
-            </li>
-            <li>
-              set the stored opt-out flag once:{' '}
-              <code>{"localStorage.setItem('pm', JSON.stringify({ v: 1, analytics: false }))"}</code>.
-            </li>
-          </ul>
+          {gaId && (
+            <>
+              <p>
+                This build measures page views with Google Analytics 4. Nothing is loaded or sent when a page opens: no
+                analytics script, no preconnect, no analytics cookie. The analytics script is injected only after your
+                first Play tap on a track, and from then on each page you open in this visit is counted once. Once it
+                loads, Google Analytics may set its own cookies or read similar identifiers in your browser; this page
+                does not claim those are absent, and they are separate from the site's <code>pm</code> entry.
+              </p>
+              <p>What is measured, exactly:</p>
+              <ul>
+                <li>the page you opened, as its address;</li>
+                <li>the fact that a page was viewed, and when.</li>
+              </ul>
+              <p>
+                What is not measured: no name, no email, no account id, no track title or listening history, no device
+                fingerprint, no advertising identifier, and no data sold or shared for advertising. Google receives the
+                request, so Google's own policy applies to it:{' '}
+                <a href="https://policies.google.com/privacy" rel="nofollow noopener" target="_blank">
+                  policies.google.com/privacy
+                </a>
+                .
+              </p>
+              <p>To opt out, any one of these is enough:</p>
+              <ul>
+                <li>
+                  turn on Do Not Track in your browser: the analytics script is never injected when the browser sends that
+                  flag, so nothing is requested at all;
+                </li>
+                <li>
+                  block <code>googletagmanager.com</code> with an extension or a content blocker;
+                </li>
+                <li>
+                  set the stored opt-out flag once:{' '}
+                  <code>{"localStorage.setItem('pm', JSON.stringify({ v: 1, analytics: false }))"}</code>.
+                </li>
+              </ul>
+            </>
+          )}
+          {cfToken && (
+            <>
+              <p>
+                {gaId ? 'This build also measures' : 'This build measures'} page views with Cloudflare Web Analytics.
+                Nothing is loaded or sent when a page opens: no analytics script, no preconnect, no analytics cookie.
+                The Cloudflare beacon is injected only after your first Play tap on a track, and from then on it
+                reports the pages you open in this visit. It does not use cookies or localStorage, and it is separate
+                from the site's <code>pm</code> entry.
+              </p>
+              <p>What is measured, exactly:</p>
+              <ul>
+                <li>the page you opened, as its address;</li>
+                <li>the fact that a page was viewed, and when.</li>
+              </ul>
+              <p>
+                What is not measured: no name, no email, no account id, no track title or listening history, no
+                advertising identifier, and no data sold or shared for advertising. Cloudflare receives the request, so
+                Cloudflare's own policy applies to it:{' '}
+                <a href="https://www.cloudflare.com/policies/privacy/" rel="nofollow noopener" target="_blank">
+                  cloudflare.com/policies/privacy
+                </a>
+                .
+              </p>
+              <p>To opt out, any one of these is enough:</p>
+              <ul>
+                <li>
+                  turn on Do Not Track in your browser: the analytics script is never injected when the browser sends that
+                  flag, so nothing is requested at all;
+                </li>
+                <li>
+                  block <code>static.cloudflareinsights.com</code> with an extension or a content blocker;
+                </li>
+                <li>
+                  set the stored opt-out flag once:{' '}
+                  <code>{"localStorage.setItem('pm', JSON.stringify({ v: 1, analytics: false }))"}</code>.
+                </li>
+              </ul>
+            </>
+          )}
         </>
       ) : (
         <>

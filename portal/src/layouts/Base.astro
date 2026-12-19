@@ -11,7 +11,7 @@ import MoodSidebar from '../components/MoodSidebar.astro';
 import MobileTabs from '../components/MobileTabs.astro';
 import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import { MOODS, type Mood } from '../../../shared/tracks.ts';
-import { gaIdFromEnv } from '../../../tools/config.mjs';
+import { cfAnalyticsTokenFromEnv, gaIdFromEnv } from '../../../tools/config.mjs';
 import {
   OG_CARD_HEIGHT,
   OG_CARD_WIDTH,
@@ -89,6 +89,7 @@ const localizedCanonical = canonical ? localizePath(locale, canonical) : undefin
 const url = localizedCanonical && !noindex ? new URL(localizedCanonical, site).href : null;
 const imageUrl = absoluteUrl(site.origin, image);
 const gaId = gaIdFromEnv(process.env.PUBLIC_GA_ID);
+const cfAnalyticsToken = cfAnalyticsTokenFromEnv(process.env.PUBLIC_CF_ANALYTICS_TOKEN);
 const year = new Date().getFullYear();
 const pathname = Astro.url.pathname;
 const strippedPathname = stripLocale(pathname);
@@ -110,7 +111,13 @@ const runtime = runtimeJson(locale);
 ---
 
 <!doctype html>
-<html lang={localeDef.bcp47} dir={dir} data-i18n={runtime} data-analytics={gaId ?? undefined}>
+<html
+  lang={localeDef.bcp47}
+  dir={dir}
+  data-i18n={runtime}
+  data-analytics={gaId ?? undefined}
+  data-cf-analytics={cfAnalyticsToken ?? undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -234,6 +241,6 @@ const runtime = runtimeJson(locale);
       import '../scripts/install.ts';
       import '../scripts/bookmark.ts';
     </script>
-    {gaId && <Analytics />}
+    {(gaId || cfAnalyticsToken) && <Analytics />}
   </body>
 </html>

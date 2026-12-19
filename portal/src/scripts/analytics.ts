@@ -1,22 +1,34 @@
-// Google Analytics 4, the only third-party script this site can ever load, and
-// only after the reader has pressed Play (SPEC §9).
+// Measurement loaders for Google Analytics 4 and Cloudflare Web Analytics. These
+// are the only third-party scripts this site can ever load, and only after the
+// reader has pressed Play (SPEC §9).
 //
-// The build includes this module only when PUBLIC_GA_ID is a real GA4 id: with it
-// unset there is no <script> for it in the HTML at all, no `data-analytics`
-// attribute, and the shipped CSP stays `script-src 'self'`. When it is set, this
-// file is the one local script in the page — and on load it fetches nothing. It
-// registers two listeners and waits.
+// The build includes this module only when PUBLIC_GA_ID is a real GA4 id and/or
+// PUBLIC_CF_ANALYTICS_TOKEN is a valid Cloudflare site token: with both unset
+// there is no <script> for it in the HTML at all, no data attribute, and the
+// shipped CSP stays `script-src 'self'`. When enabled, this file is the one local
+// script in the page — and on load it fetches nothing. It registers two listeners
+// and waits.
 //
 // On the first real Play tap (the audio element's own `play` event, or a tap on an
-// embed facade) it injects gtag.js, sends one `page_view`, and from then on sends
-// one `page_view` per ClientRouter navigation through `astro:page-load`. Before
-// that moment there is no gtag, no cookie and no request to Google.
+// embed facade) it injects the configured provider script(s): gtag.js gets one
+// `page_view` then one per ClientRouter navigation through `astro:page-load`;
+// Cloudflare's beacon handles SPA route changes itself. Before that moment there
+// is no third-party script, no cookie and no request to either provider.
 //
 // The state lives on `document`, not in this module: after a ClientRouter swap
 // Astro re-executes the script, and a module-scoped flag would be reset while the
-// gtag it is supposed to guard is still live.
+// tag it is supposed to guard is still live.
 import { readPm } from './store.ts';
-import { analyticsAllowed, gtagConfig, gtagScriptUrl, measurementId, pageViewEvent } from './analytics-core.ts';
+import {
+  CF_BEACON_SCRIPT_URL,
+  analyticsAllowed,
+  cfAnalyticsToken,
+  cfBeaconConfig,
+  gtagConfig,
+  gtagScriptUrl,
+  measurementId,
+  pageViewEvent,
+} from './analytics-core.ts';
 
 interface AnalyticsDocument extends Document {
   __pmAnalytics?: { started: boolean; hooked: boolean; listening: boolean };
@@ -42,9 +54,14 @@ function doNotTrackFlag(): string | null {
   return navigator.doNotTrack ?? legacy ?? nav.msDoNotTrack ?? null;
 }
 
-/** The measurement id the build wrote, or null (analytics off in this build). */
+/** The measurement id the build wrote, or null (GA off in this build). */
 function currentId(): string | null {
   return measurementId(document.documentElement.dataset.analytics);
+}
+
+/** The Cloudflare Web Analytics token, or null (CF analytics off in this build). */
+function currentCfToken(): string | null {
+  return cfAnalyticsToken(document.documentElement.dataset.cfAnalytics);
 }
 
 /** gtag.js reads an entry the same way GTM does: a sequence of values, which the
@@ -73,15 +90,8 @@ function hookNavigations(): void {
   doc.addEventListener('astro:page-load', sendPageView);
 }
 
-/** Loads gtag.js. Runs on the first Play tap and never on load. */
-function start(): void {
-  const current = state();
-  if (current.started) return;
-  const id = currentId();
-  if (!id) return;
-  if (!analyticsAllowed({ doNotTrack: doNotTrackFlag(), stored: readPm().analytics })) return;
-
-  current.started = true;
+/** Injects gtag.js; called once from start() after a real Play tap. */
+function startGa(id: string): void {
   if (!Array.isArray(win.dataLayer)) win.dataLayer = [];
 
   const script = doc.createElement('script');
@@ -97,6 +107,30 @@ function start(): void {
   gtag('config', config.id, { send_page_view: config.send_page_view });
   sendPageView();
   hookNavigations();
+}
+
+/** Injects Cloudflare's beacon; called once from start() after a real Play tap. */
+function startCloudflare(token: string): void {
+  const script = doc.createElement('script');
+  script.type = 'module';
+  script.async = true;
+  script.src = CF_BEACON_SCRIPT_URL;
+  script.dataset.cfBeacon = JSON.stringify(cfBeaconConfig(token));
+  doc.head.append(script);
+}
+
+/** Loads the configured analytics provider(s). Runs on the first Play tap and never on load. */
+function start(): void {
+  const current = state();
+  if (current.started) return;
+  const id = currentId();
+  const cf = currentCfToken();
+  if (!id && !cf) return;
+  if (!analyticsAllowed({ doNotTrack: doNotTrackFlag(), stored: readPm().analytics })) return;
+
+  current.started = true;
+  if (id) startGa(id);
+  if (cf) startCloudflare(cf);
 }
 
 /**

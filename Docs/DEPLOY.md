@@ -56,17 +56,21 @@ valid locally — it just points at loopback and warns):
 | --- | --- | --- |
 | `PUBLIC_SITE_ORIGIN` | `https://music.piezosphere.com` | canonical URLs, `og:url`, `robots.txt`, `sitemap.xml`, JSON-LD |
 | `PUBLIC_AUDIO_ORIGIN` | `https://audio.piezosphere.com/audio` | `<audio src>`, Media Session, the CSP `media-src` origin |
-| `PUBLIC_GA_ID` | `G-XXXXXXXXXX` | Google Analytics 4 — **leave unset to ship no analytics at all** |
+| `PUBLIC_GA_ID` | `G-XXXXXXXXXX` | Google Analytics 4 — leave unset to ship no GA4 |
+| `PUBLIC_CF_ANALYTICS_TOKEN` | 32-hex site token | Cloudflare Web Analytics — leave unset to ship no Cloudflare beacon |
 | `PUBLIC_CONTACT_EMAIL` | `rights@piezosphere.com` | the address on `/takedown`, `/privacy` and `/credits`; deploy guard fails while placeholder/unset |
 
 `PUBLIC_AUDIO_ORIGIN` must be the origin **including** the `/audio` path prefix
 if the bucket is served at a subpath; pages append `/<slug>.mp3` to it, while the
 generated CSP keeps only the origin (`tools/headers.mjs`).
 
-### 3a. Google Analytics 4 (optional, off by default)
+### 3a. Analytics (optional, off by default)
 
-Analytics is decided at build time by one variable, and the shipped CSP follows
-it. Nothing is fetched from Google before the reader presses Play (SPEC §9).
+Two providers are supported and each is decided at build time by its own
+variable; the shipped CSP follows the enabled flags. Nothing is fetched from
+either provider before the reader presses Play (SPEC §9).
+
+**Google Analytics 4** (`PUBLIC_GA_ID`):
 
 1. In GA4, create a **Web** data stream for the site origin and copy the
    measurement id (`G-…`).
@@ -87,8 +91,21 @@ sent — no user id, no track title, no listening history; `/privacy` states thi
 the same words the code enforces (including the `/?q=` search-link exception and
 that `/search.json` is fetched on search focus/type).
 
+**Cloudflare Web Analytics** (`PUBLIC_CF_ANALYTICS_TOKEN`): copy the 32-hex
+`token` from the Cloudflare Web Analytics beacon snippet (or Dashboard → Web
+Analytics → your site → Manual setup), add it as a repository Variable, and
+re-run deploy. The loader injects `https://static.cloudflareinsights.com/beacon.min.js`
+with `data-cf-beacon='{"token":"…"}'` only after the first Play, so the beacon
+reports the current page and later ClientRouter navigations through Cloudflare's
+SPA tracking. The CSP allows `https://static.cloudflareinsights.com` in
+`script-src` and `https://cloudflareinsights.com` in `connect-src` only when the
+token validates. Do Not Track and `localStorage['pm'].analytics === false`
+suppress it entirely. Cloudflare Web Analytics is cookieless and its beacon does
+not use cookies or localStorage.
+
 `npm run build` prints one line per resolved value, so the deploy log says which
-of the two builds shipped: `config: analytics on (G-…)` or `config: analytics off`.
+providers shipped: `config: analytics on (G-…, Cloudflare Web Analytics)`,
+`config: analytics on (Cloudflare Web Analytics)`, or `config: analytics off`.
 
 ### 3b. Contact address
 

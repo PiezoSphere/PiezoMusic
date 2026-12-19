@@ -1,15 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
+  CF_ANALYTICS_TOKEN,
+  CF_BEACON_SCRIPT_URL,
   GA_MEASUREMENT_ID,
   GA_ORIGIN,
   analyticsAllowed,
+  cfAnalyticsToken,
+  cfBeaconConfig,
   gtagConfig,
   gtagScriptUrl,
   measurementId,
   pageViewEvent,
 } from '../portal/src/scripts/analytics-core.ts';
-import { GA_ID_PATTERN, DEFAULT_CONTACT_EMAIL, analyticsCspOrigins, contactEmailFromEnv, gaIdFromEnv, isPlaceholderEmail } from '../tools/config.mjs';
+import {
+  CF_ANALYTICS_TOKEN_PATTERN,
+  CF_CONNECT_ORIGIN,
+  CF_SCRIPT_ORIGIN,
+  DEFAULT_CONTACT_EMAIL,
+  GA_ID_PATTERN,
+  analyticsCspOrigins,
+  cfAnalyticsTokenFromEnv,
+  cloudflareCspOrigins,
+  configReport,
+  contactEmailFromEnv,
+  gaIdFromEnv,
+  isPlaceholderEmail,
+} from '../tools/config.mjs';
 import { queryFromSearch } from '../portal/src/scripts/search-core.ts';
 import { parsePm } from '../portal/src/scripts/store.ts';
 
@@ -46,6 +63,35 @@ describe('the GA4 measurement id', () => {
     expect(measurementId(undefined)).toBeNull();
     expect(measurementId(null)).toBeNull();
     expect(gaIdFromEnv(undefined)).toBeNull();
+  });
+});
+
+describe('the Cloudflare Web Analytics token', () => {
+  const VALID_CF = ['62b47792ffe3403aa71ea054d6624e3f', '0123456789abcdef0123456789abcdef'];
+  const INVALID_CF = ['', '   ', '62b47792ffe3403aa71ea054d6624e3', '62b47792ffe3403aa71ea054d6624e3ff', 'zzzz7792ffe3403aa71ea054d6624e3f', '62b47792ffe3403aa71ea054d6624e3f<br>'];
+
+  it('accepts a 32-hex site token and keeps it verbatim', () => {
+    for (const value of VALID_CF) {
+      expect(cfAnalyticsToken(value), value).toBe(value);
+      expect(cfAnalyticsTokenFromEnv(value), value).toBe(value);
+    }
+    expect(cfAnalyticsToken('  62b47792ffe3403aa71ea054d6624e3f  ')).toBe('62b47792ffe3403aa71ea054d6624e3f');
+    expect(cfAnalyticsTokenFromEnv(undefined)).toBeNull();
+  });
+
+  it('rejects malformed tokens on both sides of the build', () => {
+    for (const value of INVALID_CF) {
+      expect(cfAnalyticsToken(value), value).toBeNull();
+      expect(cfAnalyticsTokenFromEnv(value), value).toBeNull();
+    }
+    for (const value of [...VALID_CF, ...INVALID_CF]) {
+      expect(CF_ANALYTICS_TOKEN.test(value.trim()), value).toBe(CF_ANALYTICS_TOKEN_PATTERN.test(value.trim()));
+    }
+  });
+
+  it('builds the data-cf-beacon JSON from the validated token only', () => {
+    expect(cfBeaconConfig(VALID_CF[0] as string)).toEqual({ token: VALID_CF[0] });
+    expect(CF_BEACON_SCRIPT_URL).toBe('https://static.cloudflareinsights.com/beacon.min.js');
   });
 });
 
@@ -111,6 +157,34 @@ describe('the CSP origins follow the same switch', () => {
   });
 });
 
+describe('the Cloudflare CSP origins follow the same switch', () => {
+  it('adds nothing when the token is absent or malformed', () => {
+    expect(cloudflareCspOrigins(null)).toEqual({ script: [], connect: [], img: [] });
+    expect(cloudflareCspOrigins('not-a-token')).toEqual({ script: [], connect: [], img: [] });
+  });
+
+  it('allows the manual-embed beacon and its collection endpoint', () => {
+    const origins = cloudflareCspOrigins('62b47792ffe3403aa71ea054d6624e3f');
+    expect(origins.script).toEqual([CF_SCRIPT_ORIGIN]);
+    expect(origins.connect).toEqual([CF_CONNECT_ORIGIN]);
+    expect(origins.script).toEqual(['https://static.cloudflareinsights.com']);
+    expect(origins.connect).toEqual(['https://cloudflareinsights.com']);
+  });
+});
+
+describe('the config report covers both providers', () => {
+  it('prints which providers are on and warns on a malformed Cloudflare token', () => {
+    const cf = configReport({ PUBLIC_CF_ANALYTICS_TOKEN: '62b47792ffe3403aa71ea054d6624e3f', PUBLIC_CONTACT_EMAIL: 'rights@piezosphere.com' });
+    expect(cf.cfToken).toBe('62b47792ffe3403aa71ea054d6624e3f');
+    expect(cf.lines[0]).toContain('Cloudflare Web Analytics');
+    expect(cf.warnings).toEqual([]);
+    const bad = configReport({ PUBLIC_CF_ANALYTICS_TOKEN: 'bad-token' });
+    expect(bad.cfToken).toBeNull();
+    expect(bad.warnings.join()).toContain('PUBLIC_CF_ANALYTICS_TOKEN');
+    expect(configReport({}).lines[0]).toContain('analytics off');
+  });
+});
+
 describe('the contact address', () => {
   it('ships a placeholder that cannot receive mail, and says so', () => {
     expect(DEFAULT_CONTACT_EMAIL).toBe('hello@piezosphere.example');
@@ -143,6 +217,14 @@ describe('the privacy copy stays honest about the analytics build', () => {
     expect(source).toContain('does not claim those are absent');
     expect(source).not.toContain('no ad cookies');
     expect(source).not.toContain('no cookie. The analytics script');
+  });
+
+  it('discloses Cloudflare Web Analytics and its opt-outs in the Cloudflare branch', () => {
+    expect(source).toContain('Cloudflare Web Analytics');
+    expect(source).toContain('It does not use cookies or localStorage');
+    expect(source).toContain('static.cloudflareinsights.com');
+    expect(source).toContain('cloudflare.com/policies/privacy');
+    expect(source).toContain('PUBLIC_CF_ANALYTICS_TOKEN');
   });
 
   it('documents the ?q= search-link exception to the fetch-on-focus rule', () => {

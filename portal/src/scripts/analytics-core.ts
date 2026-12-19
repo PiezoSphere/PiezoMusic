@@ -15,12 +15,32 @@ export const GA_MEASUREMENT_ID = /^G-[A-Z0-9]{4,16}$/;
 /** Where gtag.js lives. Allowed by the shipped CSP only when analytics is on. */
 export const GA_ORIGIN = 'https://www.googletagmanager.com';
 
+/** Cloudflare Web Analytics site token: 32 hex characters, from the beacon
+ *  installation snippet. Kept in step with tools/config.mjs by the unit tests. */
+export const CF_ANALYTICS_TOKEN = /^[a-f0-9]{32}$/i;
+
+/** Cloudflare's manual-embed beacon script. Allowed by the shipped CSP only
+ *  when PUBLIC_CF_ANALYTICS_TOKEN is a valid token. */
+export const CF_BEACON_SCRIPT_URL = 'https://static.cloudflareinsights.com/beacon.min.js';
+
 /** `data-analytics` on <html> -> a measurement id, or null. The attribute is
  *  written by the build only when PUBLIC_GA_ID is valid; this is the second
  *  gate, so a hand-edited document cannot turn the loader on for some other id. */
 export function measurementId(raw: unknown): string | null {
   const value = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
   return GA_MEASUREMENT_ID.test(value) ? value : null;
+}
+
+/** `data-cf-analytics` on <html> -> a token, or null. The second gate so a
+ *  hand-edited document cannot put arbitrary text into data-cf-beacon. */
+export function cfAnalyticsToken(raw: unknown): string | null {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  return CF_ANALYTICS_TOKEN.test(value) ? value : null;
+}
+
+/** The data-cf-beacon JSON for one validated token. */
+export function cfBeaconConfig(token: string): { token: string } {
+  return { token };
 }
 
 /**

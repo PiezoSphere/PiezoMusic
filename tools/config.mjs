@@ -4,8 +4,11 @@
 // place so they cannot drift.
 //
 //   PUBLIC_GA_ID         GA4 measurement id (`G-XXXXXXX`). Unset or malformed
-//                        means analytics is OFF: no script tag, no data
-//                        attribute, no CSP allowance, no third-party origin.
+//                        means GA4 is OFF: no data attribute, no CSP allowance,
+//                        no third-party origin.
+//   PUBLIC_CF_ANALYTICS_TOKEN
+//                        Cloudflare Web Analytics site token (32 hex chars).
+//                        Unset or malformed means Cloudflare Web Analytics is OFF.
 //   PUBLIC_CONTACT_EMAIL the address on /takedown, /privacy and /credits. The
 //                        default is a `.example` address (RFC 2606 reserves the
 //                        TLD, so mail to it can never arrive anywhere), and this
@@ -36,6 +39,21 @@ export const GA_COLLECT_ORIGINS = Object.freeze([
   'https://region1.google-analytics.com',
   'https://*.analytics.google.com',
 ]);
+
+/** Cloudflare Web Analytics site token from the installation snippet. It is a
+ *  32-character hex string; reject anything else rather than putting junk in a
+ *  beacon attribute or widening the CSP for a malformed value. */
+export const CF_ANALYTICS_TOKEN_PATTERN = /^[a-f0-9]{32}$/i;
+
+/** Cloudflare's beacon script and RUM collection endpoint (manual embed). */
+export const CF_SCRIPT_ORIGIN = 'https://static.cloudflareinsights.com';
+export const CF_CONNECT_ORIGIN = 'https://cloudflareinsights.com';
+
+/** `PUBLIC_CF_ANALYTICS_TOKEN` -> a token, or null when Cloudflare analytics is off. */
+export function cfAnalyticsTokenFromEnv(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  return CF_ANALYTICS_TOKEN_PATTERN.test(value) ? value : null;
+}
 
 /** RFC 2606 reserved domain: mail to it cannot be delivered, which is what makes
  *  it a safe placeholder instead of a silent black hole on a real domain. */
@@ -70,6 +88,14 @@ export function analyticsCspOrigins(measurementId) {
   };
 }
 
+/** The origins the shipped CSP has to allow for Cloudflare Web Analytics, or
+ *  empty lists when the token is unset/malformed. The beacon is manual-embed
+ *  mode, so it posts to cloudflareinsights.com. */
+export function cloudflareCspOrigins(token) {
+  if (!cfAnalyticsTokenFromEnv(token)) return { script: [], connect: [], img: [] };
+  return { script: [CF_SCRIPT_ORIGIN], connect: [CF_CONNECT_ORIGIN], img: [] };
+}
+
 /** True while the address is the shipped placeholder (or blank). */
 export function isPlaceholderEmail(email) {
   const value = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -94,9 +120,14 @@ export function contactEmailFromEnv(raw) {
  */
 export function configReport(env = process.env) {
   const gaId = gaIdFromEnv(env.PUBLIC_GA_ID);
+  const cfToken = cfAnalyticsTokenFromEnv(env.PUBLIC_CF_ANALYTICS_TOKEN);
   const contact = contactEmailFromEnv(env.PUBLIC_CONTACT_EMAIL);
+  const providers = [
+    gaId ? `GA4 ${gaId}` : null,
+    cfToken ? 'Cloudflare Web Analytics' : null,
+  ].filter(Boolean);
   const lines = [
-    `config: analytics ${gaId ? `on (${gaId})` : 'off (PUBLIC_GA_ID unset or not a G- id)'}`,
+    `config: analytics ${providers.length ? `on (${providers.join(', ')})` : 'off (PUBLIC_GA_ID and PUBLIC_CF_ANALYTICS_TOKEN unset or malformed)'}`,
     `config: contact email ${contact.email}`,
   ];
   const warnings = [];
@@ -107,9 +138,14 @@ export function configReport(env = process.env) {
     );
   }
   if (env.PUBLIC_GA_ID && !gaId) {
-    warnings.push(`WARNING PUBLIC_GA_ID is set but is not a GA4 measurement id (expected G-XXXXXXX); analytics stays off`);
+    warnings.push(`WARNING PUBLIC_GA_ID is set but is not a GA4 measurement id (expected G-XXXXXXX); GA4 stays off`);
   }
-  return { gaId, contact, lines, warnings };
+  if (env.PUBLIC_CF_ANALYTICS_TOKEN && !cfToken) {
+    warnings.push(
+      `WARNING PUBLIC_CF_ANALYTICS_TOKEN is set but is not a 32-character hex site token; Cloudflare Web Analytics stays off`,
+    );
+  }
+  return { gaId, cfToken, contact, lines, warnings };
 }
 
 function main() {

@@ -6,7 +6,8 @@
 //
 // Here the script is the only one in its component, so its index is stable, and
 // whether the tag exists is decided by whether this component renders at all:
-// PUBLIC_GA_ID unset means no <script> in the document, no request, no gtag.js.
+// both analytics flags unset means no <script> in the document, no request, no
+// third-party analytics script.
 ---
 <script>
   import '../scripts/analytics.ts';

@@ -19,14 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     # Canonical + audio origins. Both have loopback defaults, so a check build
     # without repository variables is valid; the deploy build is what needs the
-    # real ones (Docs/DEPLOY.md). PUBLIC_GA_ID is optional and normally empty:
-    # unset means analytics is off (no script tag, no CSP allowance).
-    # PUBLIC_CONTACT_EMAIL is the address the trust pages print; while it is the
-    # placeholder the build prints a WARNING (Docs/TODO.md).
+    # real ones (Docs/DEPLOY.md). PUBLIC_GA_ID and PUBLIC_CF_ANALYTICS_TOKEN are
+    # optional: unset means that analytics provider is off (no script tag, no CSP
+    # allowance). PUBLIC_CONTACT_EMAIL is the address the trust pages print; while
+    # it is the placeholder the build prints a WARNING (Docs/TODO.md).
     env:
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
       PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
       PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
       PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       # Actions are pinned to full commit SHAs with the version in a comment; a
@@ -89,6 +90,7 @@ jobs:
       # omitted here measured a *different* document than the one that ships
       # (B8: the gate would have stayed green after analytics turned on).
       PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
       PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -162,14 +164,15 @@ jobs:
       # first Play tap - is a runtime property, so it is asserted against a build
       # that actually has a measurement id. The suite skips those specs when the
       # tree has none; this second pass is the one that runs them.
-      - name: Analytics with a measurement id
+      - name: Analytics with test provider flags
         run: |
-          PUBLIC_GA_ID=G-TEST12345 PUBLIC_SITE_ORIGIN=http://127.0.0.1:4381 \
-            PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381/audio npm run build
+          PUBLIC_GA_ID=G-TEST12345 PUBLIC_CF_ANALYTICS_TOKEN=0123456789abcdef0123456789abcdef \
+            PUBLIC_SITE_ORIGIN=http://127.0.0.1:4381 PUBLIC_AUDIO_ORIGIN=http://127.0.0.1:4381/audio \
+            npm run build
           npx playwright test tests/e2e/analytics.spec.ts
-          # The inverse of the GA-off gate: the loader chunk must exist here, or
-          # the specs above skipped themselves instead of testing anything.
-          node -e "const {readdirSync}=require('node:fs');const f=readdirSync('portal/dist/_astro').filter(n=>/^Analytics\.astro/.test(n));if(!f.length)throw new Error('GA-on build lost its loader chunk');console.log('GA-on loader present:',f.join(', '))"
+          # The inverse of the analytics-off gate: the loader chunk must exist here,
+          # or the specs above skipped themselves instead of testing anything.
+          node -e "const {readdirSync}=require('node:fs');const f=readdirSync('portal/dist/_astro').filter(n=>/^Analytics\.astro/.test(n));if(!f.length)throw new Error('analytics-on build lost its loader chunk');console.log('analytics-on loader present:',f.join(', '))"
 
       - name: Upload Playwright report
         if: failure()
@@ -192,6 +195,7 @@ jobs:
       PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
       PUBLIC_AUDIO_ORIGIN: ${{ vars.PUBLIC_AUDIO_ORIGIN }}
       PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+      PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
       PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -30,11 +30,12 @@ export declare function stripOrphanAnalytics(distRoot?: string): string[];
 
 export declare function cspDirectives(options?: {
   gaId?: string | null;
+  cfToken?: string | null;
   audioOrigin?: string;
   frameOrigins?: readonly string[];
 }): string[];
 
-export declare function csp(options?: { gaId?: string | null; audioOrigin?: string; frameOrigins?: readonly string[] }): string;
+export declare function csp(options?: { gaId?: string | null; cfToken?: string | null; audioOrigin?: string; frameOrigins?: readonly string[] }): string;
 
 export declare function htmlPaths(files: readonly string[]): string[];
 
@@ -49,6 +50,7 @@ export declare function cacheControlFor(path: string, blocks: { pattern: string;
 export declare function headersFile(options?: {
   pages?: readonly string[];
   gaId?: string | null;
+  cfToken?: string | null;
   audioOrigin?: string;
   frameOrigins?: readonly string[];
 }): string;
@@ -62,6 +64,7 @@ export declare function writeHeaders(options?: {
   bytes: number;
   pages: number;
   gaId: string | null;
+  cfToken: string | null;
   audioOrigin: string;
   frameOrigins: string[];
   csp: string;

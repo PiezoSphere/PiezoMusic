@@ -17,7 +17,7 @@ import {
   readTracks,
 } from '../tools/headers.mjs';
 import { canonicalHrefs, inlineViolations, ogTitles, referencedScripts, walk } from '../tools/budgets.mjs';
-import { gaIdFromEnv } from '../tools/config.mjs';
+import { cfAnalyticsTokenFromEnv, gaIdFromEnv } from '../tools/config.mjs';
 import { requireBuiltTree } from './global-setup';
 
 const DIST = 'portal/dist';
@@ -29,6 +29,9 @@ const firstPage = built ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
  *  Taking it from `process.env` instead would test the shell, not the build. */
 const builtGaId = built
   ? (/<html[^>]*data-analytics="([^"]+)"/.exec(firstPage)?.[1] ?? gaIdFromEnv(process.env.PUBLIC_GA_ID))
+  : null;
+const builtCfToken = built
+  ? (/<html[^>]*data-cf-analytics="([^"]+)"/.exec(firstPage)?.[1] ?? cfAnalyticsTokenFromEnv(process.env.PUBLIC_CF_ANALYTICS_TOKEN))
   : null;
 /** The audio origin the build shipped: the origin of the first mp3 a card points
  *  at, which is exactly the origin `media-src` has to allow. */
@@ -69,10 +72,10 @@ describe('the CSP with analytics off (the default build)', () => {
     expect(policy['connect-src']).toBe("'self'");
   });
 
-  it('names no Google host anywhere in the policy', () => {
-    // An unset PUBLIC_GA_ID must not widen the policy by one origin: the built
+  it('names no Google or Cloudflare analytics host anywhere in the policy', () => {
+    // Unset analytics flags must not widen the policy by one origin: the built
     // pages request nothing third-party, so the policy says nothing third-party.
-    expect(csp({ gaId: null })).not.toMatch(/google/i);
+    expect(csp({ gaId: null, cfToken: null })).not.toMatch(/google|cloudflareinsights/i);
   });
 
   it('allows data: images (the sleeves are data URLs) and no objects, bases or forms', () => {
@@ -119,6 +122,33 @@ describe('the CSP with analytics on', () => {
     for (const value of ['', 'UA-1234-1', 'GTM-ABC123', 'G-', 'tracking', 'G-ABC 123']) {
       expect(csp({ gaId: value }), value).not.toMatch(/google/i);
     }
+  });
+});
+
+describe('the CSP with Cloudflare Web Analytics on', () => {
+  const TOKEN = '62b47792ffe3403aa71ea054d6624e3f';
+  const policy = directives(csp({ cfToken: TOKEN }));
+
+  it('adds the beacon to script-src and the RUM endpoint to connect-src', () => {
+    expect(policy['script-src']).toBe("'self' https://static.cloudflareinsights.com");
+    expect(policy['connect-src']).toBe("'self' https://cloudflareinsights.com");
+    expect(policy['img-src']).toBe("'self' data:");
+    expect(policy['style-src']).toBe("'self'");
+  });
+
+  it('stays self-only when the token is not a 32-hex site token', () => {
+    for (const value of ['', 'not-a-token', '62b47792ffe3403aa71ea054d6624e3', '62b47792ffe3403aa71ea054d6624e3ff']) {
+      expect(csp({ cfToken: value }), value).not.toMatch(/cloudflareinsights/i);
+    }
+  });
+
+  it('combines both providers once each', () => {
+    const both = directives(csp({ gaId: 'G-ABC123XYZ', cfToken: TOKEN }));
+    expect(both['script-src']).toBe("'self' https://www.googletagmanager.com https://static.cloudflareinsights.com");
+    expect(both['connect-src']).toBe(
+      "'self' https://www.googletagmanager.com https://www.google-analytics.com " +
+        'https://region1.google-analytics.com https://*.analytics.google.com https://cloudflareinsights.com',
+    );
   });
 });
 
@@ -286,6 +316,7 @@ describe('the shipped tree', () => {
     // PUBLIC_GA_ID would be exactly the drift this file exists to prevent.
     const expected = csp({
       gaId: builtGaId,
+      cfToken: builtCfToken,
       audioOrigin: builtAudioOrigin,
       frameOrigins: embedFrameOrigins(readTracks()),
     });
@@ -343,6 +374,7 @@ describe('the shipped tree', () => {
     const expected = headersFile({
       pages,
       gaId: builtGaId,
+      cfToken: builtCfToken,
       audioOrigin: builtAudioOrigin,
       frameOrigins: embedFrameOrigins(readTracks()),
     });
@@ -352,15 +384,19 @@ describe('the shipped tree', () => {
 
 describe('analytics in the built HTML', () => {
   const html = built ? readFileSync(join(DIST, 'index.html'), 'utf8') : '';
-  const analyticsEnabled = /data-analytics=/.test(html);
+  const gaEnabled = /data-analytics=/.test(html);
+  const cfEnabled = /data-cf-analytics=/.test(html);
+  const analyticsEnabled = gaEnabled || cfEnabled;
   /** Module scripts whose file name is the analytics loader. */
   const loaderTags = (source: string): string[] => referencedScripts(source).filter((src) => /Analytics\.astro/.test(src));
+  const ANALYTICS_HOSTS = /googletagmanager|google-analytics|cloudflareinsights/;
 
-  it.skipIf(!built || analyticsEnabled)('with PUBLIC_GA_ID unset: no gtag.js, no loader, no CSP allowance', () => {
+  it.skipIf(!built || analyticsEnabled)('with both analytics flags unset: no third-party host, no loader, no CSP allowance', () => {
     for (const page of walk(DIST, ['.html'])) {
       const source = readFileSync(page, 'utf8');
-      expect(source, page).not.toMatch(/googletagmanager|google-analytics/);
+      expect(source, page).not.toMatch(ANALYTICS_HOSTS);
       expect(loaderTags(source), page).toEqual([]);
+      expect(source, page).not.toMatch(/data-(analytics|cf-analytics)=/);
     }
     // Every emitted file, not just HTML: Astro hoists the script of any imported
     // component even when it never renders, so an analytics-off build used to
@@ -368,15 +404,12 @@ describe('analytics in the built HTML', () => {
     // privacy page promises the loader is absent, so the whole tree is scanned
     // and the orphan chunk is deleted at postbuild.
     for (const file of walk(DIST, ['.html', '.js', '.json', '.css', '.txt', '.xml', '.svg']))
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/googletagmanager|google-analytics/);
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(ANALYTICS_HOSTS);
     expect(readdirSync(join(DIST, '_astro')).filter((name) => /^Analytics\.astro/.test(name))).toEqual([]);
-    expect(readHeaders()).not.toMatch(/google/i);
+    expect(readHeaders()).not.toMatch(ANALYTICS_HOSTS);
   });
 
-  it.skipIf(!built || !analyticsEnabled)('with PUBLIC_GA_ID set: one local loader per page and the GA hosts in the policy', () => {
-    // The pair above and below split on whether the build on disk carries a
-    // measurement id, so one of the two always runs and neither can pass by
-    // pretending the other case does not exist.
+  it.skipIf(!built || !gaEnabled)('with PUBLIC_GA_ID set: one local loader per page and the GA hosts in the policy', () => {
     for (const page of walk(DIST, ['.html'])) {
       const source = readFileSync(page, 'utf8');
       expect(loaderTags(source), page).toHaveLength(1);
@@ -386,5 +419,17 @@ describe('analytics in the built HTML', () => {
       for (const src of referencedScripts(source)) expect(src.startsWith('/'), src).toBe(true);
     }
     expect(readHeaders()).toContain('https://www.googletagmanager.com');
+  });
+
+  it.skipIf(!built || !cfEnabled)('with PUBLIC_CF_ANALYTICS_TOKEN set: one local loader per page and the Cloudflare hosts in the policy', () => {
+    for (const page of walk(DIST, ['.html'])) {
+      const source = readFileSync(page, 'utf8');
+      expect(loaderTags(source), page).toHaveLength(1);
+      // The token travels in a data attribute, never a script src or inline tag.
+      expect(source).toMatch(/<html[^>]*data-cf-analytics="[a-f0-9]{32}"/i);
+      for (const src of referencedScripts(source)) expect(src.startsWith('/'), src).toBe(true);
+    }
+    expect(readHeaders()).toContain('https://static.cloudflareinsights.com');
+    expect(readHeaders()).toContain('https://cloudflareinsights.com');
   });
 });
