@@ -94,8 +94,17 @@ function startIndex(part: SearchUi): Promise<void> {
       // the live region does not sit on "Loading songs…" forever. A retry or a
       // deep link that already has a query re-runs it instead of leaving stale
       // error copy and an empty panel.
-      if (normalize(part.input.value)) render(part, part.input.value);
-      else setStatus(part, '');
+      if (normalize(part.input.value)) {
+        // The input event's 80 ms debounce can still be pending when a fast
+        // index fetch resolves. Rendering here and again when that timer fires
+        // resets `active` in between, so an ArrowDown+Enter right after typing
+        // lost its highlight; render once now and cancel the duplicate.
+        window.clearTimeout(timer);
+        timer = undefined;
+        render(part, part.input.value);
+      } else {
+        setStatus(part, '');
+      }
     })
     .catch(() => {
       docs = null;
