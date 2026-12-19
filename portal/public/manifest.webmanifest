@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "PiezoSphere Music",
-  "short_name": "PiezoSphere Music",
+  "name": "Music",
+  "short_name": "Music",
   "description": "Free music to put on. No account, no download, no autoplay.",
   "lang": "en",
   "start_url": "/",

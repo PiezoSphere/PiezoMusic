@@ -43,8 +43,8 @@ test.describe('pwa', () => {
       icons: { src: string; sizes: string; type: string; purpose: string }[];
     };
     expect(manifest).toMatchObject({
-      name: 'PiezoSphere Music',
-      short_name: 'PiezoSphere Music',
+      name: 'Music',
+      short_name: 'Music',
       start_url: '/',
       scope: '/',
       display: 'standalone',

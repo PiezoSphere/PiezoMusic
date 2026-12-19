@@ -54,8 +54,8 @@ describe('web app manifest', () => {
     const manifest = readManifest(PUBLIC);
     expect(manifest).toMatchObject({
       id: '/',
-      name: 'PiezoSphere Music',
-      short_name: 'PiezoSphere Music',
+      name: 'Music',
+      short_name: 'Music',
       lang: 'en',
       start_url: '/',
       scope: '/',
@@ -378,7 +378,7 @@ describe('built PWA tree', () => {
       expect(html, page).toContain('<link rel="manifest" href="/manifest.webmanifest"');
       expect(html, page).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"');
       expect(html, page).toContain('name="apple-mobile-web-app-capable" content="yes"');
-      expect(html, page).toMatch(/<meta name="application-name" content="PiezoSphere Music"/);
+      expect(html, page).toMatch(/<meta name="application-name" content="Music"/);
     }
 
     // The registration lives in an emitted same-origin module chunk, never inline.
