@@ -71,10 +71,10 @@ export const en = {
   'legal.englishOnlyNotice': 'Legal, credits and takedown pages are available in English only.',
 
   // ---- Home page -----------------------------------------------------------
-  'home.metaTitle': 'PiezoSphere Music — free music by mood',
+  'home.metaTitle': 'PiezoSphere Music — Free Music by Mood, No Login Required',
   'home.metaDescription': {
-    one: '{count} free track to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.',
-    other: '{count} free tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays.',
+    one: '{count} free AI-composed track to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays in your browser.',
+    other: '{count} free AI-composed tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays in your browser.',
   },
   'home.eyebrow': 'Mood first',
   'home.title': 'Music to put on.',
