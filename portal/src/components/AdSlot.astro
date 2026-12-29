@@ -1,6 +1,7 @@
 ---
-// Reserved ad slot (SPEC §10, ADR-007). One per page, below the content it
-// belongs to, fixed reserved height so nothing shifts when a network fills it.
+// Ad slot (SPEC §10, ADR-007). One per page, below the content it belongs to,
+// fixed reserved height so nothing shifts. While no ad network is configured it
+// carries the local Buy Me a Coffee button instead of placeholder text.
 import { DEFAULT_LOCALE, type LocaleCode } from '../../../shared/i18n/locales.ts';
 import { t } from '../../../shared/i18n/format.ts';
 
@@ -12,20 +13,18 @@ interface Props {
 const { variant = 'banner', locale = DEFAULT_LOCALE } = Astro.props;
 const mode = (process.env.PUBLIC_AD_SLOT ?? '').trim().toLowerCase();
 const enabled = mode !== 'off';
-const reserved = mode !== 'on';
 ---
 
 {enabled && (
-  <aside
-    class="ad-slot"
-    data-ad-slot={variant}
-    data-ad-reserved={reserved ? 'true' : undefined}
-    aria-label={t(locale, 'ad.aria')}
-  >
-    <span class="ad-label">{t(locale, 'ad.label')}</span>
-    {reserved && <span class="ad-note">{t(locale, 'ad.reserved')}</span>}
-    <a class="ad-support" href="https://buymeacoffee.com/piezosphere" target="_blank" rel="noopener">
-      {t(locale, 'ad.support')}
+  <aside class="ad-slot" data-ad-slot={variant} data-ad-reserved={mode !== 'on' ? 'true' : undefined}>
+    <a class="ad-support" href="https://www.buymeacoffee.com/piezosphere" target="_blank" rel="noopener">
+      <img
+        class="ad-support-img"
+        src="/buy-me-a-coffee.png"
+        alt={t(locale, 'ad.support')}
+        width="217"
+        height="60"
+      />
     </a>
   </aside>
 )}

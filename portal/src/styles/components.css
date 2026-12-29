@@ -1308,10 +1308,8 @@ html[data-playing="false"] .eq-bar {
 .ad-slot {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--s2);
   width: 100%;
   /* A fixed reserved height, not `min-height`: a slot that grows when a network
      fills it moves everything below it, which is the one thing SPEC §10 and the
@@ -1324,34 +1322,15 @@ html[data-playing="false"] .eq-bar {
   border-radius: var(--radius-card);
 }
 
-.ad-note {
-  /* `--type-label`, not `--type-label-mini`: the mini step belongs to ALL-CAPS
-     pills (DESIGN §3), and this is a sentence in the reading column. */
-  color: var(--muted);
-  font-size: var(--type-label);
-  letter-spacing: 0;
-}
-
 .ad-support {
-  color: var(--ink);
-  font-size: var(--type-label);
-  font-weight: 700;
-  text-underline-offset: 3px;
+  display: inline-flex;
+  line-height: 0;
 }
 
-.ad-support:hover {
-  text-decoration-thickness: 2px;
-}
-
-.ad-label {
-  padding: 1px 9px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-  font-size: var(--type-label-mini);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.ad-support-img {
+  display: block;
+  width: 217px;
+  height: 60px;
 }
 
 /* ---------- Empty states ---------- */

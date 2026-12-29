@@ -304,8 +304,7 @@ describe('dictionaries', () => {
     expect(en['common.pause']).toBe('Pause');
     expect(en['common.open']).toBe('Open');
     expect(en['common.aiComposed']).toBe('AI-composed');
-    expect(en['ad.label']).toBe('Ad');
-    expect(en['ad.reserved']).toBe('Reserved space for advertising');
+    expect(en['ad.support']).toBe('Buy me a coffee');
     expect(t('en', 'track.hint.tagged', { kind: 'Instrumental', language: 'English', tags: 'lofi, rain and swung' })).toBe(
       'Instrumental, in English. Tagged lofi, rain and swung.',
     );

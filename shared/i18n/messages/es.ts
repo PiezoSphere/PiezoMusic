@@ -148,9 +148,6 @@ export const es: Messages = {
   'embed.loading': 'Cargando el reproductor…',
   'embed.failed': 'Este reproductor no se cargó. Comprueba tu conexión y pulsa Reproducir.',
 
-  'ad.aria': 'Publicidad',
-  'ad.label': 'Anuncio',
-  'ad.reserved': 'Espacio reservado para publicidad',
   'ad.support': 'Invítame un café',
 
   'settings.metaTitle': 'Ajustes — PiezoSphere Music',

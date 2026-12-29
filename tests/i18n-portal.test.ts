@@ -151,7 +151,7 @@ describe('Phase 1 localized portal routes', () => {
     expect(zh).toContain(`<h1 class="display display-2" id="home-title">${t('zh-Hans', 'home.title')}</h1>`);
     expect(zh).toContain(`<nav class="mobile-tabs" aria-label="${t('zh-Hans', 'tabs.primaryAria')}">`);
     expect(zh).toContain(`<span class="when-paused">${t('zh-Hans', 'home.playSong')}</span>`);
-    expect(zh).toContain(`aria-label="${t('zh-Hans', 'ad.aria')}"`);
+    expect(zh).toContain(`alt="${t('zh-Hans', 'ad.support')}"`);
     expect(zh).not.toContain('<nav class="chips"');
     expect(zh).toContain(`class="sidebar-mood tint-chill" href="/zh/mood/chill/"`);
     expect(zh).toContain(moodLabel('zh-Hans', 'chill'));
@@ -161,7 +161,7 @@ describe('Phase 1 localized portal routes', () => {
     expect(esBrowse).toContain(`<h1 class="display display-2">${t('es', 'browse.title')}</h1>`);
     expect(esBrowse).toContain(t('es', 'browse.lede'));
     expect(esBrowse).toContain(moodLabel('es', 'chill'));
-    expect(esBrowse).toContain(`aria-label="${t('es', 'ad.aria')}"`);
+    expect(esBrowse).toContain(`alt="${t('es', 'ad.support')}"`);
 
     const arTrack = read(`ar/track/${catalog.find((track) => track.slug === 'rain-on-the-coromandel')?.slug}/index.html`);
     expect(arTrack).toContain('<html lang="ar" dir="rtl"');
@@ -173,12 +173,12 @@ describe('Phase 1 localized portal routes', () => {
       language: languageName('ar', 'en'),
       tags: arTags,
     }).replace(arTags, `<bdi dir="ltr" lang="en">${arTags}</bdi>`));
-    expect(arTrack).toContain(`aria-label="${t('ar', 'ad.aria')}"`);
+    expect(arTrack).toContain(`alt="${t('ar', 'ad.support')}"`);
     expect(arTrack).toContain(`aria-label="${t('ar', 'theme.toDark')}"`);
 
     const urHome = read('ur/index.html');
     expect(urHome).toContain('<html lang="ur" dir="rtl"');
-    expect(urHome).toContain(`aria-label="${t('ur', 'ad.aria')}"`);
+    expect(urHome).toContain(`alt="${t('ur', 'ad.support')}"`);
   });
 
   it('localizes website, mood and track JSON-LD while leaving track titles untranslated', () => {
@@ -277,7 +277,8 @@ describe('Phase 1 localized portal routes', () => {
     expect(home).toContain('<html lang="en" dir="ltr"');
     expect(home).toContain('<h1 class="display display-2" id="home-title">Music to put on.</h1>');
     expect(home).toContain('<span class="when-paused">Play song</span>');
-    expect(home).toContain('aria-label="Advertisement"');
+    expect(home).toContain('alt="Buy me a coffee"');
+    expect(home).not.toContain('Reserved space for advertising');
     expect(home).not.toContain('/en/');
     const track = read('track/rain-on-the-coromandel/index.html');
     expect(track).toContain('Instrumental, in English. Tagged lofi, rain and swung.');

@@ -100,9 +100,9 @@ test.describe('pages', () => {
       await page.goto(path);
       const slot = page.locator('[data-ad-slot]');
       await expect(slot, path).toHaveCount(1);
-      await expect(slot).toHaveAttribute('aria-label', 'Advertisement');
-      await expect(slot).toContainText('Ad');
-      await expect(slot).toContainText('Reserved space for advertising');
+      await expect(slot.locator('img'), path).toHaveAttribute('src', '/buy-me-a-coffee.png');
+      await expect(slot.locator('a'), path).toHaveAttribute('href', 'https://www.buymeacoffee.com/piezosphere');
+      await expect(slot, path).not.toContainText('Reserved space for advertising');
     }
 
     await page.goto('/no-such-page/');

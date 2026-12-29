@@ -238,8 +238,10 @@ test.describe('home', () => {
     const slots = page.locator('[data-ad-slot]');
     await expect(slots).toHaveCount(1);
     const slot = slots.first();
-    await expect(slot).toHaveAttribute('aria-label', 'Advertisement');
-    await expect(slot).toContainText('Ad');
+    await expect(slot.locator('a')).toHaveAttribute('href', 'https://www.buymeacoffee.com/piezosphere');
+    await expect(slot.locator('img')).toHaveAttribute('src', '/buy-me-a-coffee.png');
+    await expect(slot.locator('img')).toHaveAttribute('alt', 'Buy me a coffee');
+    await expect(slot).not.toContainText('Reserved space for advertising');
     // Below the rails, not above the fold: its top edge is past the first rail.
     const metrics = await page.evaluate(() => {
       const ad = document.querySelector('[data-ad-slot]')?.getBoundingClientRect();

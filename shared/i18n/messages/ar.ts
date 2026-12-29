@@ -177,9 +177,6 @@ export const ar: Messages = {
   'embed.loading': 'جارٍ تحميل المشغّل…',
   'embed.failed': 'لم يُحمَّل هذا المشغّل. تحقّق من اتصالك ثم اضغط تشغيل.',
 
-  'ad.aria': 'إعلان',
-  'ad.label': 'إعلان',
-  'ad.reserved': 'مساحة محجوزة للإعلانات',
   'ad.support': 'اشترِ لي قهوة',
 
   'settings.metaTitle': 'الإعدادات — PiezoSphere Music',

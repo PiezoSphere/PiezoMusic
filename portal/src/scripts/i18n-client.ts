@@ -62,9 +62,6 @@ const EN_FALLBACK: RuntimeData = {
     'embed.loading': 'Loading the player…',
     'embed.failed': "This player didn't load. Check your connection, then tap Play.",
     'embed.iframeTitle': '{title} player on {provider}',
-    'ad.label': 'Ad',
-    'ad.aria': 'Advertisement',
-    'ad.reserved': 'Reserved space for advertising',
   },
 };
 

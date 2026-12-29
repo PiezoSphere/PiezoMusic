@@ -302,7 +302,6 @@ ol {
 [lang]:not([lang="en"]) .sleeve-meta,
 [lang]:not([lang="en"]) .search-result-meta,
 [lang]:not([lang="en"]) .mini-mood,
-[lang]:not([lang="en"]) .ad-label,
 [lang]:not([lang="en"]) .sidebar-mood {
   text-transform: none;
   letter-spacing: 0;

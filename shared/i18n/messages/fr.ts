@@ -149,9 +149,6 @@ export const fr: Messages = {
   'embed.loading': 'Chargement du lecteur…',
   'embed.failed': "Ce lecteur n'a pas chargé. Vérifiez votre connexion, puis appuyez sur Lire.",
 
-  'ad.aria': 'Publicité',
-  'ad.label': 'Pub',
-  'ad.reserved': 'Espace réservé à la publicité',
   'ad.support': 'Offrez-moi un café',
 
   'settings.metaTitle': 'Paramètres — PiezoSphere Music',

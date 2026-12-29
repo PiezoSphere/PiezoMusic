@@ -134,9 +134,6 @@ export const zhHans: Messages = {
   'embed.loading': '正在加载播放器…',
   'embed.failed': '播放器加载失败。请检查网络连接，然后点击播放。',
 
-  'ad.aria': '广告',
-  'ad.label': '广告',
-  'ad.reserved': '广告预留空间',
   'ad.support': '请我喝杯咖啡',
 
   'settings.metaTitle': '设置 — PiezoSphere Music',

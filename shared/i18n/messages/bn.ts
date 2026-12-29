@@ -142,9 +142,6 @@ export const bn: Messages = {
   'embed.loading': 'প্লেয়ার লোড হচ্ছে…',
   'embed.failed': 'এই প্লেয়ার লোড হয়নি। সংযোগ পরীক্ষা করে চালান চাপুন।',
 
-  'ad.aria': 'বিজ্ঞাপন',
-  'ad.label': 'বিজ্ঞাপন',
-  'ad.reserved': 'বিজ্ঞাপনের জন্য সংরক্ষিত জায়গা',
   'ad.support': 'আমাকে এক কাপ কফি খাওয়ান',
 
   'settings.metaTitle': 'সেটিংস — PiezoSphere Music',

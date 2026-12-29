@@ -142,9 +142,6 @@ export const hi: Messages = {
   'embed.loading': 'प्लेयर लोड हो रहा है…',
   'embed.failed': 'यह प्लेयर लोड नहीं हुआ। अपना कनेक्शन जांचें, फिर चलाएं।',
 
-  'ad.aria': 'विज्ञापन',
-  'ad.label': 'विज्ञापन',
-  'ad.reserved': 'विज्ञापन के लिए आरक्षित जगह',
   'ad.support': 'मुझे एक कॉफ़ी पिलाएँ',
 
   'settings.metaTitle': 'सेटिंग्स — PiezoSphere Music',

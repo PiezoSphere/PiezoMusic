@@ -171,9 +171,6 @@ export const en = {
   'embed.failed': "This player didn't load. Check your connection, then tap Play.",
 
   // ---- Reserved ad slot ----------------------------------------------------
-  'ad.aria': 'Advertisement',
-  'ad.label': 'Ad',
-  'ad.reserved': 'Reserved space for advertising',
   'ad.support': 'Buy me a coffee',
 
   // ---- Settings page -------------------------------------------------------

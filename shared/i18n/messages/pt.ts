@@ -148,9 +148,6 @@ export const pt: Messages = {
   'embed.loading': 'Carregando o player…',
   'embed.failed': 'Este player não carregou. Verifique sua conexão e pressione Tocar.',
 
-  'ad.aria': 'Publicidade',
-  'ad.label': 'Anúncio',
-  'ad.reserved': 'Espaço reservado para publicidade',
   'ad.support': 'Me pague um café',
 
   'settings.metaTitle': 'Configurações — PiezoSphere Music',

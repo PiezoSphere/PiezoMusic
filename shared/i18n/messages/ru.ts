@@ -162,9 +162,6 @@ export const ru: Messages = {
   'embed.loading': 'Загрузка плеера…',
   'embed.failed': 'Этот плеер не загрузился. Проверьте подключение и нажмите Слушать.',
 
-  'ad.aria': 'Реклама',
-  'ad.label': 'Реклама',
-  'ad.reserved': 'Место для рекламы',
   'ad.support': 'Угостите меня кофе',
 
   'settings.metaTitle': 'Настройки — PiezoSphere Music',

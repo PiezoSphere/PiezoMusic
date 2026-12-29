@@ -466,10 +466,11 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
       const rel = page.slice(fixtureDist.length + 1).split('\\').join('/');
       const pathname = `/${rel.replace(/index\.html$/, '')}`;
       const localized = localeFromPathname(pathname);
-      expect(html, `${page} ad aria-label`).toContain(`aria-label="${t(localized, 'ad.aria')}"`);
-      // The reserved slot offers the coffee link alongside the placeholder.
-      expect(html, `${page} coffee link`).toContain('href="https://buymeacoffee.com/piezosphere"');
-      expect(html, `${page} coffee label`).toContain(t(localized, 'ad.support'));
+      // The slot carries the local coffee button, not advertising placeholder text.
+      expect(html, `${page} coffee link`).toContain('href="https://www.buymeacoffee.com/piezosphere"');
+      expect(html, `${page} coffee image`).toContain('src="/buy-me-a-coffee.png"');
+      expect(html, `${page} coffee alt`).toContain(`alt="${t(localized, 'ad.support')}"`);
+      expect(html, `${page} old placeholder`).not.toContain('Reserved space for advertising');
       // A placeholder, not an ad: no third-party frame may be in the markup.
       expect(html).not.toMatch(/<iframe\b/);
     }

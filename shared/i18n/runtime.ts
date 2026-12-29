@@ -49,9 +49,6 @@ export const RUNTIME_MESSAGE_KEYS = [
   'embed.loading',
   'embed.failed',
   'embed.iframeTitle',
-  'ad.label',
-  'ad.aria',
-  'ad.reserved',
 ] as const satisfies readonly MessageKey[];
 
 export type RuntimeMessageKey = (typeof RUNTIME_MESSAGE_KEYS)[number];

@@ -93,8 +93,8 @@ const description = analyticsOn
         track page.
       </li>
       <li>
-        The reserved advertising box where a page carries one is markup, not an ad: it makes no request, sets nothing
-        and loads no script.
+        The support box where a page carries one is markup, not an ad: it links to Buy Me a Coffee, loads only a local
+        image, makes no network request on its own, sets nothing and loads no script.
       </li>
     </ul>
 
@@ -194,10 +194,9 @@ const description = analyticsOn
 
     <h2>Advertising</h2>
     <p>
-      There is no ad network on the site in this build. Each page reserves one banner slot — a labelled, dashed box
-      with a fixed height, so it can never shift the page — and that box is a placeholder: it makes no network request,
-      sets no cookie and carries no script. It is there so the space advertising would take is visible and planned for,
-      not so something can be loaded behind your back.
+      There is no ad network on the site in this build. Each page reserves one fixed-height slot and fills it with a
+      local Buy Me a Coffee button: it makes no network request on load, sets no cookie and carries no script. The slot
+      keeps its height so the page never shifts.
     </p>
     <p>
       When an ad network is switched on, this page will name the network and say what it stores, and the ad script will

@@ -144,9 +144,6 @@ export const ur: Messages = {
   'embed.loading': 'پلیئر لوڈ ہو رہا ہے…',
   'embed.failed': 'یہ پلیئر لوڈ نہیں ہوا۔ اپنا کنکشن چیک کریں، پھر چلائیں دبائیں۔',
 
-  'ad.aria': 'اشتہار',
-  'ad.label': 'اشتہار',
-  'ad.reserved': 'اشتہارات کے لیے مخصوص جگہ',
   'ad.support': 'مجھے ایک کافی پلائیں',
 
   'settings.metaTitle': 'ترتیبات — PiezoSphere Music',
