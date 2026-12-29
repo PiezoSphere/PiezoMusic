@@ -151,6 +151,7 @@ export const es: Messages = {
   'ad.aria': 'Publicidad',
   'ad.label': 'Anuncio',
   'ad.reserved': 'Espacio reservado para publicidad',
+  'ad.support': 'Invítame un café',
 
   'settings.metaTitle': 'Ajustes — PiezoSphere Music',
   'settings.metaDescription': 'Ajustes de PiezoSphere Music: tema claro u oscuro, guardado solo en este dispositivo. Sin cuenta.',

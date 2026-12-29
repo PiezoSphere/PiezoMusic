@@ -467,7 +467,10 @@ describe('a built page for a mood with no tracks (fixture build)', () => {
       const pathname = `/${rel.replace(/index\.html$/, '')}`;
       const localized = localeFromPathname(pathname);
       expect(html, `${page} ad aria-label`).toContain(`aria-label="${t(localized, 'ad.aria')}"`);
-      // A placeholder, not an ad: no third-party URL may be in the markup.
+      // The reserved slot offers the coffee link alongside the placeholder.
+      expect(html, `${page} coffee link`).toContain('href="https://buymeacoffee.com/piezosphere"');
+      expect(html, `${page} coffee label`).toContain(t(localized, 'ad.support'));
+      // A placeholder, not an ad: no third-party frame may be in the markup.
       expect(html).not.toMatch(/<iframe\b/);
     }
     const privacy = fixtureRead('privacy/index.html');

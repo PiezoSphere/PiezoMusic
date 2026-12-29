@@ -1332,6 +1332,17 @@ html[data-playing="false"] .eq-bar {
   letter-spacing: 0;
 }
 
+.ad-support {
+  color: var(--ink);
+  font-size: var(--type-label);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.ad-support:hover {
+  text-decoration-thickness: 2px;
+}
+
 .ad-label {
   padding: 1px 9px;
   border: 2px solid var(--ink);

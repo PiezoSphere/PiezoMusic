@@ -180,6 +180,7 @@ export const ar: Messages = {
   'ad.aria': 'إعلان',
   'ad.label': 'إعلان',
   'ad.reserved': 'مساحة محجوزة للإعلانات',
+  'ad.support': 'اشترِ لي قهوة',
 
   'settings.metaTitle': 'الإعدادات — PiezoSphere Music',
   'settings.metaDescription': 'إعدادات PiezoSphere Music: سمة فاتحة أو داكنة، محفوظة على هذا الجهاز فقط. بلا حساب.',

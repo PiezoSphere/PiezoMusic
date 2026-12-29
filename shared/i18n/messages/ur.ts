@@ -147,6 +147,7 @@ export const ur: Messages = {
   'ad.aria': 'اشتہار',
   'ad.label': 'اشتہار',
   'ad.reserved': 'اشتہارات کے لیے مخصوص جگہ',
+  'ad.support': 'مجھے ایک کافی پلائیں',
 
   'settings.metaTitle': 'ترتیبات — PiezoSphere Music',
   'settings.metaDescription': 'PiezoSphere Music ترتیبات: ہلکی یا گہری تھیم، صرف اسی ڈیوائس پر محفوظ۔ کوئی اکاؤنٹ نہیں۔',

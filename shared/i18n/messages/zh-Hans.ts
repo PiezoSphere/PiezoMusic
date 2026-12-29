@@ -137,6 +137,7 @@ export const zhHans: Messages = {
   'ad.aria': '广告',
   'ad.label': '广告',
   'ad.reserved': '广告预留空间',
+  'ad.support': '请我喝杯咖啡',
 
   'settings.metaTitle': '设置 — PiezoSphere Music',
   'settings.metaDescription': 'PiezoSphere Music 设置：浅色或深色主题，仅存储在此设备本地。无需账户。',

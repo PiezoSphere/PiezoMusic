@@ -145,6 +145,7 @@ export const hi: Messages = {
   'ad.aria': 'विज्ञापन',
   'ad.label': 'विज्ञापन',
   'ad.reserved': 'विज्ञापन के लिए आरक्षित जगह',
+  'ad.support': 'मुझे एक कॉफ़ी पिलाएँ',
 
   'settings.metaTitle': 'सेटिंग्स — PiezoSphere Music',
   'settings.metaDescription': 'PiezoSphere Music सेटिंग्स: हल्का या गहरा थीम, केवल इसी डिवाइस पर सहेजा गया। कोई खाता नहीं।',

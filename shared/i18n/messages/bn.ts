@@ -145,6 +145,7 @@ export const bn: Messages = {
   'ad.aria': 'বিজ্ঞাপন',
   'ad.label': 'বিজ্ঞাপন',
   'ad.reserved': 'বিজ্ঞাপনের জন্য সংরক্ষিত জায়গা',
+  'ad.support': 'আমাকে এক কাপ কফি খাওয়ান',
 
   'settings.metaTitle': 'সেটিংস — PiezoSphere Music',
   'settings.metaDescription': 'PiezoSphere Music সেটিংস: হালকা বা গাঢ় থিম, শুধু এই ডিভাইসে সংরক্ষিত। কোনো অ্যাকাউন্ট নেই।',

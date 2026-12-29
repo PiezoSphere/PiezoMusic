@@ -165,6 +165,7 @@ export const ru: Messages = {
   'ad.aria': 'Реклама',
   'ad.label': 'Реклама',
   'ad.reserved': 'Место для рекламы',
+  'ad.support': 'Угостите меня кофе',
 
   'settings.metaTitle': 'Настройки — PiezoSphere Music',
   'settings.metaDescription': 'Настройки PiezoSphere Music: светлая или тёмная тема, хранится только на этом устройстве. Без аккаунта.',

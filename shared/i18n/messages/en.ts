@@ -174,6 +174,7 @@ export const en = {
   'ad.aria': 'Advertisement',
   'ad.label': 'Ad',
   'ad.reserved': 'Reserved space for advertising',
+  'ad.support': 'Buy me a coffee',
 
   // ---- Settings page -------------------------------------------------------
   'settings.metaTitle': 'Settings — PiezoSphere Music',
