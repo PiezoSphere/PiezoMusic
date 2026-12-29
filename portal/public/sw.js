@@ -30,9 +30,10 @@ const PRECACHE_URLS = [
   '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png',
   '/favicon.svg',
+  '/buy-me-a-coffee.png',
 ];
 
-const STATIC_PREFIXES = ['/_astro/', '/fonts/', '/covers/', '/icons/', '/scripts/'];
+const STATIC_PREFIXES = ['/_astro/', '/fonts/', '/covers/', '/icons/', '/scripts/', '/buy-me-a-coffee.png'];
 const SHELL_ASSET_RE = /(?:href|src)=["'](\/(?:_astro|scripts|fonts)\/[^"'?#\s]+)/g;
 const REQUIRED_SHELL_ASSETS = ['/scripts/theme-boot.js'];
 
