@@ -4,6 +4,7 @@
 // script before paint, and the one persistent <audio> element (ADR-009).
 import { ClientRouter } from 'astro:transitions';
 import MiniPlayer from '../components/MiniPlayer.astro';
+import FamilyRail from '../components/FamilyRail.astro';
 import InstallPrompt from '../components/InstallPrompt.astro';
 import BookmarkPrompt from '../components/BookmarkPrompt.astro';
 import Analytics from '../components/Analytics.astro';
@@ -170,6 +171,8 @@ const runtime = runtimeJson(locale);
   <body>
     <a class="skip-link" href="#main">{t(locale, 'base.skip')}</a>
 
+    <FamilyRail current="music" placement="rail" />
+
     <header class="site-header wrap">
       <div class="header-bar">
         <a class="brand" href={localizePath(locale, '/')}>
@@ -226,6 +229,7 @@ const runtime = runtimeJson(locale);
           <a href="/takedown/">{t(locale, 'link.takedown')}</a>
           <a href="/privacy/">{t(locale, 'link.privacy')}</a>
         </nav>
+        <FamilyRail current="music" placement="footer" />
         {showLegalNotice && <p class="footer-legal-notice" data-legal-notice>{t(locale, 'legal.englishOnlyNotice')}</p>}
         <p class="footer-legal">{t(locale, 'base.footer.legal', { year })}</p>
       </div>

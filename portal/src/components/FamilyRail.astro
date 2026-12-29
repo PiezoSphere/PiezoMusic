@@ -1,0 +1,54 @@
+---
+// Umbrella cross-site menu. The rail instance sits on the left viewport edge on
+// desktop; the footer instance is the same links on narrow screens, where a
+// fixed rail would take too much room.
+interface Props {
+  current: 'games' | 'music' | 'money';
+  placement?: 'rail' | 'footer';
+}
+const { current, placement = 'rail' } = Astro.props;
+const zones = [
+  { id: 'games', label: 'Games', href: 'https://games.piezosphere.com/' },
+  { id: 'music', label: 'Music', href: 'https://music.piezosphere.com/' },
+  { id: 'money', label: 'Money', href: 'https://money.piezosphere.com/' },
+] as const;
+---
+
+<nav class:list={['family-rail', `family-rail--${placement}`]} aria-label="PiezoSphere sites">
+  {
+    zones.map((zone) => {
+      const isCurrent = zone.id === current;
+      const Tag = isCurrent ? 'span' : 'a';
+      return (
+        <Tag
+          class:list={['family-rail__item', { 'family-rail__item--current': isCurrent }]}
+          href={isCurrent ? undefined : zone.href}
+          aria-current={isCurrent ? 'page' : undefined}
+        >
+          <svg class="family-rail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            {zone.id === 'games' && (
+              <>
+                <path d="M7 8h10a4 4 0 0 1 4 4l.7 3.8a2.4 2.4 0 0 1-4.2 2L15 16H9l-2.5 1.8a2.4 2.4 0 0 1-4.2-2L3 12a4 4 0 0 1 4-4Z" />
+                <path d="M8 11v3M6.5 12.5h3M15.5 11.5h.01M17 13h.01" />
+              </>
+            )}
+            {zone.id === 'music' && (
+              <>
+                <path d="M9 18V6l10-2v12" />
+                <circle cx="6.5" cy="18" r="2.5" />
+                <circle cx="16.5" cy="16" r="2.5" />
+              </>
+            )}
+            {zone.id === 'money' && (
+              <>
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M14.8 9.2c-.6-.8-1.7-1.2-2.8-1.2-1.5 0-2.6.7-2.6 1.8 0 2.8 5.4 1.2 5.4 4.2 0 1.2-1.2 2-2.9 2-1.3 0-2.5-.4-3.2-1.3M12 6.5v11" />
+              </>
+            )}
+          </svg>
+          <span class="family-rail__label">{zone.label}</span>
+        </Tag>
+      );
+    })
+  }
+</nav>

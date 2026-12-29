@@ -2122,3 +2122,117 @@ body:has(.mini-player:not([hidden])) .bookmark-prompt {
   display: inline-block;
   transform: scaleX(-1);
 }
+
+/* ---------- PiezoSphere sites rail ---------- */
+:root {
+  --family-rail-w: 52px;
+}
+
+.family-rail {
+  direction: ltr;
+  font-family: var(--font-ui);
+}
+
+.family-rail--rail {
+  display: none;
+}
+
+.family-rail--footer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.family-rail__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px 6px;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-label, 12px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+a.family-rail__item:hover {
+  background: var(--paper);
+}
+
+.family-rail__item--current {
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.family-rail__item:focus-visible {
+  outline-offset: -4px;
+}
+
+.family-rail__icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 1024px) {
+  body {
+    padding-left: var(--family-rail-w);
+  }
+
+  .family-rail--footer {
+    display: none;
+  }
+
+  .family-rail--rail {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+
+  .family-rail--rail .family-rail__item {
+    flex-direction: column;
+    gap: 8px;
+    width: var(--family-rail-w);
+    min-height: 96px;
+    padding: 10px 6px;
+    border-left: 0;
+    border-radius: 0 18px 18px 0;
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+
+  .family-rail--rail .family-rail__icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .family-rail--rail .family-rail__label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .family-rail--rail a.family-rail__item:hover,
+  .family-rail--rail a.family-rail__item:focus-visible {
+    background: var(--paper);
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-rail__item {
+    transition: none;
+  }
+}
