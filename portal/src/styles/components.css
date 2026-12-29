@@ -1790,9 +1790,9 @@ body:has(.mini-player:not([hidden])) .bookmark-prompt {
 @media (min-width: 1024px) {
   .page-shell {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 210px minmax(0, 1fr);
     grid-template-areas: "sidebar main";
-    column-gap: var(--s6);
+    column-gap: var(--s5);
     align-items: start;
   }
 
