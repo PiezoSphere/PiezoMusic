@@ -56,13 +56,13 @@ export const es: Messages = {
       '{count} pistas gratis para poner según tu estado de ánimo. Sin cuenta, sin descargas, sin reproducción automática: toca una portada y suena.',
   },
   'home.eyebrow': 'Primero el ánimo',
-  'home.title': 'Música para poner.',
+  'home.title': 'Música gratis para tu estado de ánimo.',
   'home.lede':
-    'Música ordenada por cómo te sientes y no por quién la hizo. Toca una portada y suena en esta página. Nada empieza solo.',
+    'Elige un ánimo y déjalo sonar. Nada empieza solo.',
   'home.answer':
-    'Música instrumental gratuita compuesta por inteligencia artificial y ordenada por estado de ánimo. Toca una portada y suena; sin cuenta, sin descargas y sin reproducción automática.',
+    'Instrumentales compuestos por inteligencia artificial, ordenados según cómo te sientes. Toca una portada y suena. Sin cuenta, sin descargas y sin reproducción automática.',
   'home.featuredEyebrow': 'Pista destacada',
-  'home.playSong': 'Reproducir canción',
+  'home.playSong': 'Reproducir esta pista',
   'home.searchLabel': 'Buscar canciones',
   'home.searchPlaceholder': 'Buscar canciones',
   'home.searchResultsAria': 'Resultados de búsqueda',

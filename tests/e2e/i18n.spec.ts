@@ -168,9 +168,9 @@ test.describe('localized portal', () => {
     const html = page.locator('html');
     await expect(html).toHaveAttribute('lang', 'en');
     await expect(html).toHaveAttribute('dir', 'ltr');
-    await expect(page.locator('#home-title')).toHaveText('Music to put on.');
+    await expect(page.locator('#home-title')).toHaveText('Free music for your mood.');
     await expect(page.locator('.home-hero .page-head .eyebrow')).toHaveText('Mood first');
-    await expect(page.locator('.hero-play-btn')).toContainText('Play song');
+    await expect(page.locator('.hero-play-btn')).toContainText('Play this track');
     await expect(page.locator('nav.mobile-tabs')).toHaveAttribute('aria-label', 'Primary');
     await expect(page.locator('main nav.chips')).toHaveCount(0);
     await expect(page.locator('nav.mobile-tabs a')).toHaveCount(4);

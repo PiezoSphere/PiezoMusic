@@ -55,13 +55,13 @@ export const pt: Messages = {
       '{count} faixas grátis para tocar conforme o seu humor. Sem conta, sem download, sem reprodução automática: toque numa capa e ela toca.',
   },
   'home.eyebrow': 'Humor primeiro',
-  'home.title': 'Música para tocar.',
+  'home.title': 'Música grátis para o seu humor.',
   'home.lede':
-    'Música ordenada por como você se sente e não por quem a fez. Toque numa capa e ela toca nesta página. Nada começa sozinho.',
+    'Escolha um humor e deixe tocar. Nada começa sozinho.',
   'home.answer':
-    'Música instrumental gratuita composta por inteligência artificial e organizada por humor. Toque numa capa para ouvir; sem conta, sem download e sem reprodução automática.',
+    'Instrumentais compostos por inteligência artificial, organizados conforme você se sente. Toque numa capa e a música começa. Sem conta, sem download e sem reprodução automática.',
   'home.featuredEyebrow': 'Faixa em destaque',
-  'home.playSong': 'Tocar música',
+  'home.playSong': 'Tocar esta faixa',
   'home.searchLabel': 'Buscar músicas',
   'home.searchPlaceholder': 'Buscar músicas',
   'home.searchResultsAria': 'Resultados da busca',

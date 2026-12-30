@@ -177,7 +177,7 @@ describe('copy (DESIGN §3/§8: sentence case, no field syntax)', () => {
     // The home lede avoids a catalog count so the copy does not age as tracks
     // are added. Counts on mood pages still come from the catalog.
     const homeLede =
-      'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.';
+      'Pick a mood and let it run. Nothing starts on its own.';
     expect(paragraphs(read('index.html'))).toContain(homeLede);
     expect(paragraphs(read('index.html'))).not.toContain(`${catalog.length} tracks,`);
     expect(paragraphs(read('index.html'))).not.toContain('sorted by how you feel rather than who made them');

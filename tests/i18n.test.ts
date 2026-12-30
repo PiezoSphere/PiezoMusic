@@ -276,9 +276,9 @@ describe('dictionaries', () => {
     expect(en['tabs.home']).toBe('Home');
     expect(en['tabs.search']).toBe('Search');
     expect(en['home.metaTitle']).toBe('PiezoSphere Music — Free Music by Mood, No Login Required');
-    expect(en['home.title']).toBe('Music to put on.');
+    expect(en['home.title']).toBe('Free music for your mood.');
     expect(en['home.lede']).toBe(
-      'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
+      'Pick a mood and let it run. Nothing starts on its own.',
     );
     expect(formatMessage(tp('en', 'mood.lede.tracks', 5, { mood: 'Chill' }))).toBe(
       '5 tracks. Chill is one of eight moods; pick another any time.',

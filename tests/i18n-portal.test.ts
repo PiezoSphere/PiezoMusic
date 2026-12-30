@@ -275,8 +275,8 @@ describe('Phase 1 localized portal routes', () => {
   it('keeps English core copy and routes intact', () => {
     const home = read('index.html');
     expect(home).toContain('<html lang="en" dir="ltr"');
-    expect(home).toContain('<h1 class="display display-2" id="home-title">Music to put on.</h1>');
-    expect(home).toContain('<span class="when-paused">Play song</span>');
+    expect(home).toContain('<h1 class="display display-2" id="home-title">Free music for your mood.</h1>');
+    expect(home).toContain('<span class="when-paused">Play this track</span>');
     expect(home).toContain('alt="Buy me a coffee"');
     expect(home).not.toContain('Reserved space for advertising');
     expect(home).not.toContain('/en/');

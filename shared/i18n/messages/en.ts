@@ -77,13 +77,13 @@ export const en = {
     other: '{count} free AI-composed tracks to put on by mood. No account, no download, no autoplay: tap a sleeve and it plays in your browser.',
   },
   'home.eyebrow': 'Mood first',
-  'home.title': 'Music to put on.',
+  'home.title': 'Free music for your mood.',
   'home.lede':
-    'Music sorted by how you feel, not by who made it. Tap a sleeve and it plays on this page. Nothing starts on its own.',
+    'Pick a mood and let it run. Nothing starts on its own.',
   'home.answer':
-    'Free, AI-composed instrumental music, sorted by mood. Tap a sleeve and it plays; no account, no download, no autoplay.',
+    'AI-composed instrumentals, sorted by how you feel. Tap a sleeve and it plays. No account, no download, no autoplay.',
   'home.featuredEyebrow': 'Featured track',
-  'home.playSong': 'Play song',
+  'home.playSong': 'Play this track',
   'home.searchLabel': 'Search songs',
   'home.searchPlaceholder': 'Search songs',
   'home.searchResultsAria': 'Search results',

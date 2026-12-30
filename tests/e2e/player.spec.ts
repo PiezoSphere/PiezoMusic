@@ -471,7 +471,7 @@ test.describe('player', () => {
 
     await page.locator('header a.brand').click();
     await expect(page).toHaveURL(BASE_URL + '/');
-    await expect(page.locator('h1.display')).toContainText('Music to put on.');
+    await expect(page.locator('h1.display')).toContainText('Free music for your mood.');
 
     expect((await audioState(page)).marker, 'the audio element was replaced by the navigation').toBe('kept');
     await expect(html).toHaveAttribute('data-playing', 'true');

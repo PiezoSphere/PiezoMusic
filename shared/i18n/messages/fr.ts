@@ -55,13 +55,13 @@ export const fr: Messages = {
       '{count} pistes gratuites à mettre selon votre humeur. Sans compte, sans téléchargement, sans lecture automatique : touchez une pochette et elle joue.',
   },
   'home.eyebrow': "L'humeur d'abord",
-  'home.title': 'De la musique à mettre.',
+  'home.title': 'De la musique gratuite selon votre humeur.',
   'home.lede':
-    "De la musique triée selon ce que vous ressentez plutôt que selon qui l'a faite. Touchez une pochette et elle joue sur cette page. Rien ne démarre tout seul.",
+    'Choisissez une humeur et laissez tourner. Rien ne démarre tout seul.',
   'home.answer':
-    'De la musique instrumentale gratuite composée par intelligence artificielle et triée par humeur. Touchez une pochette pour l\'écouter ; sans compte, sans téléchargement et sans lecture automatique.',
+    'Des instrumentaux composés par intelligence artificielle, triés selon ce que vous ressentez. Touchez une pochette et ça joue. Sans compte, sans téléchargement et sans lecture automatique.',
   'home.featuredEyebrow': 'Piste à la une',
-  'home.playSong': 'Lire la chanson',
+  'home.playSong': 'Lire cette piste',
   'home.searchLabel': 'Rechercher des chansons',
   'home.searchPlaceholder': 'Rechercher des chansons',
   'home.searchResultsAria': 'Résultats de recherche',
