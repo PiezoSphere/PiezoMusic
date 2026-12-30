@@ -279,7 +279,7 @@ test.describe('home', () => {
     const hero = page.locator('[data-hero-play]');
     const play = hero.locator('button[data-play]');
     await expect(hero).toBeVisible();
-    await expect(play).toContainText('Play song');
+    await expect(play).toContainText('Play this track');
     const expected = catalog().find((track) => track.kind === 'walzer');
     expect(expected).toBeTruthy();
     await expect(play).toHaveAttribute('data-slug', expected?.slug ?? '');
