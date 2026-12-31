@@ -1,11 +1,23 @@
-# AGENTS.md — PiezoSphere Music
+# AGENTS.md — PiezoMusic
+
+## Agent framework
+
+- **Broker coordination:** Read the assigned task and lane from the broker before editing. If the task or lane is missing or ambiguous, ask the broker before editing.
+- **Reporting:** Ask questions through the broker/Slack thread. Report final status as `DONE:`, `QUESTION:`, or `FAILED:`. Do not exit or close yourself; the broker owns lifecycle and cleanup.
+- **Git/worktrees:** Keep `main` on `main`. Do feature work in a git worktree. The broker owns session/worktree closure and cleanup.
+- **Delivery loop:** local tests → critical review with the configured `role-adverserial-reviewer` → fix → rerun tests → merge to `main` → monitor CI → production smoke test.
+- **Project rules:** Follow the project-specific lane and gate rules below; never weaken tests or gates.
+
+## Project specific
+
+Reference documentation: `README.md`, `Docs/SPEC.md`, `Docs/DESIGN.md`, `Docs/DECISIONS.md`, `.agents/product-marketing.md`.
 
 Read this before changing anything. `Docs/SPEC.md`, `Docs/DESIGN.md` and
 `Docs/DECISIONS.md` are the authority; this file is the working agreement for
 agents. Where the ancestor portal (PochiGames) and `Docs/DESIGN.md` disagree on a
 shared token, the ancestor wins.
 
-## Ownership gate
+### Ownership gate
 
 This repository is worked by two lanes at once.
 
@@ -16,7 +28,7 @@ This repository is worked by two lanes at once.
 Commit only your lane's files, and never `git commit`/`git push` when the task
 says the lead commits.
 
-## Hard rules
+### Hard rules
 
 - Node >= 22.13 (`.nvmrc` pins 22.13), npm only, non-interactive. No new runtime dependency: the client
   is vanilla TypeScript. No React/Vue/Svelte, no Tailwind, no CSS framework.
@@ -37,7 +49,7 @@ says the lead commits.
   matching rule to `portal/src/content.config.ts` and a test — the two are
   deliberately separate so a bad file fails in three places.
 
-## Gates (all must pass, in this order)
+### Gates (all must pass, in this order)
 
 ```bash
 npm run typecheck && npm run lint && npm run check:names && npm run check:embeds && npm run check:covers
@@ -51,7 +63,7 @@ budgets, page assertions, `_headers`, sitemap, Open Graph card) read
 Do not weaken a gate to make a change land. If a budget breaks, the change is
 usually too big.
 
-## Open decisions
+### Open decisions
 
 - A3 (launch language) is **resolved/amended by ADR-023 and shipped in the
   portal**: Phase 1 adds nine static locale-prefixed locales (top-10 total
@@ -70,7 +82,7 @@ usually too big.
 - ADR-009 (persistent audio across navigations) is unproven on iOS; treat it as
   an attempt, not a guarantee.
 
-## Commit trailer
+### Commit trailer
 
 ```
 Actor: t1m
