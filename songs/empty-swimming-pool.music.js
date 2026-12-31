@@ -6,10 +6,10 @@
 // choir arrives with it, and a brushed shaker and rim only join for the last half. There is
 // no drum kit and no bass guitar: a single held sub per bar is the only floor. The 16-bar
 // harmony turns through Amadd9, Fmaj7, Dm9 and E7sus4 with a Bm7b5 and E7b9 colour.
-// Sections: 0-8 drained intro (grand broken chords, pad, air); 8-16 first swim (grand melody
-// and held sub enter); 16-24 deep end (harp, wordless choir, brushed shaker and rim);
-// 24-28 quiet break (grand, pad, choir, sub; no melody, no harp, no percussion); 28-32 last lap
-// (four-bar coda melody with the full texture).
+// Sections: 0-8 drained intro (grand broken chords, pad, supersaw aura, chime halo);
+// 8-16 first swim (grand melody and held sub enter); 16-24 deep end (harp, wordless choir,
+// brushed shaker and rim); 24-28 quiet break (grand, pad, choir, sub; no melody, no harp,
+// no percussion); 28-32 last lap (four-bar coda melody with the full texture).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -90,18 +90,48 @@ const pulse = feel(
   ),
   0.011, 0.15, 1.47).pan(.44).room(.28).during("16-24 28-32");
 
-// Air: a quiet band above 6 kHz so the pool reads as soft air, not muffled.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(13800)
-    .gain(perlin.seed(8).range(0.14, 0.21)),
-  0.03, 0.32, 2.87).pan(sine.slow(32).range(0.4, 0.6));
+// Aura: a wide supersaw halo under the warm pad, breathing with the room.
+const aura = hall(
+  chord(changes).voicing("rootless").anchor("c5").sound("supersaw").unison(5)
+    .detune(0.09).spread(0.92).adsr(2.1, 1.3, 0.88, 3.2).gate(1.06)
+    .hpf(300).lpf(perlin.seed(4).range(1200, 2100)).chorus(0.3)
+    .gain(0.055),
+).room(.58).pan(.56);
+
+// Halo: sparse FM sine chimes, the light on the water, with no noise bed.
+const halo = hall(feel(
+  chord(changes).voicing("rootless").anchor("c6")
+    .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>")
+    .arp("0 2 1 3").sound("sine").fm(1.7).fmh(3.01)
+    .fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+    .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(9800)
+    .velocity(".62 .84 .7 .9").gain(0.07),
+  0.02, 0.24, 2.87)).delay(0.3).delaysync(3 / 4).delayfeedback(0.36)
+  .room(.56).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ x@3 ~] [~ x@3 ~ x@2 x@2 ~]>").arp("1 0 2 3 2 1 3 2 0 1 2 3 1 2 0 1")
+  .sound("warmPad").adsr(0.22, 0.45, 0.78, 0.85).gate(1.02)
+  .hpf(340).lpf(perlin.seed(66).range(1900, 3400))
+  .chorus(0.26).vib(4.8, 0.06)
+  .velocity("1 .84 .92 .8").gain(0.115).room(0.48).pan(0.44)
+  .during("8-32");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(67).range(1400, 2600)).chorus(0.26)
+  .gain(0.07).room(0.5).pan(0.52).during("16-32");
 
 export default song(
   { title: "Empty Swimming Pool", bpm: 70, bars: 32, seed: 139, each: hall, master },
   {
+    synth,
+    strings,
     grandArp,
     pad,
-    air,
+    aura,
+    halo,
     0.25: { sub, melody },
     0.4: { harp, choir },
     0.55: { pulse, coda },

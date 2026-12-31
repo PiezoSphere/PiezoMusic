@@ -8,7 +8,7 @@
 // the groove; the bass walks in swung eighths with chromatic approaches and rests.
 // Bars 20-24 are a four-bar no-drums break (lead, grand, keys, pad, bass, glass, crackle);
 // bars 40-44 are a drums/bass-free outro.
-// Sections: 0-4 intro (keys, pad, vinyl, air), 4-12 bass + syncopated kit + glass enter,
+// Sections: 0-4 intro (keys, pad, vinyl, aura/halo), 4-12 bass + syncopated kit + glass enter,
 // 12-20 vibes hook, 20-24 no-drums break, 24-32 full band with grand counter + pluck arp,
 // 32-40 hook + full band + counter + arp, 40-44 outro (keys, pad, vinyl, glass, hook/grand tag).
 import { chord, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
@@ -136,30 +136,59 @@ const glass = room(loose(
   0.02, 0.28, 2.47)).delay(.3).delaysync(3 / 8).delayfeedback(.42)
   .room(.48).pan(.72);
 
-// Air: white and pink above 6 kHz plus vinyl crackle, the surface of the record, always there.
-const air = loose(
-  stack(
-    sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(12000)
-      .gain(perlin.seed(8).range(0.035, 0.05)),
-    sound("pink*4").hpf(perlin.seed(9).range(3000, 5200)).lpf(11000)
-      .gain(perlin.seed(10).range(0.023, 0.042)),
-    sound("[crackle ~ ~ crackle ~ ~ ~ crackle]*1").hpf(800).lpf(8500).gain(0.13),
-  ),
+// Vinyl: crackle only, the surface of the record, always there; no noise wash.
+const vinyl = loose(
+  sound("[crackle ~ ~ crackle ~ ~ ~ crackle]*1").hpf(800).lpf(8500).gain(0.11),
   0.03, 0.3, 2.87).pan(sine.slow(18).range(.36, .64));
 
 // Soft crashes mark the break end and the final lift.
 const crash = loose(
   sound("<~!7 crash>").velocity(".55").hpf(1700).lpf(10000).gain(0.07),
   0.02, 0.2, 2.53).room(.4).pan(.62).during("24-25 32-33");
-const riser = sound("<~!7 white*8>").hpf(saw.exp(700, 7000)).lpf(6000).gain(0.07)
+const riser = sound("<~!7 sawtooth*8>").unison(4).detune(0.18).spread(0.9).hpf(saw.exp(700, 7000)).lpf(5600).gain(0.08)
   .during("23-24 31-32").pan(.5).room(.2);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(9).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x ~ x x ~ x]>").arp("3 2 1 0 1 2 3 2 1 0 2 1 3 2 1 0")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(59).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("12-40");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("0 1 2 3 2 1 0 2 1 2 3 2 0 1 2 3")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(60).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("24-40");
 
 export default song(
   { title: "Dust on the Turntable", bpm: 74, bars: 44, seed: 71, each: room, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     keys,
     pad,
-    air,
+    vinyl,
     bass,
     kick,
     backbeat,

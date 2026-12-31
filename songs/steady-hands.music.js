@@ -7,12 +7,12 @@
 // The grand-piano lead is a bluesy, syncopated call-and-response tune in eight two-bar phrases
 // (16 bars, with Bb blue notes and rests, call bars then answering response bars). The break at
 // 32 is a true no-bass/no-drum drop for six bars: bass, sub, kick, rim, shaker, groove and
-// marimba all leave, leaving keys, a sparse grand break fragment, bell and air before
+// marimba all leave, leaving keys, a sparse grand break fragment, bell, aura and halo before
 // the full lift returns at 38. A soft filtered cymbal swell marks the lift instead of the common crash.
-// Sections: 0-6 keys pad, pluck/kalimba groove and air intro, 6-16 warmPad body, bass, sub,
+// Sections: 0-6 keys pad, pluck/kalimba groove, aura and halo intro, 6-16 warmPad body, bass, sub,
 // soft kick/rim/shaker and marimba counter enter, 16-32 grand-piano lead call-and-response
-// A/B, 32-38 break (keys, grand break, bell, air), 38-46 full lift (body, bass, sub, kick,
-// rim, shaker, groove, marimba, grand lift, bell), 46-50 keys pad, bell and air outro.
+// A/B, 32-38 break (keys, grand break, bell, aura, halo), 38-46 full lift (body, bass, sub, kick,
+// rim, shaker, groove, marimba, grand lift, bell), 46-50 keys pad, bell, aura and halo outro.
 import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -153,17 +153,45 @@ const swell = feel(
   sound("<~!7 cymbalSwell>").velocity(".5").hpf(1400).lpf(9500).gain(0.09),
   0.02, 0.2, 2.77).room(.38).pan(.56).during("30-32 36-38");
 
-// Pink-noise air above 7 kHz with its own seeds and slow stereo drift.
-const air = feel(
-  sound("pink*4").hpf(perlin.seed(41).range(7000, 8600)).lpf(13800)
-    .gain(perlin.seed(42).range(0.045, 0.072)),
-  0.03, 0.3, 2.87).pan(sine.slow(24).range(.38, .62));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.055).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(9).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.065)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[x ~ x ~ x x ~ x] [x x ~ x ~ x ~ x]>").arp("0 2 3 2 1 3 2 1 0 2 1 3 2 3 1 0")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(220).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("6-46");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("1 2 3 2 1 0 2 1 0 2 3 2 1 2 3 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(221).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("16-46");
 
 export default song(
   { title: "Steady Hands", bpm: 108, bars: 50, seed: 83, each: hall, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     pad,
-    air,
     bell,
     groove,
     0.25: { body, sub, marimba },

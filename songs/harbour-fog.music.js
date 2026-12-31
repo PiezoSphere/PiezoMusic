@@ -3,13 +3,12 @@
 // Fog over a sleeping harbour: a wide supersaw pad and a warm pad breathe through an
 // eight-bar progression (Cmaj9 Am9 Fmaj9 G6 Em7 Am9 Dm9 G7sus4), a wordless "oo" choir
 // holds a halo, a six-note harp arpeggio drifts up and down the voicing, and a grand
-// piano plays an eight-bar fragment of rising three-note cells. Glass glints answer in
-// the distance and a quiet band of noise above 6 kHz keeps the top soft but open. No
-// drums, no sharp attacks.
-// Sections: 0-6 pad, warm body, sub and air; 6-13 choir halo (6-28), harp arpeggio
+// piano plays an eight-bar fragment of rising three-note cells. Glass glints and a sparse
+// FM chime halo answer in the distance, with no noise bed. No drums, no sharp attacks.
+// Sections: 0-6 pad, warm body, sub, aura and halo; 6-13 choir halo (6-28), harp arpeggio
 // (6-27) and glass glints (6-30) enter; 13-21 the grand piano's eight-bar fragment
 // joins; 21-27 the piano is gone and choir, harp and glass hold the peak; 27-28 choir
-// and glass remain; 28-30 glass thins; 30-32 pad, warm body, sub and air hold the loop.
+// and glass remain; 28-30 glass thins; 30-32 pad, warm body, sub, aura and halo hold the loop.
 import { chord, curve, note, perlin, rand, sine, song, sound } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -76,13 +75,35 @@ const glass = hall(feel(
   0.026, 0.36, 2.57)).delay(.34).delaysync(3 / 4).delayfeedback(.5)
   .room(.68).pan(.68);
 
-// Air: a quiet band above 6 kHz, slowly panning, so the fog never turns dull.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(31).range(6500, 7600)).lpf(13200)
-    .gain(perlin.seed(32).range(0.16, 0.23)),
-  0.03, 0.3, 3.09).pan(sine.slow(24).range(.42, .58));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1100, 1900)).chorus(0.28)
+  .gain(0.045).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(9).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@3 ~ x@2 ~] [x@3 ~ x@2 ~ x@2 ~]>").arp("1 0 2 3 2 1 3 2 0 1 2 3 1 2 0 1")
+  .sound("sine").fm(1.15).fmh(2).fmattack(0.004).fmdecay(0.7).fmsustain(0.18)
+  .adsr(0.03, 1.1, 0.16, 1.8).hpf(300)
+  .lpf(perlin.seed(94).range(2800, 5200))
+  .gate(0.95).release(0.8).velocity(".86 1 .8 .94").gain(0.095)
+  .delay(0.28).delaysync(3 / 4).delayfeedback(0.34).room(0.58).pan(0.56)
+  .during("6-30");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(95).range(1400, 2600)).chorus(0.26)
+  .gain(0.06).room(0.5).pan(0.52).during("6-28");
 
 export default song(
   { title: "Harbour Fog", bpm: 56, bars: 32, seed: 199, each: hall, master },
-  { pad, body, sub, air, 0.3: { choir, harp, glass }, 0.55: { piano } },
+  { synth, strings, aura, halo, pad, body, sub, 0.3: { choir, harp, glass }, 0.55: { piano } },
 );

@@ -7,11 +7,11 @@
 // syncopated 3+3+2 phrases with rests (eight-bar A then eight-bar B); it enters at 16 and
 // returns as a lift reprise at 40. The break at 32 is a true textural drop: bass, sub, kick,
 // rim, shaker and kalimba all leave, leaving warmPad, brassChord, a spacious vibraphone answer
-// and bell markers. Pink-noise air (above 6 kHz) and a cymbal-swell lift keep the top open.
+// and bell markers. A supersaw aura and chime halo (instead of noise) and a cymbal-swell lift keep the top open.
 // Sections: 0-4 warmPad/brassChord pad and bell intro, 4-16 kalimba ostinato, rim and bell,
 // 8-32 bass, sub, kick, rim and shaker, 16-32 grand-piano lead A/B, 32-40 textural break
-// (warmPad, brassChord, vibes answer, bell, air), 40-48 full lift (grand reprise, bass, sub,
-// kick, rim, shaker, snap, cymbal swell), 48-52 warmPad, brassChord, bell and air outro.
+// (warmPad, brassChord, vibes answer, bell, aura, halo), 40-48 full lift (grand reprise, bass, sub,
+// kick, rim, shaker, snap, cymbal swell), 48-52 warmPad, brassChord, bell, aura and halo outro.
 import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -136,17 +136,45 @@ const swell = feel(
   sound("<~!7 cymbalSwell>").velocity(".55").hpf(1000).lpf(10000).gain(0.1),
   0.02, 0.2, 2.77).room(.42).pan(.56).during("30-32 38-40");
 
-// Pink-noise air above 6 kHz, slowly drifting across the stereo field.
-const air = feel(
-  sound("pink*4").hpf(perlin.seed(11).range(6200, 7600)).lpf(13500)
-    .gain(perlin.seed(12).range(0.045, 0.072)),
-  0.03, 0.3, 2.87).pan(sine.slow(26).range(.38, .62));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(7).range(1200, 2300)).chorus(0.28)
+  .gain(0.055).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(10).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.065)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x ~ x x ~ x]>").arp("0 1 2 3 2 1 2 0 1 2 3 2 1 0 1 2")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(199).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("8-48");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("1 2 3 2 1 0 2 1 0 2 3 2 1 2 3 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(200).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("16-48");
 
 export default song(
   { title: "Slow Current", bpm: 100, bars: 52, seed: 41, each: hall, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     pad,
-    air,
     bell,
     body,
     sub,

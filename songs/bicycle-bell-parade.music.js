@@ -5,11 +5,11 @@
 // plucked arpeggio, a bouncing root-fifth-octave bass, a warm pad and sub bed, and a
 // tom-and-clap kit with cowbell and tom fills on the fourth and sixth bars of each six-bar phrase.
 // Six-bar progression (E C#m7 A6 B7 F#m7 B7), ending on B7 so the loop turns over.
-// Sections: 0-6 intro (vibes arp, pluck, pad, shaker, air); 6-18 hook A (vibes riffA, glass
+// Sections: 0-6 intro (vibes arp, pluck, pad, shaker, aura/halo); 6-18 hook A (vibes riffA, glass
 // echo, keys, bass/fifth/octave, sub, kick, rim, toms); 18-24 break (no kick, rim or toms:
 // bell call over pad, keys, pluck, bass, sub, shaker); 24-36 hook B (vibes riffB, glass
 // echo, clap, brass, cowbell, toms); 36-48 hook A' (vibes riffA, glass echo, clap, brass,
-// cowbell, toms); 48-54 outro (vibes arp, bell tag, pluck, shaker, pad tail, air; bass ends
+// cowbell, toms); 48-54 outro (vibes arp, bell tag, pluck, shaker, pad tail, aura/halo; bass ends
 // at bar 48; pad and shaker ring to bar 51).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
@@ -157,16 +157,46 @@ const shaker = feel(
   ),
   0.01, 0.18, 1.61).pan(rand.seed(2.61).range(.58, .74)).room(.18).during("0-51");
 
-// Air: quiet high noise so the top stays present above 6 kHz on a phone.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(10500)
-    .gain(perlin.seed(8).range(0.05, 0.075)),
-  0.02, 0.24, 2.87).pan(sine.slow(14).range(.4, .6));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(4).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(7).range(5200, 9200))
+  .velocity(".72 .55 .84 .6").gain(0.08)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x ~ x x ~ x]>").arp("0 1 2 3 2 1 2 0 1 2 3 2 1 0 1 2")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(31).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.135)
+  .bus(2).delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("6-48");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@2 ~] [x@2 ~ x@2 ~ x@2]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(32).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.115).duck(0.35, 0.12).bus(3).room(0.24).pan(0.5)
+  .during("24-48");
 
 export default song(
   { title: "Bicycle Bell Parade", bpm: 114, bars: 54, seed: 107, each: hall, master },
   {
-    keys, pad, bass, bassFifth, bassOctave, sub, arp, air, shaker, echo, bell,
+    synth,
+    stabSynth,
+    aura,
+    halo,
+    keys, pad, bass, bassFifth, bassOctave, sub, arp, shaker, echo, bell,
     0.25: { vibes, kick, rim },
     0.4: { toms, cowbell },
     0.55: { clap, brass },

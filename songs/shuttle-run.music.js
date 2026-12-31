@@ -66,7 +66,7 @@ const lead = hall(feel(
   0.005, 0.08, 1.73)).delay(.2).delaysync(3 / 8).delayfeedback(.22).room(.24).pan(.58);
 
 // A noise riser into the drops, and a crash on the downbeat.
-const riser = sound("<~!7 white*8>").hpf(saw.exp(600, 9000)).gain(0.16)
+const riser = sound("<~!7 sawtooth*8>").unison(5).detune(0.2).spread(0.9).hpf(saw.exp(600, 9000)).lpf(7200).gain(0.12)
   .during("22-24 46-48").pan(.5).room(.2);
 const crash = feel(
   sound("<crash!7 ~> <crash!7 ~>").velocity(".7").hpf(1600).lpf(15500).gain(0.18),
@@ -79,17 +79,63 @@ const breakPad = hall(
     .lpf(3600).gain(0.2),
 ).room(.4).pan(.5).during("40-48");
 
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6400, 7400)).lpf(15000)
-    .gain(perlin.seed(8).range(0.05, 0.08)),
-  0.02, 0.2, 2.87).pan(sine.slow(8).range(.42, .58));
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(10).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.055)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(9).range(4200, 8800))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.075)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x ~ x x ~ x ~] [x ~ x x ~ x ~ x]>").arp("1 0 2 3 2 1 3 2 0 1 2 3 1 2 0 1")
+  .sound("sawtooth").unison(4).detune(0.14).spread(0.72)
+  .ftype("ladder").drive(0.7).hpf(340)
+  .lpf(sine.slow(8).exp(1800, 6200)).lpenv(1.8).lpdecay(0.1)
+  .adsr(0.004, 0.16, 0.52, 0.1).gate(0.74).release(0.1).vib(5.2, 0.06)
+  .chorus(0.14).velocity("1 .78 .9 .84 .96 .8 .88 .9").gain(0.125)
+  .delay(0.18).delaysync(3 / 8).delayfeedback(0.24).room(0.24).pan(0.58)
+  .during("8-66");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ ~ x@2] [~ ~ x@2 ~ x@2 ~]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(193).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.105).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("24-66");
+
+const synthBass = chord(changes).rootNotes(2)
+  .struct("[x ~ x x ~ x ~ x x ~ x ~ x x ~ x]")
+  .sound("sawtooth").unison(2).detune(0.08).spread(0.35)
+  .ftype("ladder").drive(0.55).adsr(0.004, 0.1, 0.32, 0.05)
+  .gate(0.5).hpf(45).lpf(perlin.seed(194).range(420, 920))
+  .lpenv(1.8).lpdecay(0.1).gain(0.145).duck(0.6, 0.12).room(0.12)
+  .during("8-66");
 
 export default song(
   { title: "Shuttle Run", bpm: 132, bars: 68, seed: 163, each: hall, master },
   {
+    synth,
+    stabSynth,
+    synthBass,
+    aura,
+    halo,
+    spark,
     kick,
     hats,
-    air,
     0.25: { clap, bass },
     0.4: { stabs },
     0.55: { lead },

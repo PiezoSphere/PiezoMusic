@@ -3,14 +3,14 @@
 // A night train: a moving pad and a warm pad body drift through a sixteen-bar
 // progression played twice (Ebmaj9 Cm9 Abmaj9 Bb6 Gm7 Cm9 Fm9 Bb7sus4 Ebmaj9 Bb/D Cm7
 // Abmaj9 Fm9 Gm7 Abmaj9 Bb7sus4), a grand piano plays an eight-bar phrase of long-short
-// three-note cells twice, a three-note harp arpeggio rolls under it, a low pink rumble
-// and a moving window noise band carry the view, glass glints mark the stations, and a
+// three-note cells twice, a three-note harp arpeggio rolls under it, a low triangle engine
+// and a warm supersaw aura carry the view, glass glints mark the stations, and a
 // very soft low-passed heartbeat is the wheels. No sharp attacks.
-// Sections: 0-6 pad, warm body, sub, pink rumble and window noise; 6-8 very soft
+// Sections: 0-6 pad, warm body, sub, engine, aura and halo; 6-8 very soft
 // heartbeat enters; 8-16 grand piano's eight-bar phrase; 16-24 grand rests and harp and
 // glass glints carry the middle; 24-30 the grand phrase returns with harp and glass;
 // 30-32 heartbeat, harp and glass leave and the grand finishes over pad, body, sub,
-// rumble and window.
+// engine, aura and halo.
 import { chord, note, perlin, rand, sine, song, sound } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -43,11 +43,12 @@ const sub = feel(
     .adsr(1.3, 1.7, 0.9, 3.1).gate(1.12).velocity(".64 .76").gain(0.2),
   0.025, 0.18, 1.13).duck(0.05, 0.5);
 
-// Rumble: low filtered noise, the body of the train under the floor.
-const rumble = feel(
-  sound("pink*4").hpf(50).lpf(perlin.seed(63).range(270, 410))
-    .gain(perlin.seed(64).range(0.045, 0.075)),
-  0.04, 0.3, 1.59).pan(sine.slow(34).range(.46, .54));
+// Engine: a low triangle drone, the body of the train under the floor, no noise.
+const engine = feel(
+  chord(changes).rootNotes(2).struct("x@9 ~@7").sound("triangle")
+    .adsr(1.3, 1.1, 0.85, 2.4).gate(1.05).hpf(45)
+    .lpf(perlin.seed(63).range(220, 340)).gain(0.06),
+  0.03, 0.18, 1.59).pan(sine.slow(34).range(.46, .54));
 
 // Pulse: a very soft low-passed heartbeat on beats one and three.
 const pulse = feel(
@@ -81,16 +82,40 @@ const glass = hall(feel(
   0.028, 0.38, 3.37)).delay(.34).delaysync(3 / 4).delayfeedback(.5)
   .room(.66).pan(.7);
 
-// Window: a narrow band of moving noise above 6 kHz.
-const window = feel(
-  sound("white*4").hpf(perlin.seed(61).range(6400, 7500)).lpf(11500)
-    .gain(perlin.seed(62).range(0.18, 0.25)),
-  0.03, 0.3, 3.83).pan(sine.slow(26).range(.44, .56));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(8).range(1100, 1900)).chorus(0.28)
+  .gain(0.045).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(11).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ x@3 ~] [~ x@3 ~ x@2 x@2 ~]>").arp("0 1 2 3 2 1 2 0 1 2 3 2 1 0 1 2")
+  .sound("sine").fm(1.15).fmh(2).fmattack(0.004).fmdecay(0.7).fmsustain(0.18)
+  .adsr(0.03, 1.1, 0.16, 1.8).hpf(300)
+  .lpf(perlin.seed(269).range(2800, 5200))
+  .gate(0.95).release(0.8).velocity(".86 1 .8 .94").gain(0.095)
+  .delay(0.28).delaysync(3 / 4).delayfeedback(0.34).room(0.58).pan(0.56)
+  .during("8-32");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(270).range(1400, 2600)).chorus(0.26)
+  .gain(0.06).room(0.5).pan(0.52).during("16-30");
 
 export default song(
   { title: "Window Seat at Eleven", bpm: 60, bars: 32, seed: 223, each: hall, master },
   {
-    pad, body, sub, rumble, window,
+    synth,
+    strings,
+    pad, body, sub, engine, aura, halo,
     0.22: { pulse },
     0.36: { grand },
     0.5: { harp, glass },

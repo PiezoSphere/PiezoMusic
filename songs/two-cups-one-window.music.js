@@ -5,13 +5,13 @@
 // (Bbmaj7–Gm9–Ebmaj9–F7sus4–Dm9–Cm9–Ebmaj7–F7b13–Bbmaj9–Gm7–Cm9–F7sus4).
 // Broken grand chords and a turning harp arpeggio sit under a warm pad; a
 // soft sparse bass cell and a long sub breathe below; a brushed kit adds a
-// quiet kick, rim, shaker and bright ticks. Glass and air carry the morning
+// quiet kick, rim, shaker and bright ticks. Glass, aura and halo carry the morning
 // light above 6 kHz. The melody is held notes, rests and neighbour-tone
 // replies with appoggiaturas, so it stays memorable without filling the bar.
 // Sections: 0-4 grand, harp and pad intro, 4-12 theme A (vibes enter; bass,
 // sub and kit at 8), 12-20 theme A variation, 20-24 true break (no kit, bass,
-// sub or lead: grand, harp, pad, glass and air only), 24-34 theme B climax
-// with brass and full ensemble, 34-36 grand, pad and air outro.
+// sub or lead: grand, harp, pad, glass, aura and halo only), 24-34 theme B climax
+// with brass and full ensemble, 34-36 grand, pad, aura and halo outro.
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const morning = (part, loosen, depth, seedOffset) =>
@@ -329,23 +329,42 @@ const swell = sound("~ cymbalSwell")
   .pan(0.6)
   .during("23-24");
 
-// Air band above 6 kHz.
-const air = morning(
-  sound("white*4")
-    .hpf(perlin.seed(7).range(6400, 7400))
-    .lpf(13800)
-    .gain(perlin.seed(8).range(0.06, 0.095)),
-  0.03,
-  0.3,
-  2.87,
-).pan(sine.slow(20).range(0.36, 0.64));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(8).range(1200, 2300)).chorus(0.28)
+  .gain(0.05).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(11).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@3 ~ x@2 ~] [x@3 ~ x@2 ~ x@2 ~]>").arp("1 2 3 2 0 1 2 3 2 1 0 2 1 2 3 2")
+  .sound("warmPad").adsr(0.22, 0.45, 0.78, 0.85).gate(1.02)
+  .hpf(340).lpf(perlin.seed(248).range(1900, 3400))
+  .chorus(0.26).vib(4.8, 0.06)
+  .velocity("1 .84 .92 .8").gain(0.115).room(0.48).pan(0.44)
+  .during("4-34");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(249).range(1400, 2600)).chorus(0.26)
+  .gain(0.07).room(0.5).pan(0.52).during("12-34");
 
 export default song(
   { title: "Two Cups One Window", bpm: 76, bars: 36, seed: 349, each: window, master },
   {
+    synth,
+    strings,
+    aura,
+    halo,
     grand,
     pad,
-    air,
     harp,
     0.25: { bass, sub, kick, rim, shaker },
     0.4: { themeA, themeA2, themeB, brass, glass, swell },

@@ -5,12 +5,12 @@
 // soft low-passed heartbeat keeps a slow pulse on beat two, a grand piano plays a
 // ten-bar fragment of syncopated four-note cells that rises to a peak and descends, a
 // wordless "oo" choir warms the middle, a four-note harp arpeggio traces the chord, a
-// distant bell and glass glints mark the distance, and a quiet noise band above 6 kHz
-// keeps the top open. No sharp attacks anywhere.
-// Sections: 0-7 pad, low brass, sub and air; 7-12 heartbeat, distant bell and harp
+// distant bell, glass glints and a sparse FM chime halo mark the distance, with no noise
+// bed. No sharp attacks anywhere.
+// Sections: 0-7 pad, low brass, sub, aura and halo; 7-12 heartbeat, distant bell and harp
 // enter; 12-17 the grand piano's ten-bar fragment and choir join; 17-22 glass glints
 // join as the piano finishes; 22-26 piano gone, choir and harp hold the warm peak;
-// 26-27 choir leaves and the harp finishes; 27-29 pad, low brass, sub, air, heartbeat,
+// 26-27 choir leaves and the harp finishes; 27-29 pad, low brass, sub, aura, halo, heartbeat,
 // bell and glass; 29-30 heartbeat, bell and glass leave and the pads hold the loop.
 import { chord, curve, note, perlin, rand, sine, song, sound } from "walzerjs";
 
@@ -93,13 +93,35 @@ const glass = hall(feel(
   0.028, 0.38, 3.21)).delay(.34).delaysync(3 / 4).delayfeedback(.5)
   .room(.66).pan(.7);
 
-// Air: a soft band above 6 kHz, moving slowly across the room.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(41).range(6200, 7200)).lpf(12500)
-    .gain(perlin.seed(42).range(0.15, 0.21)),
-  0.03, 0.3, 3.67).pan(sine.slow(28).range(.42, .58));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1000, 1800)).chorus(0.28)
+  .gain(0.045).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(9).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@3 ~ x@2 ~ x@2 ~] [~ x@3 ~ x@2 x@2 ~]>").arp("1 2 3 2 0 1 2 3 2 1 0 2 1 2 3 2")
+  .sound("sine").fm(1.15).fmh(2).fmattack(0.004).fmdecay(0.7).fmsustain(0.18)
+  .adsr(0.03, 1.1, 0.16, 1.8).hpf(300)
+  .lpf(perlin.seed(234).range(2800, 5200))
+  .gate(0.95).release(0.8).velocity(".86 1 .8 .94").gain(0.095)
+  .delay(0.28).delaysync(3 / 4).delayfeedback(0.34).room(0.58).pan(0.56)
+  .during("7-29");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(235).range(1400, 2600)).chorus(0.26)
+  .gain(0.06).room(0.5).pan(0.52).during("12-27");
 
 export default song(
   { title: "The House Settles", bpm: 54, bars: 30, seed: 227, each: hall, master },
-  { pad, low, sub, air, 0.28: { pulse, bell, harp }, 0.42: { choir, glass }, 0.58: { piano } },
+  { synth, strings, aura, halo, pad, low, sub, 0.28: { pulse, bell, harp }, 0.42: { choir, glass }, 0.58: { piano } },
 );

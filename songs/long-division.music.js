@@ -6,14 +6,14 @@
 // beside it. The lead is a marimba descending-sequence motif in 2-bar phrases (each phrase is
 // an answering step lower), doubled one bar later a fourth below by a harp canon. The break at
 // 30 is a true textural drop: bass, sub, kick, rim, snap, shaker, harp ostinato and kalimba all
-// leave, leaving brassChord, glass, a sparse vibraphone root-and-fifth figure and air before
-// the full return at 36 with a six-bar marimba sequence. White-noise air and a soft filtered tom
-// hit mark the lift instead of the common white riser and crash.
-// Sections: 0-8 brassChord pad, harp ostinato, glass and air intro (warmPad body from 4),
+// leave, leaving brassChord, glass, a sparse vibraphone root-and-fifth figure, aura and halo before
+// the full return at 36 with a six-bar marimba sequence. A chime halo and a soft filtered tom
+// hit mark the lift instead of the common riser and crash.
+// Sections: 0-8 brassChord pad, harp ostinato, glass, aura and halo intro (warmPad body from 4),
 // 8-16 warm bass, sub, half-time kit, kalimba counter, shaker, 16-28 marimba lead A (2-bar
 // descending phrases), 17-29 harp canon a fourth below (bar-28 tail over the groove),
-// 30-36 textural break (brassChord, vibes break, glass, air), 36-42 full lift with marimba
-// lead B and soft tom at 36, 42-44 body, harp ostinato, glass and air outro.
+// 30-36 textural break (brassChord, vibes break, glass, aura, halo), 36-42 full lift with marimba
+// lead B and soft tom at 36, 42-44 body, harp ostinato, glass, aura and halo outro.
 import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -147,22 +147,50 @@ const shaker = feel(
   ),
   0.013, 0.24, 1.61).pan(rand.seed(2.27).range(.56, .7)).room(.2).during("8-30 36-42");
 
-// Transition: a soft filtered tom hit on the lift only (no white riser).
+// Transition: a soft filtered tom hit on the lift only (no riser).
 const tom = feel(
   sound("tom").velocity(".4").hpf(130).lpf(3000).gain(0.12),
   0.02, 0.2, 2.77).room(.42).pan(.58).during("36-37");
 
-// White-noise air above 6 kHz with its own band and slow drift.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(31).range(6000, 7200)).lpf(14000)
-    .gain(perlin.seed(32).range(0.045, 0.075)),
-  0.03, 0.3, 2.87).pan(sine.slow(24).range(.38, .62));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.055).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(9).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.065)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x ~ x x ~ x]>").arp("0 2 3 2 1 3 2 1 0 2 1 3 2 3 1 0")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(136).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("8-42");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("1 2 3 2 1 0 2 1 0 2 3 2 1 2 3 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(137).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("16-42");
 
 export default song(
   { title: "Long Division", bpm: 84, bars: 44, seed: 97, each: hall, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     pad,
-    air,
     glass,
     harpArp,
     breakVibes,

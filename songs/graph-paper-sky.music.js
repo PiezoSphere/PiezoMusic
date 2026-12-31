@@ -7,9 +7,9 @@
 // 5ths) laid out in sparse geometric bars with long rests: hook A 8 bars at 16, hook B 10 bars
 // at 30. The break at 24 is a true no-rhythm drop: bass, kick, rim, shaker and marimba all
 // stop, leaving pad, keys, a sparse glass ping and a low harp root-fifth drone before hook B
-// returns with the full band. White-noise air and a soft gong replace the common riser.
+// returns with the full band. A soft gong and a chime halo replace the common riser.
 // Sections: 0-8 pad, marimba grid and glass, 8-16 keys body, bass, kick, rim, shaker, 16-24
-// harp hook A, 24-30 true no-rhythm break (pad, glass, low harp drone, air), 30-40 keys body,
+// harp hook A, 24-30 true no-rhythm break (pad, glass, low harp drone, aura/halo), 30-40 keys body,
 // full groove and harp hook B with a soft gong at 30, 40-48 pad, keys, glass and marimba outro.
 import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
@@ -124,22 +124,50 @@ const shaker = feel(
   ),
   0.013, 0.24, 1.61).pan(rand.seed(2.07).range(.56, .7)).room(.2).during("8-24 30-40");
 
-// Transition: a soft gong on the lift only (no white-noise riser or crash).
+// Transition: a soft gong on the lift only (no riser or crash).
 const swell = hall(feel(
   sound("<~!7 gong>").velocity(".4").hpf(150).lpf(4200).gain(0.1),
   0.02, 0.2, 2.77)).room(.42).pan(.58).during("29-31");
 
-// White-noise air above 7 kHz with its own slow filter drift and pan.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(13).range(7000, 8400)).lpf(14200)
-    .gain(perlin.seed(14).range(0.04, 0.068)),
-  0.03, 0.3, 2.87).pan(sine.slow(22).range(.38, .62));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(5).range(1200, 2300)).chorus(0.28)
+  .gain(0.055).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(8).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.07)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[~ x ~ x x ~ x ~] [x ~ x x ~ x ~ x]>").arp("2 3 2 1 0 1 2 3 2 1 0 1 2 1 3 2")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(87).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("8-40");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("2 1 3 2 0 1 3 2 1 0 2 3 1 2 0 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(88).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("16-40");
 
 export default song(
   { title: "Graph Paper Sky", bpm: 92, bars: 48, seed: 89, each: hall, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     pad,
-    air,
     glass,
     harpBreak,
     0.25: { body, marimba },

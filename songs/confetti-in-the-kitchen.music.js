@@ -5,7 +5,7 @@
 // with a sub bed, and a party kit whose tom fills land on the last two bars of every
 // five-bar progression.
 // Five-bar progression (D6 Bm7 G6 F#m7 A7) keeps turning over so the loop never stalls.
-// Sections: 0-10 intro (pluck arp, keys, pad, shaker, air); 10-30 hook A (pluck hookA,
+// Sections: 0-10 intro (pluck arp, keys, pad, shaker, aura/halo); 10-30 hook A (pluck hookA,
 // bass/fifth, sub, kick, snare, toms); 30-35 break (no kick, snare or toms: harp arp, bell
 // call, keys, pad, bass, sub, shaker); 35-55 hook B lift (pluck hookB, bell counter-melody,
 // brass stabs, clap, crash at bar 35, toms); 55-60 stripped outro (pluck arp, keys, pad,
@@ -129,16 +129,46 @@ const crash = feel(
   sound("crash ~ ~ ~").velocity(".68").hpf(1600).lpf(7600).gain(0.13),
   0.02, 0.2, 2.53).room(.38).pan(.62).during("35-36 55-56");
 
-// Air: quiet noise above 6 kHz for phone brightness.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(8500)
-    .gain(perlin.seed(8).range(0.045, 0.068)),
-  0.02, 0.24, 2.87).pan(sine.slow(12).range(.4, .6));
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(4).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(7).range(5200, 9200))
+  .velocity(".72 .55 .84 .6").gain(0.08)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[x ~ x ~ x x ~ x] [x x ~ x ~ x ~ x]>").arp("2 3 2 1 0 1 2 3 2 1 0 1 2 1 3 2")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(45).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.135)
+  .delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("10-55");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@2 ~] [x@2 ~ x@2 ~ x@2]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(46).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.115).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("35-55");
 
 export default song(
   { title: "Confetti in the Kitchen", bpm: 128, bars: 60, seed: 109, each: hall, master },
   {
-    pluck, keys, pad, sub, bass, bassFifth, air, shaker, crash,
+    synth,
+    stabSynth,
+    aura,
+    halo,
+    pluck, keys, pad, sub, bass, bassFifth, shaker, crash,
     0.25: { kick },
     0.4: { snare, clap, toms },
     0.55: { bell, bellCall, harp, brass },

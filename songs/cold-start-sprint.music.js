@@ -5,7 +5,7 @@
 // across the whole piece with a filter. Two drops, a break, one more drop.
 // Sections: 0-12 intro (kick, hats, riser), 12-28 bass and chords, 28-44 drop with the lead,
 // 44-52 break, 52-70 the last drop, 70-74 out.
-import { chord, curve, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
+import { chord, curve, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
   p.nudge(rand.seed(o).range(0, t)).accent(rand.seed(o + 0.53).range(1 - v, 1));
@@ -71,24 +71,71 @@ const breakArp = hall(feel(
   0.006, 0.1, 2.19)).delay(.22).delaysync(3 / 8).delayfeedback(.3).room(.36)
   .pan(.6).during("44-52");
 
-const riser = sound("<~!9 white*8>").hpf(saw.exp(700, 9500)).gain(0.18)
-  .during("42-44 50-52").pan(.5).room(.2);
+const riser = sound("<~!9 sawtooth*8>").unison(5).detune(0.2).spread(0.9)
+  .hpf(saw.exp(700, 9500)).lpf(7200).gain(0.11)
+  .during("42-44 50-52").pan(.5).room(.24);
 
 const crash = feel(
   sound("<crash!7 ~> <~ crash:1!7>").velocity(".7").hpf(1700).lpf(15600).gain(0.17),
   0.02, 0.2, 2.53).room(.4).pan(.62).during("28-29 52-53");
 
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(15200)
-    .gain(perlin.seed(8).range(0.05, 0.08)),
-  0.02, 0.2, 2.87).pan(sine.slow(7).range(.42, .58));
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(8).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.055)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(5).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(9).range(4200, 8800))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.075)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x x ~ x ~ x x] [~ x ~ x x ~ x ~]>").arp("1 2 3 2 0 1 2 3 2 1 0 2 1 2 3 2")
+  .sound("sawtooth").unison(4).detune(0.14).spread(0.72)
+  .ftype("ladder").drive(0.7).hpf(340)
+  .lpf(sine.slow(8).exp(1800, 6200)).lpenv(1.8).lpdecay(0.1)
+  .adsr(0.004, 0.16, 0.52, 0.1).gate(0.74).release(0.1).vib(5.2, 0.06)
+  .chorus(0.14).velocity("1 .78 .9 .84 .96 .8 .88 .9").gain(0.125)
+  .delay(0.18).delaysync(3 / 8).delayfeedback(0.24).room(0.24).pan(0.58)
+  .during("16-72");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ ~ x@2] [~ ~ x@2 ~ x@2 ~]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(39).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.105).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("28-44 52-72");
+
+const synthBass = chord(changes).rootNotes(2)
+  .struct("[x ~ x x ~ x ~ x x ~ x ~ x x ~ x]")
+  .sound("sawtooth").unison(2).detune(0.08).spread(0.35)
+  .ftype("ladder").drive(0.55).adsr(0.004, 0.1, 0.32, 0.05)
+  .gate(0.5).hpf(45).lpf(perlin.seed(40).range(420, 920))
+  .lpenv(1.8).lpdecay(0.1).gain(0.145).duck(0.6, 0.12).room(0.12)
+  .during("16-72");
 
 export default song(
   { title: "Cold Start Sprint", bpm: 136, bars: 74, seed: 173, each: hall, master },
   {
+    synth,
+    stabSynth,
+    synthBass,
+    aura,
+    halo,
+    spark,
     kick,
     hats,
-    air,
     0.25: { snare, bass },
     0.4: { chords, crash },
     0.55: { lead },

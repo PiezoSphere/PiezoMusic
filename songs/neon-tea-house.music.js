@@ -3,14 +3,14 @@
 // Late-night trip-hop in D minor at a half-time 76 bpm: a four-bar pad-and-sub intro, a
 // 16-bar kalimba hook with rests (hook A 4-12, hook B 12-20 with vibraphone answers), a
 // stripped no-kick break at 20-28 (pad, glass, gong and swell only), the full groove at
-// 28-36 and a pad/glass/air outro at 36-40. A plucked bass syncopates against a held sub, a bright pluck
-// arpeggio and glass accents sit above 6 kHz, and rimclick, sparse hat, shaker and air
+// 28-36 and a pad/glass/aura/halo outro at 36-40. A plucked bass syncopates against a held sub, a bright pluck
+// arpeggio and glass accents sit above 6 kHz, and rimclick, sparse hat, shaker and halo
 // mark the space instead of a busy kit.
-// Sections: 0-4 pad/sub/body/glass/air intro, 4-12 hook A (kalimba, plucked bass,
-// rim/hat/shaker/air, arp, no kick), 12-20 hook B (vibes answers, soft half-time kick
+// Sections: 0-4 pad/sub/body/glass/aura/halo intro, 4-12 hook A (kalimba, plucked bass,
+// rim/hat/shaker/halo, arp, no kick), 12-20 hook B (vibes answers, soft half-time kick
 // enters), 20-28 no-kick stripped break (pad, glass, gong and swell only; no
 // sub/bass/arp/body/drums/hat), 28-36 full groove (hook + vibes + kick + arp + bass +
-// hat/shaker/air), 36-40 pad/body/glass/air outro (no bass/arp/hook/vibes/sub/drums;
+// hat/shaker/halo), 36-40 pad/body/glass/aura/halo outro (no bass/arp/hook/vibes/sub/drums;
 // gong downbeat).
 import { chord, note, perlin, rand, saw, sine, song, sound, stack } from "walzerjs";
 
@@ -126,27 +126,16 @@ const rim = feel(
     .velocity("~ .9 ~ .82 ~ .88 ~ .78").hpf(450).lpf(9500).gain(0.46),
   0.012, 0.18, 1.47).pan(.44).room(.22).during(grooveWindow);
 
-// Hat and air above 6 kHz.
+// Hat and halo above 6 kHz: bright ticks and shaker, no noise wash.
 const hat = feel(
   stack(
     sound("<[hh:1 ~ ~ hh:3 ~ hh:2 ~ hh:4] [~ hh:2 ~ hh:1 hh:4 ~ hh:3 ~]>")
       .velocity(".3 .44 .32 .46 .28 .42 .34 .48").hpf(6800).lpf(15800).gain(0.44),
     sound("<[shaker ~ shaker shaker ~ shaker ~ shaker] [shaker shaker ~ shaker ~ shaker shaker ~]>")
       .velocity(".55 .78 .5 .74 .58 .8 .52 .76").hpf(3200).lpf(14000).gain(0.17),
-    sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(14500)
-      .gain(perlin.seed(8).range(0.048, 0.075)),
-    sound("pink*4").hpf(perlin.seed(3).range(3200, 5600)).lpf(15000)
-      .gain(perlin.seed(4).range(0.035, 0.07)),
   ),
   0.022, 0.28, 1.61).pan(rand.seed(2.61).range(.58, .74)).room(.24)
   .during(grooveWindow);
-
-// Air: a quiet high noise bed outside the break, the room's neon hum above 6 kHz.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(11).range(6400, 7600)).lpf(14500)
-    .gain(perlin.seed(12).range(0.025, 0.047)),
-  0.024, 0.32, 2.87).pan(sine.slow(16).range(.38, .62))
-  .during("0-20 28-40");
 
 // Corners: a gong on the intro, break and outro downbeats, and a cymbal swell into the lift.
 const gong = feel(
@@ -155,13 +144,47 @@ const gong = feel(
 const swell = sound("<~!7 cymbalSwell>").hpf(1200).gain(0.08).room(.6).pan(.62)
   .during("27-28");
 
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(7).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(10).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.065)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[x ~ x ~ x x ~ x] [x x ~ x ~ x ~ x]>").arp("1 0 2 3 2 1 3 2 0 1 2 3 1 2 0 1")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(150).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("4-36");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("2 1 3 2 0 1 3 2 1 0 2 3 1 2 0 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(151).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("12-36");
+
 export default song(
   { title: "Neon Tea House", bpm: 76, bars: 40, seed: 33, each: hall, master },
   {
+    synth,
+    arpSynth,
+    aura,
+    halo,
     pad,
     body,
     sub,
-    air,
     hat,
     0.25: { arp, glass, bass, rim },
     0.4: { hook, gong },

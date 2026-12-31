@@ -6,10 +6,10 @@
 // five-note flowing cells and held three-note lifts, an eight-note harp arpeggio floats
 // above the voicing, a wordless choir opens at the warm peak, glass glints and a quiet
 // band of noise above 6 kHz keep the top light. No drums, no transient, no attack.
-// Sections: 0-10 pad, warm body, sub and air; 10-14 harp arpeggio and vibraphone
+// Sections: 0-10 pad, warm body, sub and halo; 10-14 harp arpeggio and vibraphone
 // lullaby; 14-17 glass glints join; 17-22 choir opens the warm peak under the lullaby;
 // 22-29 vibes leave and choir, harp and glass hold; 29-31 choir leaves and harp and
-// glass continue; 31-34 harp and glass leave and the pad, body, sub and air thin to
+// glass continue; 31-34 harp and glass leave and the pad, body, sub and halo thin to
 // the loop.
 import { chord, curve, note, perlin, rand, sine, song, sound } from "walzerjs";
 
@@ -81,13 +81,29 @@ const glass = hall(feel(
   0.028, 0.38, 2.71)).delay(.36).delaysync(3 / 4).delayfeedback(.52)
   .room(.68).pan(.7);
 
-// Air: a quiet band above 6 kHz, slowly panning.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(51).range(6800, 7800)).lpf(13500)
-    .gain(perlin.seed(52).range(0.13, 0.19)),
-  0.03, 0.3, 3.17).pan(sine.slow(32).range(.42, .58));
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(10).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.06)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@3 ~ x@2 ~] [x@3 ~ x@2 ~ x@2 ~]>").arp("1 0 2 3 2 1 3 2 0 1 2 3 1 2 0 1")
+  .sound("sine").fm(1.15).fmh(2).fmattack(0.004).fmdecay(0.7).fmsustain(0.18)
+  .adsr(0.03, 1.1, 0.16, 1.8).hpf(300)
+  .lpf(perlin.seed(262).range(2800, 5200))
+  .gate(0.95).release(0.8).velocity(".86 1 .8 .94").gain(0.095)
+  .delay(0.28).delaysync(3 / 4).delayfeedback(0.34).room(0.58).pan(0.56)
+  .during("10-31");
+
+const strings = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(4).detune(0.08).spread(0.8)
+  .adsr(1.2, 0.9, 0.86, 1.8).gate(1.05).hpf(320)
+  .lpf(perlin.seed(263).range(1400, 2600)).chorus(0.26)
+  .gain(0.06).room(0.5).pan(0.52).during("17-29");
 
 export default song(
   { title: "Weightless Blanket", bpm: 59, bars: 34, seed: 211, each: hall, master },
-  { pad, body, sub, air, 0.3: { harp, glass }, 0.45: { choir }, 0.55: { vibes } },
+  { synth, strings, halo, pad, body, sub, 0.3: { harp, glass }, 0.45: { choir }, 0.55: { vibes } },
 );

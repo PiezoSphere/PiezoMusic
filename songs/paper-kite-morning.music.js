@@ -5,11 +5,11 @@
 // walking bass that steps to the fifth, and a light kit that grows from rim and shaker into
 // a full clap groove. Eight-bar progression (G D Em7 Cmaj7 Am7 D7 G D7) so the last bar
 // always turns back into the first.
-// Sections: 0-12 intro (marimba broken chords, harp, pluck, shaker, air; bass and sub enter
+// Sections: 0-12 intro (marimba broken chords, harp, pluck, shaker, aura/halo; bass and sub enter
 // at bar 4); 12-24 hook A (marimba tune, warm pad, keys, soft kick/snare, bass fifth);
 // 24-28 break (hook drops to a glass bell call over pad, keys, bass, sub, shaker, harp,
-// pluck and air, no kick or snare); 28-44 hook B lift (higher marimba tune, bell answer,
-// clap from bar 32); 44-48 marimba arp outro (harp, pluck and air continue; shaker, keys and
+// pluck, aura and halo, no kick or snare); 28-44 hook B lift (higher marimba tune, bell answer,
+// clap from bar 32); 44-48 marimba arp outro (harp, pluck, aura and halo continue; shaker, keys and
 // bass end at bar 44, pad and sub ring to 45).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
@@ -127,13 +127,46 @@ const bellCall = feel(
     .release(.7).hpf(1500).lpf(11500).velocity(".55 .75 .5 .7").gain(0.18),
   0.014, 0.18, 2.63).delay(.28).delaysync(3 / 8).delayfeedback(.34).room(.4).pan(.72);
 
-// Air: a quiet band of noise above 6 kHz so the top stays bright on a phone.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(11800)
-    .gain(perlin.seed(8).range(0.06, 0.09)),
-  0.02, 0.24, 2.87).pan(sine.slow(14).range(.4, .6));
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(10).range(5200, 9200))
+  .velocity(".72 .55 .84 .6").gain(0.075)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(9).range(4200, 8800))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.07)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x ~ x x ~ x]>").arp("1 2 3 2 0 1 2 3 2 1 0 2 1 2 3 2")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(164).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.135)
+  .delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("12-44");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ ~ x@2] [~ ~ x@2 ~ x@2 ~]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(165).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.115).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("28-44");
 
 export default song(
   { title: "Paper Kite Morning", bpm: 118, bars: 48, seed: 5, each: hall, master },
-  { marimba, bass, bassFifth, sub, shaker, harp, arp, pad, keys, air, 0.3: { kick, snare }, 0.45: { bell, bellCall, clap } },
+  { synth, stabSynth, aura, halo, spark, marimba, bass, bassFifth, sub, shaker, harp, arp, pad, keys, 0.3: { kick, snare }, 0.45: { bell, bellCall, clap } },
 );

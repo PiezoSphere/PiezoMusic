@@ -166,23 +166,61 @@ const kalimbaBreakB = hall(feel(
     .velocity("1 .8 .88 .76 .92 .84").gain(0.34),
   0.008, 0.13, 2.63)).delay(.22).delaysync(3 / 8).delayfeedback(.3).room(.32).pan(.46);
 
-const riser = sound("<~!8 white*4>").hpf(saw.exp(700, 9500)).gain(0.13)
+const riser = sound("<~!8 sawtooth*4>").unison(4).detune(0.2).spread(0.9).hpf(saw.exp(700, 9500)).lpf(7200).gain(0.1)
   .during("10-12 42-44").pan(.5).room(.18);
 const crash = feel(
   sound("<crash ~> <~ crash>").velocity(".7").hpf(1700).lpf(8400).gain(0.09),
   0.02, 0.2, 2.63).room(.4).pan(.62).during("12-13 20-21 28-29 44-45");
 
-const air = feel(
-  sound("white*7").hpf(perlin.seed(13).range(6400, 7400)).lpf(8200)
-    .gain(perlin.seed(14).range(0.02, 0.032)),
-  0.02, 0.2, 2.87).pan(sine.slow(10).range(.42, .58));
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(12).range(3800, 6800))
+  .velocity(".72 .55 .84 .6").gain(0.045)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(8).range(1200, 2300)).chorus(0.28)
+  .gain(0.05).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(11).range(3400, 6200))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.04)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[x ~ x ~ x x ~ x] [x x ~ x ~ x ~ x]>").arp("3 2 1 0 1 2 3 2 1 0 2 1 3 2 1 0")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(185).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.13)
+  .delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("4-48");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@2 ~] [x@2 ~ x@2 ~ x@2]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(186).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.105).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("20-48");
 
 export default song(
   { title: "Rooftop Drums", bpm: 120, bars: 52, seed: 191, each: hall, master },
   {
+    synth,
+    stabSynth,
+    aura,
+    halo,
+    spark,
     shaker, snaps, rim, claps, low, high, kick,
     bass, bassAnswer, keys, pad,
     bells, kalimba, marimba, brass, counter,
-    kalimbaBreakA, kalimbaBreakB, riser, crash, air,
-  },
+    kalimbaBreakA, kalimbaBreakB, riser, crash, },
 );

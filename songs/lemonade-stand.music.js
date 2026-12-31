@@ -5,7 +5,7 @@
 // short brass stabs in the lift, a warm pad and sub bed, and a lively shaker/snare/clap
 // kit with tom fills.
 // Four-bar progression (C6 Am7 Dm7 G7) that keeps turning over without losing the sun.
-// Sections: 0-4 intro (harp arp, keys, pad, shaker, air); 4-20 hook A (bell 4-bar phrase,
+// Sections: 0-4 intro (harp arp, keys, pad, shaker, aura/halo); 4-20 hook A (bell 4-bar phrase,
 // bass/fifth, sub, kick, snare, toms); 20-28 break (no kick, snare or toms: harp arp, keys,
 // pad, bass, sub, shaker); 28-44 hook B lift (bell 8-bar phrase, brass stabs, clap, toms);
 // 44-48 hook A tag (bell 4-bar phrase returns, no kick, snare, toms, clap or brass);
@@ -111,16 +111,54 @@ const shaker = feel(
   ),
   0.01, 0.18, 1.61).pan(rand.seed(2.27).range(.58, .74)).room(.18).during("0-49");
 
-// Air: quiet noise above 6 kHz to keep the top present.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(8200)
-    .gain(perlin.seed(8).range(0.05, 0.075)),
-  0.02, 0.24, 2.87).pan(sine.slow(16).range(.4, .6));
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(10).range(5200, 9200))
+  .velocity(".72 .55 .84 .6").gain(0.08)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(6).range(1200, 2300)).chorus(0.28)
+  .gain(0.06).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(9).range(4200, 8800))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.07)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[~ x ~ x x ~ x ~] [x ~ x x ~ x ~ x]>").arp("1 2 3 2 0 1 2 3 2 1 0 2 1 2 3 2")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(122).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.135)
+  .delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("4-48");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[x@2 ~ x@2 ~ ~ x@2] [~ ~ x@2 ~ x@2 ~]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(123).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.115).duck(0.35, 0.12).room(0.24).pan(0.5)
+  .during("28-44");
 
 export default song(
   { title: "Lemonade Stand", bpm: 124, bars: 52, seed: 103, each: hall, master },
   {
-    keys, pad, sub, bass, bassFifth, air, shaker, harp,
+    synth,
+    stabSynth,
+    aura,
+    halo,
+    spark,
+    keys, pad, sub, bass, bassFifth, shaker, harp,
     0.25: { bell, kick, snare },
     0.4: { toms },
     0.55: { brass, clap },

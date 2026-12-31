@@ -3,7 +3,7 @@
 // A rainy-window afternoon in F major: a lyrical grand-piano tune with passing tones over
 // an eight-bar progression, a vibraphone counter-melody in the gaps, a soft keys comp and
 // a glassy pluck arpeggio. The bass walks on eighths and the kit is a soft boom-bap with
-// rimclick, shaker and bright hat/air above 6 kHz. Bars 32-40 are a true kickless break:
+// rimclick, shaker and bright hat and halo above 6 kHz. Bars 32-40 are a true kickless break:
 // kick, rim, shaker and bass all drop out, leaving pad, keys, arp and vibes before the
 // full lift at 40 and a two-bar turnaround.
 // Sections: 0-8 keys/pad/rain intro (arp at 4), 8-16 soft boom-bap + walking bass + arp,
@@ -89,7 +89,7 @@ const vibes = hall(feel(
   0.018, 0.22, 2.53)).delay(.28).delaysync(3 / 8).delayfeedback(.36)
   .room(.44).pan(.68);
 
-// Drums: soft boom-bap kick, a rim answer on two and four, a 16th shaker, bright air.
+// Drums: soft boom-bap kick, a rim answer on two and four, a 16th shaker, bright tick and glass droplets.
 const kick = feel(
   stack(
     sound("<[kickSoft ~ ~ kickSoft ~ ~ kickSoft ~] [kickSoft ~ ~ kickSoft ~ kickSoft ~ ~]>")
@@ -114,44 +114,80 @@ const shaker = feel(
   0.015, 0.22, 1.61).pan(rand.seed(3.27).range(.58, .72)).room(.18)
   .during(groove);
 
-// Bright eighth-note tick above 6 kHz and a slow noise band: the air on a phone speaker.
-const air = feel(
-  stack(
-    sound("<[hh:4 ~ hh:2 ~ hh:3 ~ hh:1 ~] [hh:1 ~ hh:4 ~ hh:2 ~ hh:3 ~]>")
-      .velocity(".32 .46 .34 .48 .3 .44 .36 .5").hpf(6800).lpf(15800).gain(0.42),
-    sound("white*4").hpf(perlin.seed(7).range(6400, 7500)).lpf(14500)
-      .gain(perlin.seed(8).range(0.05, 0.08)),
-  ),
+// Bright eighth-note tick above 6 kHz, musical and noise-free.
+const tick = feel(
+  sound("<[hh:4 ~ hh:2 ~ hh:3 ~ hh:1 ~] [hh:1 ~ hh:4 ~ hh:2 ~ hh:3 ~]>")
+    .velocity(".32 .46 .34 .48 .3 .44 .36 .5").hpf(6800).lpf(15800).gain(0.42),
   0.02, 0.25, 2.87).pan(sine.slow(12).range(.4, .6)).during("4-48");
 
-// The rain: a wide filtered-noise bed plus sparse crackle, under everything.
-const rain = feel(
-  stack(
-    sound("white*8").hpf(perlin.seed(1).range(1500, 3300)).lpf(8600)
-      .gain(perlin.seed(2).range(0.03, 0.06)),
-    sound("[crackle ~ ~ crackle ~ crackle ~ ~]*2").hpf(900).lpf(8800).gain(0.14),
-  ),
-  0.03, 0.4, 2.71).pan(sine.slow(18).range(.3, .7));
+// Rain: glass droplets in a high chord figure plus a little crackle, no noise bed.
+const droplets = feel(
+  chord(changes).voicing("rootless").anchor("c6")
+    .struct("<[~ x ~ x ~ ~ x ~] [x ~ ~ x ~ x ~ ~]>")
+    .arp("0 2 1 3 2 1 3 2").sound("glass").gate(0.28).release(0.8)
+    .hpf(1800).lpf(perlin.seed(2).range(7000, 10500))
+    .velocity(".6 .78 .52 .7").gain(0.075),
+  0.025, 0.28, 2.71).delay(0.32).delaysync(3 / 4).delayfeedback(0.4)
+  .room(.52).pan(sine.slow(18).range(.38, .62));
+const crackle = feel(
+  sound("[crackle ~ ~ crackle ~ crackle ~ ~]*2").hpf(900).lpf(8800).gain(0.1),
+  0.03, 0.4, 2.87).pan(sine.slow(18).range(.3, .7));
 
 // A quiet riser and soft crashes mark the break and the final lift.
-const riser = sound("<~!7 white*8>").hpf(saw.exp(700, 9000)).gain(0.13)
+const riser = sound("<~!7 sawtooth*8>").unison(4).detune(0.18).spread(0.9).hpf(saw.exp(700, 9000)).lpf(6500).gain(0.1)
   .during("31-32 39-40").pan(.5).room(.2);
 const crash = feel(
   sound("<~!7 crash>").velocity(".6").hpf(1700).lpf(15600).gain(0.14),
   0.02, 0.2, 2.53).room(.4).pan(.62).during("24-25 40-41");
 
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(8).range(1200, 2300)).chorus(0.28)
+  .gain(0.055).room(.5).pan(.56);
+
+const halo = chord(changes).voicing("rootless").anchor("c6")
+  .struct("<[~ x ~ ~ x ~ ~ ~] [~ ~ x ~ ~ x ~ ~]>").arp("0 2 1 3")
+  .sound("sine").fm(1.7).fmh(3.01).fmattack(0.002).fmdecay(0.42).fmsustain(0.12)
+  .adsr(0.009, 0.85, 0.06, 1.7).hpf(1700).lpf(perlin.seed(11).range(8000, 11000))
+  .velocity(".62 .84 .7 .9").gain(0.065)
+  .delay(0.3).delaysync(3 / 4).delayfeedback(0.36).room(.54).pan(.64);
+
+const synth = chord(changes).voicing("rootless").anchor("e5")
+  .struct("<[~ x x ~ x ~ x x] [~ x ~ x x ~ x ~]>").arp("0 2 3 2 1 3 2 1 0 2 1 3 2 3 1 0")
+  .sound("sine").fm(1.45).fmh(2.01).fmattack(0.002).fmdecay(0.32).fmsustain(0.14)
+  .adsr(0.007, 0.55, 0.18, 0.85).hpf(420)
+  .lpf(perlin.seed(178).range(5200, 8200))
+  .gate(0.86).release(0.24).velocity("1 .78 .9 .82 .94 .8 .88 .9").gain(0.125)
+  .delay(0.24).delaysync(3 / 8).delayfeedback(0.32).room(0.4).pan(0.6)
+  .during("8-46");
+
+const arpSynth = chord(changes).voicing("close").anchor("c5")
+  .struct("[x ~ x x ~ x ~ x x ~ x x ~ x ~ x]").arp("1 2 3 2 1 0 2 1 0 2 3 2 1 2 3 1")
+  .sound("pulse").pw(0.32).pwsweep(0.1).adsr(0.004, 0.12, 0.32, 0.08)
+  .ftype("ladder").hpf(520).lpf(perlin.seed(179).range(2600, 5600))
+  .lpenv(1.3).lpdecay(0.1).gate(0.55).release(0.12)
+  .velocity("1 .54 .78 .6 .88 .56 .76 .62 .9 .55 .8 .6 .86 .56 .78 .6")
+  .gain(0.1).duck(0.3, 0.1).delay(0.2).delaysync(3 / 16).delayfeedback(0.26)
+  .room(0.28).pan(0.42).during("16-46");
+
 export default song(
   { title: "Rain on the Coromandel", bpm: 88, bars: 48, seed: 21, each: hall, master },
   {
+    synth,
+    arpSynth,
     keys,
     pad,
-    rain,
-    air,
+    aura,
+    halo,
+    droplets,
+    crackle,
     bass,
     arp,
     kick,
     rim,
     shaker,
+    tick,
     0.25: { hook },
     0.4: { vibes },
     0.55: { riser, crash },

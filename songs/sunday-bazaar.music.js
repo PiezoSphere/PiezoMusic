@@ -4,12 +4,12 @@
 // and then by a distant bell, a swung pluck arpeggio, a walking bass that steps up to the
 // fifth and octave, warm pad and sub, hand claps, rim and toms, and a bright shaker.
 // Seven-bar progression (A7 F#m7 Bm7 Em7 Dmaj7 G Em7), all diatonic to A mixolydian.
-// Sections: 0-7 intro (kalimba arp, pluck, pad, shaker, air); 7-21 hook A (kalimba hookA,
+// Sections: 0-7 intro (kalimba arp, pluck, pad, shaker, aura, halo); 7-21 hook A (kalimba hookA,
 // marimba answer from bar 14, bass/fifth/octave, sub, kick, clap, toms); 21-28 break (no
 // kick or clap: pad, bass, fifth/octave, sub, toms, marimba call, pluck, shaker); 28-42
 // hook B lift (kalimba hookB, marimba answer from bar 35, distant bell from bar 35, claps,
 // toms); 42-49 hook A tag (kalimba hookA returns, bell and marimba continue); 49-56 outro
-// (kalimba arp, pluck, pad tail to bar 54, air; shaker, bass, sub, toms and bell end at 49).
+// (kalimba arp, pluck, pad tail to bar 54, aura and halo; shaker, bass, sub, toms and bell end at 49).
 import { chord, note, perlin, rand, sine, song, sound, stack } from "walzerjs";
 
 const feel = (p, t, v, o) =>
@@ -113,22 +113,59 @@ const toms = feel(
   0.012, 0.2, 1.61).pan(.62).room(.4).during("7-49");
 const shaker = feel(
   stack(
-    sound("[shaker hh:1 shaker hh:2]*2").velocity(".52 .84 .58 .9").hpf(2600).lpf(7200).gain(0.26),
-    sound("[hh:4 ~ hh:2 ~]*4").velocity(".26 .4").hpf(6200).lpf(8600).gain(0.16),
+    sound("[shaker hh:1 shaker hh:2]*2").velocity(".52 .84 .58 .9").hpf(2600).lpf(6800).gain(0.18),
+    sound("[hh:4 ~ hh:2 ~]*4").velocity(".26 .4").hpf(6200).lpf(7600).gain(0.1),
   ),
   0.013, 0.24, 1.83).pan(rand.seed(2.19).range(.58, .72)).room(.16).during("0-49");
 
-// Air: quiet noise above 6 kHz for the top end on a phone.
-const air = feel(
-  sound("white*4").hpf(perlin.seed(7).range(6000, 6800)).lpf(8000)
-    .gain(perlin.seed(8).range(0.04, 0.06)),
-  0.02, 0.24, 2.87).pan(sine.slow(13).range(.4, .6));
+const halo = chord(changes).voicing("close").anchor("c6")
+  .struct("<[x ~ x ~ x ~ x ~] [~ x ~ x ~ x ~ x]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.35).release(0.18).hpf(1700)
+  .lpf(perlin.seed(12).range(3400, 6000))
+  .velocity(".72 .55 .84 .6").gain(0.035)
+  .delay(0.22).delaysync(3 / 16).delayfeedback(0.26).room(.36).pan(.66);
+
+const aura = chord(changes).voicing("rootless").anchor("c5")
+  .sound("supersaw").unison(5).detune(0.11).spread(0.9)
+  .adsr(1.8, 1.2, 0.88, 2.8).gate(1.06).hpf(280)
+  .lpf(perlin.seed(8).range(1200, 2300)).chorus(0.28)
+  .gain(0.05).room(.5).pan(.56);
+
+const spark = chord(changes).voicing("close").anchor("c5")
+  .struct("<[x ~ x x ~ x ~ x] [x ~ x x ~ x x ~]>").arp("0 2 1 3 2 1 3 2")
+  .sound("pluck").gate(0.4).release(0.15).hpf(900)
+  .lpf(perlin.seed(11).range(3000, 5400))
+  .velocity(".7 .54 .86 .58 .78 .6").gain(0.03)
+  .delay(0.18).delaysync(3 / 16).delayfeedback(0.24).room(.28).pan(.62);
+
+const synth = chord(changes).voicing("rootless").anchor("g5")
+  .struct("<[~ x ~ x x ~ x ~] [x ~ x x ~ x ~ x]>").arp("3 2 1 0 1 2 3 2 1 0 2 1 3 2 1 0")
+  .sound("pulse").pw(0.3).pwsweep(0.12).adsr(0.005, 0.15, 0.46, 0.1)
+  .ftype("ladder").lpenv(1.5).lpdecay(0.12).hpf(360)
+  .lpf(perlin.seed(227).range(3000, 6200))
+  .unison(3).detune(0.08).spread(0.5).vib(5.4, 0.07).chorus(0.14)
+  .gate(0.78).release(0.1).velocity("1 .76 .88 .8 .94 .78 .86 .9")
+  .gain(0.135)
+  .bus(2).delay(0.22).delaysync(3 / 8).delayfeedback(0.28).room(0.3).pan(0.58)
+  .during("7-49");
+
+const stabSynth = chord(changes).voicing("rootless").anchor("c5")
+  .struct("<[~ x@2 ~ x@2 ~] [x@2 ~ x@2 ~ x@2]>")
+  .sound("supersaw").unison(5).detune(0.16).spread(0.85)
+  .adsr(0.006, 0.16, 0.34, 0.12).gate(0.55).hpf(300)
+  .lpf(perlin.seed(228).range(1800, 5200)).chorus(0.22)
+  .velocity(".84 1 .9").gain(0.105).duck(0.35, 0.12).bus(3).room(0.24).pan(0.5)
+  .during("28-49");
 
 export default song(
   { title: "Sunday Bazaar", bpm: 126, bars: 56, seed: 14, each: hall, master },
   {
-    kalimba, pluck, shaker, bass, bassFifth, bassOctave, sub, pad, marimba, toms, air,
-    0.3: { kick, clap },
+    synth,
+    stabSynth,
+    aura,
+    halo,
+    spark,
+    kalimba, pluck, shaker, bass, bassFifth, bassOctave, sub, pad, marimba, toms, 0.3: { kick, clap },
     0.45: { bell },
   },
 );
